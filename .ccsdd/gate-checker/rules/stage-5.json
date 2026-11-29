@@ -1,0 +1,208 @@
+{
+  "stage": 5,
+  "gate": "GATE-5",
+  "title": "BE 完了",
+  "scan": ["docs/05-backend/**/*.md"],
+  "inputs": [
+    {
+      "path": "docs/04-api/inputs.md",
+      "subitem": "4-2",
+      "template": "common/inputs.md",
+      "required": ["3-3 画面仕様", "3-9 データ要求一覧", "1-6 制約一覧"]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "sequences",
+      "title": "シーケンス図・データフロー",
+      "subitem": "5-1",
+      "path": "docs/05-backend/sequences.md",
+      "template": "be/05-backend/sequences.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "シーケンス"],
+      "tables": [
+        {
+          "section": "シーケンス",
+          "perSubsection": true,
+          "columns": ["エンティティ", "操作"],
+          "nonEmpty": ["エンティティ", "操作"],
+          "allowedValues": { "操作": ["作成", "読み取り", "更新", "削除"] }
+        }
+      ],
+      "blocks": [
+        {
+          "section": "シーケンス",
+          "perSubsection": true,
+          "language": "mermaid",
+          "firstWord": "sequenceDiagram"
+        }
+      ]
+    },
+    {
+      "id": "persistence",
+      "title": "永続化設計",
+      "subitem": "5-2",
+      "path": "docs/05-backend/persistence.md",
+      "template": "be/05-backend/persistence.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "保存方式", "スキーマ", "マイグレーションの方針"],
+      "tables": [
+        {
+          "section": "スキーマ",
+          "columns": ["エンティティ", "保存先", "項目", "型", "制約"],
+          "nonEmpty": ["エンティティ", "保存先", "項目", "型", "制約"]
+        }
+      ]
+    },
+    {
+      "id": "api-test-results",
+      "title": "API テスト結果",
+      "subitem": "5-5",
+      "path": "docs/05-backend/api-test-results.md",
+      "template": "be/05-backend/api-test-results.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "実行", "結果"],
+      "fields": [
+        { "key": "コマンド" },
+        { "key": "対象コミット", "pattern": "^[0-9a-f]{40}$" },
+        { "key": "実行日時" }
+      ],
+      "tables": [
+        {
+          "section": "結果",
+          "columns": ["API", "試験", "結果"],
+          "nonEmpty": ["API", "試験", "結果"],
+          "allowedValues": { "結果": ["合格", "不合格"] }
+        },
+        {
+          "section": "結果",
+          "columns": ["API", "結果"],
+          "allowedValues": { "結果": ["合格"] },
+          "gateOnly": true
+        }
+      ]
+    },
+    {
+      "id": "local-run",
+      "title": "ローカル実行手順",
+      "subitem": "5-6",
+      "path": "docs/05-backend/local-run.md",
+      "template": "be/05-backend/local-run.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "前提", "起動", "設定値", "依存ミドルウェア"],
+      "tables": [
+        {
+          "section": "起動",
+          "columns": ["手順", "コマンド"],
+          "nonEmpty": ["手順", "コマンド"]
+        },
+        {
+          "section": "設定値",
+          "columns": ["名前", "用途", "既定値", "秘密情報"],
+          "nonEmpty": ["名前", "用途", "既定値", "秘密情報"],
+          "allowedValues": { "秘密情報": ["はい", "いいえ"] }
+        },
+        {
+          "section": "依存ミドルウェア",
+          "columns": ["ミドルウェア", "用途", "版"],
+          "nonEmpty": ["ミドルウェア", "用途", "版"],
+          "none": ["該当なし"]
+        }
+      ]
+    },
+    {
+      "id": "runtime-requirements",
+      "title": "実行環境要件",
+      "subitem": "5-7",
+      "path": "docs/05-backend/runtime-requirements.md",
+      "template": "be/05-backend/runtime-requirements.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "実行環境要件"],
+      "tables": [
+        {
+          "section": "実行環境要件",
+          "columns": ["項目", "要件", "根拠"],
+          "nonEmpty": ["項目", "要件", "根拠"],
+          "coverage": {
+            "column": "項目",
+            "values": ["ランタイム", "ミドルウェア", "設定値・秘密情報", "データ管理"]
+          }
+        }
+      ]
+    }
+  ],
+  "definitions": [
+    { "kind": "SEQ", "files": ["docs/05-backend/sequences.md"] },
+    { "kind": "API", "files": ["docs/04-api/openapi.yaml"] },
+    { "kind": "ENT", "files": ["docs/04-api/data-model.md"] },
+    { "kind": "DRQ", "files": ["docs/03-ui/data-requirements.md"], "from": "inputs" },
+    { "kind": "CST", "files": ["docs/01-planning/constraints.md"], "from": "inputs" },
+    { "kind": "GATE", "files": ["gates/gate-*.md"], "from": "inputs" }
+  ],
+  "coverage": [
+    {
+      "id": "api-sequence",
+      "title": "全 API にシーケンス",
+      "each": "API",
+      "referencedIn": ["docs/05-backend/sequences.md"],
+      "inSection": "シーケンス"
+    },
+    {
+      "id": "sequence-api",
+      "title": "全シーケンスが API を参照",
+      "each": "SEQ",
+      "contextReferences": ["API"]
+    },
+    {
+      "id": "entity-sequence",
+      "title": "全エンティティを読み書き",
+      "each": "ENT",
+      "referencedIn": ["docs/05-backend/sequences.md"],
+      "inSection": "シーケンス",
+      "severity": "warning"
+    },
+    {
+      "id": "entity-schema",
+      "title": "全エンティティにスキーマ",
+      "each": "ENT",
+      "referencedIn": ["docs/05-backend/persistence.md"],
+      "inSection": "スキーマ"
+    },
+    {
+      "id": "api-test",
+      "title": "全 API に試験の結果",
+      "each": "API",
+      "referencedIn": ["docs/05-backend/api-test-results.md"],
+      "inSection": "結果"
+    }
+  ],
+  "record": {
+    "id": "gate-5",
+    "title": "判定記録",
+    "subitem": "5-8",
+    "path": "gates/gate-5.md",
+    "template": "common/gate.md",
+    "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
+    "fields": [
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定者" },
+      { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      { "key": "条件" },
+      { "key": "理由" }
+    ],
+    "tables": [
+      {
+        "section": "対象",
+        "columns": ["成果物", "パス", "コミット"],
+        "nonEmpty": ["成果物", "パス", "コミット"]
+      },
+      {
+        "section": "引き渡し物",
+        "columns": ["引き渡し物", "パス", "受け取る段階"],
+        "nonEmpty": ["引き渡し物", "パス", "受け取る段階"]
+      }
+    ],
+    "decisionKey": "判定",
+    "decisionsRequiringPass": ["Go", "条件付き Go"]
+  }
+}

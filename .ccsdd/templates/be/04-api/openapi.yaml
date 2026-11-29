@@ -1,0 +1,61 @@
+# 小項目 4-5「OpenAPI の作成」の成果物。置き場: docs/04-api/openapi.yaml
+# 引き渡し物（5-1、5-5、6-1 入力の固定）。
+# 書くこと: データ要求ごとの操作（パス、メソッド、パラメータ、要求と応答のスキーマ、エラー応答）、認証方式の適用（security）、モックサーバが返す例（examples）、各操作の x-ccsdd-id と x-ccsdd-refs。スキーマの項目はデータモデル概形の属性にそろえる
+# 書かないこと: データ要求に無い操作、servers の本番の URL、実装（データベース、フレームワーク）、性能とレート制限
+# - 1 つの操作（パスとメソッドの組）に x-ccsdd-id（API-<n>）を 1 つ。x-ccsdd-refs にその操作で満たすデータ要求（DRQ-<n>）を 1 つ以上
+# - operationId はコードで使う名前にする（ID にしない）。summary は全操作に書く
+# - エラー応答は、認証方式・エラー規約（docs/04-api/auth-errors.md）の形式とステータスで書く
+# - 方式が認証なしなら、components の securitySchemes を消し、security を [] にする
+# - 記入欄（二重の波括弧）をすべて置き換える。上の手引きのコメント行は消してよい
+openapi: 3.1.0
+info:
+  title: "{{プロダクト名}} API"
+  version: "{{版}}"
+servers:
+  - url: http://localhost
+    description: ローカル
+security:
+  - "{{securitySchemes の名前}}": []
+paths:
+  "{{/パス}}":
+    "{{get / post / put / patch / delete}}":
+      operationId: "{{コードで使う名前}}"
+      x-ccsdd-id: "{{API-n}}"
+      x-ccsdd-refs: ["{{DRQ-n}}"]
+      summary: "{{操作の要約}}"
+      responses:
+        "{{成功のステータス}}":
+          description: "{{応答の説明}}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/{{スキーマ名}}"
+              examples:
+                "{{例の名前}}":
+                  value: "{{モックサーバが返す値}}"
+        "{{エラーのステータス}}":
+          $ref: "#/components/responses/{{エラー応答の名前}}"
+components:
+  securitySchemes:
+    "{{securitySchemes の名前}}":
+      type: "{{http / apiKey / oauth2 / openIdConnect}}"
+  schemas:
+    "{{スキーマ名}}":
+      type: object
+      required: ["{{必須の属性}}"]
+      properties:
+        "{{属性の名前}}":
+          type: "{{string / integer / number / boolean / array / object}}"
+    "{{エラー応答のスキーマ名}}":
+      type: object
+      required: ["{{エラー規約の形式の必須の項目}}"]
+      properties:
+        "{{エラー規約の形式の項目}}":
+          type: "{{string / integer}}"
+  responses:
+    "{{エラー応答の名前}}":
+      description: "{{エラー規約の状況}}"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/{{エラー応答のスキーマ名}}"

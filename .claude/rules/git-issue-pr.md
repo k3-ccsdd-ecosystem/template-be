@@ -1,0 +1,33 @@
+# ブランチ・コミット・Issue・PR
+
+- 段階の作業は作業ブランチ `stage-<段階番号>`（例: `stage-1`）で行う。無ければ、`git fetch origin main` の後に `git switch --no-track -c stage-<段階番号> origin/main` でリモートの main の最新から作る（手元の main は古いことがある）。main に直接コミット・push しない
+- コミットは小項目ごと。メッセージは「`<type>: <要約>`」で、小項目の成果物は「`docs: <小項目 ID> <成果物名>`」（例: `docs: 1-6 制約一覧`）。判定記録は「`docs: GATE-<n> 判定記録`」
+- `git add` はコミットするファイルを指定する（`git add .` や `git add -A` を使わない）
+- Issue のタイトルは「`<ID>: <要約>`」。本文に、背景、依頼内容、参照（リポジトリ、パス、コミット）を書く
+- PR のタイトルは、判定の PR なら「`GATE-<n>: <判定名>`」、ID を作る・変える・満たす PR なら「`<ID>: <要約>`」、ID の無い PR（リポジトリの初期化、core への追従など）なら「`<type>: <要約>`」（コミットメッセージと同じ形。例: `chore: core を 1a2b3c4d5e6f に追従`）。本文に概要、確認したこと（gate-checker の結果など）、`Refs:` の行（その PR が作る・変える・満たす ID を半角スペース区切りで。ID の無い PR では省く）を書く
+- PR のマージは人が行う。`gh pr merge` を実行しない
+- force push（`-f` とその結合形、`--force`、`--force-with-lease`、`+<ref>`）をしない。履歴を書き換える必要が出たら人に相談する
+- リモートブランチを消さない（`--delete`、`-d`、`:<ブランチ>`）。マージ後の作業ブランチは、GitHub の自動削除（リポジトリ設定 `delete_branch_on_merge`）で消える
+
+## 段階 3〜6 の作業ブランチ
+
+段階 3〜6 の成果物の skill と判定の skill は、始める前に次の 1〜4 を順に行い、コミットの後に `git push -u origin stage-<n>` で push する（実装の PR が作業ブランチを base にするため）。
+
+1. `git fetch --prune origin`
+2. `git branch --show-current` が `stage-<n>` でなければ `git switch stage-<n>`（リモートにあれば追跡するブランチができる）。失敗したら `git switch --no-track -c stage-<n> origin/main`
+3. `git rev-parse --verify --quiet origin/stage-<n>` が成功したら、`git pull --ff-only origin stage-<n>` で取り込む
+4. 段階の開始を確かめる。満たさなければ作業せず報告する
+   - 入力の固定（3-2、4-2、6-1）: その skill の手順で、前段階の判定記録を確かめる
+   - 段階 3・4・6 の他の小項目: 作業ブランチに段階の入力記録（`docs/03-ui/inputs.md`、`docs/04-api/inputs.md`、`docs/06-integration/inputs.md`）がある
+   - 段階 5: `git show origin/main:gates/gate-4.md` の判定が Go か条件付き Go
+
+## 実装の Issue と実装の PR（段階 3・5・6）
+
+- 実装の Issue: 題は「`<ID>: <要約>`」（ID は画面の `SCR-<n>` か API の `API-<n>`）、ラベルは `stage-<n>`、本文は `.ccsdd/templates/common/issue.md` の構成。本文の `Refs:` に題の ID と関係する ID を並べる
+  - 同じラベルで、題が同じ「`<ID>:`」で始まる Issue（閉じたものを含む）があれば作らない
+  - ラベルが無ければ `gh label create stage-<n> --description "段階 <n> の実装の Issue"` で作る
+- 実装ブランチ: `issue-<Issue 番号>`。リモートの `stage-<n>` から作り、`stage-<n>` への PR にする。リモートに `stage-<n>` が無い（段階の判定が済んだ）ときは、リモートの main から作り、main への PR にする
+- 実装の PR: 題は Issue と同じ。本文は `.ccsdd/templates/common/pr.md` の構成で、`Refs:` に Issue の `Refs:` の ID をすべて並べ、別の行に `Closes #<Issue 番号>` を書く。作る前に、本文を gate-check の `--pr-body` で検査する（`commands.md`）
+- コードのコミットメッセージ: 「`feat: <ID> <要約>`」、レビューや CI の指摘の修正は「`fix: <ID> <要約>`」。小項目の試験のコード（5-5、6-4）は「`test: <小項目 ID> <要約>`」
+- Issue と PR の本文は、テンプレートの HTML コメントを消して `.ccsdd/runs/` に書き（コミットしない）、`--body-file` で渡す。Issue を再び開くコメントは 1 行にして `--comment` で渡す
+- Issue の範囲の外（他の画面・操作、成果物 `docs/`、依存とビルド・試験の設定、CI）を変えない。変更が要るときは、変えずに報告する
