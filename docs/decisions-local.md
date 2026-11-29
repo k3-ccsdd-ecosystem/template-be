@@ -1,0 +1,88 @@
+# template-be の暫定決定
+
+template-be v0.1 の構築で、管理リポジトリの決定事項（D 系）、core の暫定決定（core の `docs/decisions-local.md`、L 系）、template-spec の暫定決定（T 系）に書かれていない部分を埋めた暫定の決定。拒否・変更する場合は、該当する番号を挙げて管理リポジトリの Issue に積む。
+
+この文書は、GitHub のテンプレートから作った製品リポジトリにもコピーされる。製品リポジトリでは消してよい。
+
+この文書の構成:
+
+1. 技術
+2. 骨組みと書き方
+3. ローカルでの起動と契約の検証
+4. CI
+5. ruleset
+6. ライセンスと製品リポジトリの作成
+
+表の「関連」は関係する上位の決定、「見直し」は決定を見直す時期。理由は各表の下に番号ごとに書く。
+
+## 1. 技術
+
+| # | 決定 | 関連 | 見直し |
+|---|---|---|---|
+| TB1 | BE は Hono 4 と @hono/node-server 2 で、TypeScript 5.9 を Node.js 24 の型の除去で実行する。単体試験は Vitest 4、lint と整形は Biome 2 | D13、D29 | 依存の定期更新時 |
+| TB2 | 永続化は Node.js の組み込みの `node:sqlite`（SQLite）。保存先は設定値 `DATABASE_PATH`（既定 `:memory:`） | L97 | 段階 8 で本番の構成との差が問題になったとき |
+| TB3 | OpenAPI の lint は Redocly CLI の recommended の規則で、テレメトリを止めて実行する | D29 | 段階 4 の縦断の後 |
+| TB4 | モックサーバは Prism でなく @scalar/mock-server にする | D29 | Prism の依存の脆弱性が解消したとき |
+| TB5 | API の試験は、応答を openapi.yaml のステータスとスキーマに照らす `contractErrors`（`test/contract.ts`。ajv）を使う | — | 段階 5 の縦断の後 |
+| TB6 | 依存は版を固定して入れ、`package-lock.json` をコミットする | D13 | 依存の定期更新時 |
+
+- TB1: 版は作成時の各ツールの最新の安定版。TypeScript と Vitest は template-fe と同じ版（template-fe の TF1）。Hono を Node.js で動かすのは、Hono の公式ドキュメントの Node.js の手順と同じ @hono/node-server の `serve`。TypeScript は Node.js の型の除去（Node.js 24 で Stable）で動かし、tsx などの実行のための依存を足さない。`npm run build` は tsc で `dist/` に出力する
+- TB2: Node.js と npm のほかに要るものを置かない（L97）。`node:sqlite` は依存の導入もネイティブのビルドも要らない（better-sqlite3 はネイティブのアドオン、PGlite は 0.x の WASM の依存を足す）。Node.js 24 の安定度は 1.2（Release candidate）で、警告を出さずに動く。既定をメモリにして、E2E を起動ごとに空のデータベースで始める
+- TB3: 規則の設定ファイルを置かず、recommended を使う。Redocly CLI はコマンドの引数と実行環境をテレメトリで送るため、`REDOCLY_TELEMETRY=off` で止める。recommended は `servers` が無いと誤り（`no-empty-servers`）にする
+- TB4: Prism 5.16.0（最新）は、依存の postman-collection（最新の 5.3.1 も同じ）が faker 5.5.3・lodash 4.17.21・uuid 8.3.2 を固定し、`npm audit` が 8 件（high 7、moderate 1）になる。overrides で faker を上げると、postman-collection が読み込みで落ちる。@scalar/mock-server は MIT で、Hono の上に作られ、openapi.yaml の `examples` の値を返す。CLI が無いため、`scripts/mock.ts` が @hono/node-server で起動する。0.x のため版を固定する
+- TB5: 応答と契約の照合は雛形が持つ（core の `docs/spec/functions.md` の F9-3）。依存の導入は AI に許可しない（L95）。ajv・ajv-formats・yaml は @scalar/mock-server の依存と同じ版で、依存の木を増やさない。スキーマの参照は `#/components/schemas/` を解決する
+- TB6: 雛形から作った製品リポジトリで、CI と手元が同じ版で動く
+
+## 2. 骨組みと書き方
+
+| # | 決定 | 関連 | 見直し |
+|---|---|---|---|
+| TB7 | 層はルート（`src/routes/`）、サービス（`src/services/`）、リポジトリ（`src/repositories/`）。ルートは依存を引数に取る関数で Hono を返し、`src/app.ts` で登録する | — | 段階 5 の縦断の後 |
+| TB8 | マイグレーションは `migrations/<4 桁の連番>-<名前>.sql`。起動時に未適用のものをファイル名の順に適用し、`schema_migrations` に記録する | — | 段階 5 の縦断の後 |
+| TB9 | ヘルスチェックは `GET /health`。データベースに問い合わせて、200 と `{"status":"ok"}` を返す | L97 | — |
+| TB10 | 相対パスの import に拡張子 `.ts` を付け（Biome の `useImportExtensions`）、型の除去で消せる構文だけを使う（TypeScript の `erasableSyntaxOnly`） | — | — |
+
+- TB7: 5-1 のシーケンス図の参加者は構成規約の層（core の `docs/stages/stage-05.md`）。依存を引数で渡すと、試験でメモリのデータベースを渡せる
+- TB8: 5-2 のマイグレーションの方針と 5-4 のマイグレーションを、ファイルの追加だけで表せる。マイグレーションのライブラリを足さない
+- TB9: fe の E2E と CI の `be-start` が、起動の完了をこの応答で待つ。openapi.yaml の操作には含めない
+- TB10: Node.js の型の除去は、拡張子の無い import を解決せず、enum などの構文を実行できない。build は tsc の `rewriteRelativeImportExtensions` で `.js` に書き換える
+
+## 3. ローカルでの起動と契約の検証
+
+| # | 決定 | 関連 | 見直し |
+|---|---|---|---|
+| TB11 | 起動は `npm ci` → `npm start`。設定値は `PORT`（既定 `3000`）、`CORS_ORIGIN`（既定 `http://localhost:5173`。カンマ区切り）、`DATABASE_PATH` | L97 | 段階 8 で本番の構成との差が問題になったとき |
+| TB12 | `npm run contract` は、`docs/04-api/openapi.yaml` が無ければ検証せずに合格にする。あれば Redocly CLI の lint と、モックサーバを起動して `GET /openapi.json` が応答することを確かめる | D29 | 段階 4 の縦断の後 |
+| TB13 | `npm run mock` は、モックサーバを BE と同じポート（`PORT`）で起動する | — | — |
+
+- TB11: 3000 は @hono/node-server の既定のポート、5173 は Vite の開発サーバの既定のポート。値は template-fe の構成規約と同じ（L97）
+- TB12: core の `docs/gates.md` 1 節の「契約の検証: openapi.yaml があるとき、OpenAPI の lint とモックサーバの起動が合格する」。モックサーバは空いているポートで起動し、手元で BE を起動していても検証できる
+- TB13: fe が BE の URL（`VITE_API_BASE_URL`）を変えずに、モックサーバで先行できる（core の `docs/stages/stage-04.md` の引き渡し物）
+
+## 4. CI
+
+| # | 決定 | 関連 | 見直し |
+|---|---|---|---|
+| TB14 | CI は job `code-check`（lint、型検査、試験、ビルド）、`contract`（契約の検証）、`be-start`（BE の起動）。actions は SHA で固定する | D12、T4 | — |
+| TB15 | 既定のブランチ以外へマージした PR の、本文の closing keywords の Issue を、workflow `close-issues` が閉じる | L84 | 条件付き auto-merge（D12、v0.2） |
+
+- TB14: job 名は ruleset の必須チェックの名前になる（TB16）。`be-start` は、TB11 の形で起動し、`GET /health` の応答と、`CORS_ORIGIN` の送り元に返す `access-control-allow-origin` を確かめる。actions は template-spec と同じ版
+- TB15: template-fe の TF13 と同じ workflow。GitHub は、既定のブランチ以外へのマージでは closing keywords で Issue を閉じない
+
+## 5. ruleset
+
+| # | 決定 | 関連 | 見直し |
+|---|---|---|---|
+| TB16 | `main`: 削除と force push の禁止、PR 必須（承認 0 件）、必須チェック（`code-check`、`contract`、`be-start`）。`stage`: `stage-*` と `issue-*` の force push の禁止 | T7〜T10、L84 | 判定者が複数になったとき |
+
+- TB16: template-spec の T7〜T10 と同じ形。実装ブランチ `issue-<n>` も force push を禁止する（L84）。ruleset の名前と定義のファイル名は template-spec と同じにし、適用の手順をそろえる
+
+## 6. ライセンスと製品リポジトリの作成
+
+| # | 決定 | 関連 | 見直し |
+|---|---|---|---|
+| TB17 | 雛形の LICENSE は MIT（`Copyright (c) 2026 k3-ccsdd-ecosystem`）。製品リポジトリは LICENSE を置かず、作成時（4-1）に消す | D26、T11 | — |
+| TB18 | 4-1 の仕上げは、リモートの main から作る作業ブランチ `init/<製品>-be` で行い、PR でマージする | D12、T13 | — |
+
+- TB17: テンプレートから作ると LICENSE もコピーされる。製品リポジトリは全権利保留とする（D26）
+- TB18: main は PR 必須（TB16）。`stage-<n>` と `issue-<n>` は段階の作業ブランチと実装ブランチの名前のため使わない
