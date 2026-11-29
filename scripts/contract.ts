@@ -16,7 +16,9 @@ const lint =
     REDOCLY_SUPPRESS_UPDATE_NOTICE: "true",
   }) === 0;
 
-console.log(`モックサーバのコマンド: npm run mock（${OPENAPI} から起動する）`);
+console.log(
+  `モックサーバのコマンド: npm run contract（@scalar/mock-server で ${OPENAPI} を空いているポートで起動し、GET /openapi.json の応答を確かめる）`,
+);
 let mock = false;
 try {
   const server = await startMockServer(OPENAPI, 0);
