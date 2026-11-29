@@ -1,0 +1,15 @@
+# 依存とビルドの出力
+node_modules/
+dist/
+# データベースのファイル（設定値 DATABASE_PATH）
+data/
+# 入力の取り出し先（コミットしない）
+.ccsdd/inputs/
+# run-stage.sh の結果 JSON と判定の PR 本文（コミットしない）
+.ccsdd/runs/
+# Claude Code の個人設定
+.claude/settings.local.json
+# 秘密情報
+.env
+.env.*
+!.env.example

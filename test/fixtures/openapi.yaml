@@ -1,0 +1,56 @@
+openapi: 3.1.0
+info:
+  title: ToDo API
+  version: 0.1.0
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:3000
+security: []
+paths:
+  /todos:
+    get:
+      operationId: listTodos
+      summary: ToDo の一覧を取得する
+      x-ccsdd-id: API-1
+      x-ccsdd-refs: [DRQ-1]
+      responses:
+        "200":
+          description: 一覧
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Todo"
+              examples:
+                default:
+                  value:
+                    - id: 1
+                      title: 牛乳を買う
+                      done: false
+        "500":
+          description: エラー
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    Todo:
+      type: object
+      required: [id, title, done]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        done:
+          type: boolean
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
