@@ -1,0 +1,75 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  code-check:
+    name: code-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  contract:
+    name: contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: OpenAPI の lint とモックサーバの起動（docs/04-api/openapi.yaml があるとき）
+        run: npm run contract
+
+  be-start:
+    name: be-start
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: npm start で起動し、/health に応答し、CORS_ORIGIN の送り元を許可する
+        env:
+          PORT: "3000"
+          CORS_ORIGIN: http://localhost:5173
+        run: |
+          npm start > "$RUNNER_TEMP/be.log" 2>&1 &
+          ok=""
+          for _ in $(seq 1 30); do
+            if curl -fsS -o "$RUNNER_TEMP/health.json" -D "$RUNNER_TEMP/headers.txt" \
+              -H "Origin: $CORS_ORIGIN" "http://localhost:$PORT/health"; then
+              ok=1
+              break
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/be.log"
+          if [ -z "$ok" ]; then
+            echo "::error::BE が http://localhost:$PORT/health に応答しない"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/health.json"
+          echo
+          if ! grep -qi "^access-control-allow-origin: $CORS_ORIGIN" "$RUNNER_TEMP/headers.txt"; then
+            echo "::error::$CORS_ORIGIN からの要求に access-control-allow-origin を返さない"
+            exit 1
+          fi
