@@ -1,6 +1,6 @@
 # 依存とビルドの出力
 node_modules/
-dist/
+/dist/
 # データベースのファイル（設定値 DATABASE_PATH）
 data/
 # 入力の取り出し先（コミットしない）
