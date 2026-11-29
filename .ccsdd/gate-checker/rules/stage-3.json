@@ -1,0 +1,272 @@
+{
+  "stage": 3,
+  "gate": "GATE-3",
+  "title": "モック承認",
+  "scan": ["docs/03-ui/**/*.md"],
+  "inputs": [
+    {
+      "path": "docs/03-ui/inputs.md",
+      "subitem": "3-2",
+      "template": "common/inputs.md",
+      "required": ["2-2 ストーリー群", "2-3 画面遷移", "2-4 MVP スライス", "1-6 制約一覧"]
+    }
+  ],
+  "scopes": {
+    "mvp-story": {
+      "kind": "US",
+      "from": "inputs",
+      "file": "docs/02-ux/mvp.md",
+      "section": "スライス",
+      "column": "ストーリー",
+      "where": { "column": "MVP", "equals": "含む" }
+    },
+    "mvp-ac": { "kind": "US-AC", "childrenOf": "mvp-story" },
+    "mvp-screen": {
+      "kind": "SCR",
+      "from": "inputs",
+      "file": "docs/02-ux/screens.md",
+      "section": "画面一覧",
+      "column": "ID",
+      "referencing": { "column": "ストーリー", "scope": "mvp-story" }
+    }
+  },
+  "artifacts": [
+    {
+      "id": "screens",
+      "title": "画面仕様",
+      "subitem": "3-3",
+      "files": "docs/03-ui/screens/*.md",
+      "template": "fe/03-ui/screens/SCR-n.md",
+      "sourceSection": "参照元",
+      "sections": [
+        "参照元",
+        "目的",
+        "レイアウト",
+        "要素",
+        "状態",
+        "入力検証",
+        "表示データ",
+        "遷移"
+      ],
+      "tables": [
+        {
+          "section": "レイアウト",
+          "columns": ["領域", "置く要素"],
+          "nonEmpty": ["領域", "置く要素"]
+        },
+        {
+          "section": "要素",
+          "columns": ["要素", "種類", "内容", "出所"],
+          "nonEmpty": ["要素", "種類", "内容", "出所"],
+          "allowedValues": { "種類": ["表示", "入力", "操作"] },
+          "kinds": { "出所": ["US", "US-AC"] }
+        },
+        {
+          "section": "状態",
+          "columns": ["状態", "条件", "表示", "出所"],
+          "nonEmpty": ["状態", "条件", "表示", "出所"],
+          "kinds": { "出所": ["US", "US-AC"] }
+        },
+        {
+          "section": "入力検証",
+          "columns": ["入力", "規則", "違反時の表示", "出所"],
+          "nonEmpty": ["入力", "規則", "違反時の表示", "出所"],
+          "kinds": { "出所": ["US", "US-AC"] },
+          "none": ["該当なし"]
+        },
+        {
+          "section": "表示データ",
+          "columns": ["項目", "識別名", "内容", "出所"],
+          "nonEmpty": ["項目", "識別名", "内容", "出所"],
+          "kinds": { "出所": ["US", "US-AC"] }
+        },
+        {
+          "section": "遷移",
+          "columns": ["契機", "遷移先", "出所"],
+          "nonEmpty": ["契機", "遷移先", "出所"],
+          "kinds": { "出所": ["US", "US-AC"] },
+          "none": ["該当なし"]
+        }
+      ]
+    },
+    {
+      "id": "components",
+      "title": "コンポーネント一覧",
+      "subitem": "3-4",
+      "path": "docs/03-ui/components.md",
+      "template": "fe/03-ui/components.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "コンポーネント一覧"],
+      "tables": [
+        {
+          "section": "コンポーネント一覧",
+          "columns": ["コンポーネント", "役割", "画面", "要素"],
+          "nonEmpty": ["コンポーネント", "役割", "画面", "要素"]
+        }
+      ]
+    },
+    {
+      "id": "evaluation",
+      "title": "評価結果",
+      "subitem": "3-8",
+      "path": "docs/03-ui/evaluation.md",
+      "template": "fe/03-ui/evaluation.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "評価の方法", "評価結果", "修正点"],
+      "fields": [
+        { "key": "評価者" },
+        { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        { "key": "対象コミット", "pattern": "^[0-9a-f]{40}$" }
+      ],
+      "tables": [
+        {
+          "section": "評価結果",
+          "columns": ["受け入れ条件", "画面", "操作", "期待する結果", "結果", "メモ"],
+          "nonEmpty": ["受け入れ条件", "画面", "操作", "期待する結果", "結果"],
+          "allowedValues": { "結果": ["充足", "不充足"] }
+        },
+        {
+          "section": "評価結果",
+          "columns": ["受け入れ条件", "結果"],
+          "allowedValues": { "結果": ["充足"] },
+          "gateOnly": true
+        },
+        {
+          "section": "修正点",
+          "columns": ["修正点", "受け入れ条件", "画面", "Issue", "状態"],
+          "nonEmpty": ["修正点", "受け入れ条件", "画面", "Issue", "状態"],
+          "allowedValues": { "状態": ["未解消", "解消"] },
+          "none": ["なし"]
+        },
+        {
+          "section": "修正点",
+          "columns": ["修正点", "状態"],
+          "allowedValues": { "状態": ["解消"] },
+          "gateOnly": true
+        }
+      ]
+    },
+    {
+      "id": "data-requirements",
+      "title": "データ要求一覧",
+      "subitem": "3-9",
+      "path": "docs/03-ui/data-requirements.md",
+      "template": "fe/03-ui/data-requirements.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "データ要求一覧"],
+      "tables": [
+        {
+          "section": "データ要求一覧",
+          "columns": ["ID", "画面", "種別", "データ", "項目", "出所"],
+          "nonEmpty": ["ID", "画面", "種別", "データ", "項目", "出所"],
+          "allowedValues": { "種別": ["取得", "作成", "更新", "削除"] },
+          "kinds": { "画面": ["SCR"], "出所": ["US-AC"] }
+        }
+      ]
+    }
+  ],
+  "json": [
+    {
+      "id": "mock-data",
+      "title": "モックデータ",
+      "subitem": "3-6",
+      "files": "docs/03-ui/mock-data/*.json",
+      "template": "fe/03-ui/mock-data/SCR-n.json",
+      "nameKey": "screen",
+      "pathKeys": ["sources"],
+      "keysMatch": [
+        {
+          "key": "states",
+          "file": "docs/03-ui/screens/{id}.md",
+          "section": "状態",
+          "column": "状態"
+        }
+      ]
+    }
+  ],
+  "definitions": [
+    { "kind": "DRQ", "files": ["docs/03-ui/data-requirements.md"] },
+    { "kind": "CST", "files": ["docs/01-planning/constraints.md"], "from": "inputs" },
+    { "kind": "US", "files": ["docs/02-ux/stories/*.feature"], "from": "inputs" },
+    { "kind": "US-AC", "files": ["docs/02-ux/stories/*.feature"], "from": "inputs" },
+    { "kind": "SCR", "files": ["docs/02-ux/screens.md"], "from": "inputs" },
+    { "kind": "GATE", "files": ["gates/gate-*.md"], "from": "inputs" }
+  ],
+  "coverage": [
+    {
+      "id": "mvp-screen-spec",
+      "title": "全 MVP 画面に画面仕様",
+      "each": "SCR",
+      "scope": "mvp-screen",
+      "files": "docs/03-ui/screens/*.md"
+    },
+    {
+      "id": "mvp-ac-spec",
+      "title": "全 MVP 受け入れ条件が画面仕様にある",
+      "each": "US-AC",
+      "scope": "mvp-ac",
+      "referencedIn": ["docs/03-ui/screens/*.md"],
+      "inColumn": "出所"
+    },
+    {
+      "id": "mvp-screen-component",
+      "title": "全 MVP 画面にコンポーネント",
+      "each": "SCR",
+      "scope": "mvp-screen",
+      "referencedIn": ["docs/03-ui/components.md"],
+      "inSection": "コンポーネント一覧"
+    },
+    {
+      "id": "mvp-screen-mock",
+      "title": "全 MVP 画面にモックデータ",
+      "each": "SCR",
+      "scope": "mvp-screen",
+      "files": "docs/03-ui/mock-data/*.json"
+    },
+    {
+      "id": "mvp-ac-evaluation",
+      "title": "全 MVP 受け入れ条件を評価",
+      "each": "US-AC",
+      "scope": "mvp-ac",
+      "referencedIn": ["docs/03-ui/evaluation.md"],
+      "inSection": "評価結果"
+    },
+    {
+      "id": "mvp-screen-drq",
+      "title": "全 MVP 画面にデータ要求",
+      "each": "SCR",
+      "scope": "mvp-screen",
+      "referencedIn": ["docs/03-ui/data-requirements.md"],
+      "inSection": "データ要求一覧"
+    }
+  ],
+  "record": {
+    "id": "gate-3",
+    "title": "判定記録",
+    "subitem": "3-10",
+    "path": "gates/gate-3.md",
+    "template": "common/gate.md",
+    "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
+    "fields": [
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定者" },
+      { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      { "key": "条件" },
+      { "key": "理由" }
+    ],
+    "tables": [
+      {
+        "section": "対象",
+        "columns": ["成果物", "パス", "コミット"],
+        "nonEmpty": ["成果物", "パス", "コミット"]
+      },
+      {
+        "section": "引き渡し物",
+        "columns": ["引き渡し物", "パス", "受け取る段階"],
+        "nonEmpty": ["引き渡し物", "パス", "受け取る段階"]
+      }
+    ],
+    "decisionKey": "判定",
+    "decisionsRequiringPass": ["Go", "条件付き Go"]
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "stage": 1,
+  "gate": "GATE-1",
+  "title": "追求判定",
+  "scan": ["docs/01-planning/**/*.md"],
+  "artifacts": [
+    {
+      "id": "brainstorm",
+      "title": "ブレスト記録",
+      "subitem": "1-2",
+      "path": "docs/01-planning/brainstorm.md",
+      "template": "spec/01-planning/brainstorm.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "着想と課題", "背景", "発散したアイデア", "絞り込み"],
+      "tables": [
+        {
+          "section": "発散したアイデア",
+          "columns": ["アイデア", "狙い", "懸念"],
+          "nonEmpty": ["アイデア", "狙い"],
+          "minRows": 3
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "title": "調査メモ",
+      "subitem": "1-3",
+      "path": "docs/01-planning/research.md",
+      "template": "spec/01-planning/research.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "調査の問い", "類似事例", "示唆", "出典"],
+      "tables": [
+        {
+          "section": "類似事例",
+          "columns": ["事例", "概要", "参考にする点", "出典"],
+          "nonEmpty": ["事例", "概要", "参考にする点", "出典"]
+        }
+      ]
+    },
+    {
+      "id": "concept",
+      "title": "企画書",
+      "subitem": "1-4",
+      "path": "docs/01-planning/concept.md",
+      "template": "spec/01-planning/concept.md",
+      "sourceSection": "参照元",
+      "sections": [
+        "参照元",
+        "コンセプト",
+        "対象ユーザー",
+        "解決する課題",
+        "価値仮説",
+        "検証の問答",
+        "スコープ外"
+      ],
+      "tables": [
+        {
+          "section": "対象ユーザー",
+          "columns": ["対象", "状況", "困りごと"],
+          "nonEmpty": ["対象", "状況", "困りごと"]
+        },
+        {
+          "section": "価値仮説",
+          "columns": ["仮説", "内容", "検証方法", "成立の基準"],
+          "nonEmpty": ["仮説", "内容", "検証方法", "成立の基準"]
+        },
+        {
+          "section": "検証の問答",
+          "columns": ["問い", "回答", "残る懸念"],
+          "nonEmpty": ["問い", "回答", "残る懸念"],
+          "minRows": 3
+        }
+      ]
+    },
+    {
+      "id": "as-is",
+      "title": "現状調査報告",
+      "subitem": "1-5",
+      "path": "docs/01-planning/as-is.md",
+      "template": "spec/01-planning/as-is.md",
+      "sourceSection": "参照元",
+      "requiredWhen": {
+        "file": "docs/01-planning/plan-path.md",
+        "key": "開発パターン",
+        "equals": "既存"
+      },
+      "sections": [
+        "参照元",
+        "調査範囲と方法",
+        "構成",
+        "技術スタック",
+        "設計書の有無",
+        "開発の実践",
+        "制約に当たる事実"
+      ],
+      "tables": [
+        {
+          "section": "技術スタック",
+          "columns": ["層", "技術", "バージョン"],
+          "nonEmpty": ["層", "技術", "バージョン"]
+        },
+        {
+          "section": "設計書の有無",
+          "columns": ["文書", "所在", "状態"],
+          "nonEmpty": ["文書", "所在", "状態"]
+        }
+      ]
+    },
+    {
+      "id": "constraints",
+      "title": "制約一覧",
+      "subitem": "1-6",
+      "path": "docs/01-planning/constraints.md",
+      "template": "spec/01-planning/constraints.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "制約一覧"],
+      "tables": [
+        {
+          "section": "制約一覧",
+          "columns": ["ID", "観点", "内容", "根拠・出典", "影響する段階"],
+          "nonEmpty": ["ID", "観点", "内容", "根拠・出典", "影響する段階"],
+          "minRows": 7,
+          "coverage": {
+            "column": "観点",
+            "values": [
+              "認証方式",
+              "データ所在",
+              "マルチテナント",
+              "リアルタイム性",
+              "予算上限",
+              "法規",
+              "外部連携先と試験環境の有無"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan-path",
+      "title": "計画パス",
+      "subitem": "1-7",
+      "path": "docs/01-planning/plan-path.md",
+      "template": "spec/01-planning/plan-path.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "開発パターン", "段階の選択", "選択の基準"],
+      "fields": [
+        { "key": "開発パターン", "oneOf": ["新規", "既存"] },
+        { "key": "基準の出典", "pattern": "plan-path-criteria[.]md" },
+        { "key": "基準から外れた選択" }
+      ],
+      "tables": [
+        {
+          "section": "段階の選択",
+          "columns": ["段階", "名前", "適用", "理由"],
+          "nonEmpty": ["段階", "名前", "適用", "理由"],
+          "minRows": 12,
+          "allowedValues": { "適用": ["実施", "縮小", "省略"] },
+          "coverage": {
+            "column": "段階",
+            "values": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+          }
+        }
+      ]
+    }
+  ],
+  "definitions": [{ "kind": "CST", "files": ["docs/01-planning/constraints.md"] }],
+  "coverage": [],
+  "record": {
+    "id": "gate-1",
+    "title": "判定記録",
+    "subitem": "1-8",
+    "path": "gates/gate-1.md",
+    "template": "common/gate.md",
+    "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
+    "fields": [
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定者" },
+      { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      { "key": "条件" },
+      { "key": "理由" }
+    ],
+    "tables": [
+      {
+        "section": "対象",
+        "columns": ["成果物", "パス", "コミット"],
+        "nonEmpty": ["成果物", "パス", "コミット"]
+      },
+      {
+        "section": "引き渡し物",
+        "columns": ["引き渡し物", "パス", "受け取る段階"],
+        "nonEmpty": ["引き渡し物", "パス", "受け取る段階"]
+      }
+    ],
+    "decisionKey": "判定",
+    "decisionsRequiringPass": ["Go", "条件付き Go"]
+  }
+}

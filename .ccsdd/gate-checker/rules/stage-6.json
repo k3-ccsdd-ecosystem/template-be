@@ -1,0 +1,111 @@
+{
+  "stage": 6,
+  "gate": "GATE-6",
+  "title": "結合完了",
+  "scan": ["docs/06-integration/**/*.md"],
+  "inputs": [
+    {
+      "path": "docs/03-ui/inputs.md",
+      "subitem": "3-2",
+      "template": "common/inputs.md",
+      "required": ["2-2 ストーリー群", "2-3 画面遷移", "2-4 MVP スライス", "1-6 制約一覧"]
+    },
+    {
+      "path": "docs/06-integration/inputs.md",
+      "subitem": "6-1",
+      "template": "common/inputs.md",
+      "required": ["4-5 openapi.yaml", "5-4 実装済みコード", "5-6 ローカル実行手順"]
+    }
+  ],
+  "scopes": {
+    "mvp-story": {
+      "kind": "US",
+      "from": "inputs",
+      "file": "docs/02-ux/mvp.md",
+      "section": "スライス",
+      "column": "ストーリー",
+      "where": { "column": "MVP", "equals": "含む" }
+    },
+    "mvp-ac": { "kind": "US-AC", "childrenOf": "mvp-story" }
+  },
+  "artifacts": [
+    {
+      "id": "e2e-results",
+      "title": "E2E 結果",
+      "subitem": "6-4",
+      "path": "docs/06-integration/e2e-results.md",
+      "template": "fe/06-integration/e2e-results.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "実行", "結果"],
+      "fields": [
+        { "key": "コマンド" },
+        { "key": "fe の対象コミット", "pattern": "^[0-9a-f]{40}$" },
+        { "key": "be の対象コミット", "pattern": "^[0-9a-f]{40}$" },
+        { "key": "実行日時" }
+      ],
+      "tables": [
+        {
+          "section": "結果",
+          "columns": ["ID", "受け入れ条件", "画面", "結果"],
+          "nonEmpty": ["ID", "受け入れ条件", "画面", "結果"],
+          "allowedValues": { "結果": ["合格", "不合格"] },
+          "kinds": { "受け入れ条件": ["US-AC"] }
+        },
+        {
+          "section": "結果",
+          "columns": ["受け入れ条件", "結果"],
+          "allowedValues": { "結果": ["合格"] },
+          "gateOnly": true
+        }
+      ]
+    }
+  ],
+  "definitions": [
+    { "kind": "E2E", "files": ["docs/06-integration/e2e-results.md"] },
+    { "kind": "DRQ", "files": ["docs/03-ui/data-requirements.md"] },
+    { "kind": "US", "files": ["docs/02-ux/stories/*.feature"], "from": "inputs" },
+    { "kind": "US-AC", "files": ["docs/02-ux/stories/*.feature"], "from": "inputs" },
+    { "kind": "SCR", "files": ["docs/02-ux/screens.md"], "from": "inputs" },
+    { "kind": "API", "files": ["docs/04-api/openapi.yaml"], "from": "inputs" },
+    { "kind": "GATE", "files": ["gates/gate-*.md"], "from": "inputs" }
+  ],
+  "coverage": [
+    {
+      "id": "mvp-ac-e2e",
+      "title": "全 MVP 受け入れ条件に E2E",
+      "each": "US-AC",
+      "scope": "mvp-ac",
+      "referencedIn": ["docs/06-integration/e2e-results.md"],
+      "inSection": "結果"
+    }
+  ],
+  "record": {
+    "id": "gate-6",
+    "title": "判定記録",
+    "subitem": "6-5",
+    "path": "gates/gate-6.md",
+    "template": "common/gate.md",
+    "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
+    "fields": [
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定者" },
+      { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      { "key": "条件" },
+      { "key": "理由" }
+    ],
+    "tables": [
+      {
+        "section": "対象",
+        "columns": ["成果物", "パス", "コミット"],
+        "nonEmpty": ["成果物", "パス", "コミット"]
+      },
+      {
+        "section": "引き渡し物",
+        "columns": ["引き渡し物", "パス", "受け取る段階"],
+        "nonEmpty": ["引き渡し物", "パス", "受け取る段階"]
+      }
+    ],
+    "decisionKey": "判定",
+    "decisionsRequiringPass": ["Go", "条件付き Go"]
+  }
+}

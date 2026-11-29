@@ -1,0 +1,54 @@
+name: pr-body
+
+# 実装の PR（issue-<番号> から）の本文を、Issue と照らして検査する（.ccsdd/docs/gates.md の 4 節）。
+# 本文を直したときにも検査し直すため、edited でも動かす
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-body:
+    name: pr-body
+    if: startsWith(github.head_ref, 'issue-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: 実装の Issue と、その段階（ラベル stage-<n>）を読む
+        id: issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [[ ! "$HEAD_REF" =~ ^issue-([0-9]+)$ ]]; then
+            echo "::error::実装ブランチの名前は issue-<Issue 番号>（$HEAD_REF）"
+            exit 1
+          fi
+          number="${BASH_REMATCH[1]}"
+          gh issue view "$number" --json number,title,body > "$RUNNER_TEMP/issue.json"
+          stages="$(gh issue view "$number" --json labels --jq '[.labels[].name | select(test("^stage-([1-9]|1[0-2])$")) | ltrimstr("stage-")] | join(" ")')"
+          if [ "$(wc -w <<< "$stages")" -ne 1 ]; then
+            echo "::error::Issue #$number のラベル stage-<n> がちょうど 1 つではない（${stages:-なし}）"
+            exit 1
+          fi
+          echo "stage=$stages" >> "$GITHUB_OUTPUT"
+          echo "Issue #$number（段階 $stages）"
+      - name: PR の本文を検査する（gate-check --pr-body）
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          STAGE: ${{ steps.issue.outputs.stage }}
+        run: |
+          printf '%s\n' "$BODY" | tr -d '\r' > "$RUNNER_TEMP/pr-body.md"
+          node .ccsdd/gate-checker/dist/gate-check.mjs --stage "$STAGE" --root . \
+            --pr-body "$RUNNER_TEMP/pr-body.md" --issue "$RUNNER_TEMP/issue.json"

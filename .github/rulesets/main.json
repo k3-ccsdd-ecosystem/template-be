@@ -29,6 +29,10 @@
         "strict_required_status_checks_policy": false,
         "do_not_enforce_on_create": false,
         "required_status_checks": [
+          { "context": "core-lock", "integration_id": 15368 },
+          { "context": "gate-check", "integration_id": 15368 },
+          { "context": "stage-issues", "integration_id": 15368 },
+          { "context": "pr-body", "integration_id": 15368 },
           { "context": "code-check", "integration_id": 15368 },
           { "context": "contract", "integration_id": 15368 },
           { "context": "be-start", "integration_id": 15368 }

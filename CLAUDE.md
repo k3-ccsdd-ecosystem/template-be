@@ -41,6 +41,8 @@
 
 - ルートは `create<リソース>Routes(deps)` の形の関数で Hono を返し、`src/app.ts` で `app.route("<パス>", …)` に登録する。データベースなどの依存は、この関数の引数で渡す
 - サービスとリポジトリも、依存を引数に取る関数で書く
+- openapi.yaml の `operationId` は、英語の lowerCamelCase の動詞と名詞（例: `listTodos`、`createTodo`）にし、その操作のルートとサービスの関数の名前にも使う
+- スキーマ名は英語の PascalCase（例: `Todo`）。スキーマの項目の名前は、データモデル概形の属性の名前（fe の画面仕様の識別名。英語の lowerCamelCase）にそろえる
 - 応答のステータスとスキーマは openapi.yaml（`docs/04-api/openapi.yaml`）に合わせる。エラー応答は認証方式・エラー規約（`docs/04-api/auth-errors.md`）の形式で、`src/app.ts` の `app.onError` と `app.notFound` からも返す
 - 相対パスの import に拡張子 `.ts` を付ける（Node.js が型の除去で直接実行するため）
 - 型の除去で消せる構文だけを使う（enum と namespace の代わりに、ユニオン型とオブジェクト）
@@ -50,6 +52,7 @@
 - 保存方式は SQLite（`node:sqlite`）。保存先は設定値 `DATABASE_PATH` のファイルで、既定の `:memory:` はメモリ上（停止すると消える）。ファイルにするときは `data/` の下に置く
 - スキーマの変更は、`migrations/` に新しいファイル（`<4 桁の連番>-<名前>.sql`）を足して行い、適用済みのファイルは変えない
 - 起動時に `openDatabase`（`src/db.ts`）が、未適用のマイグレーションをファイル名の順に適用する
+- 列の型は SQLite の型（`INTEGER`、`TEXT`、`REAL`、`BLOB`）で書く。真偽値は `INTEGER`（0 / 1）、日時は ISO 8601 の `TEXT` にする
 - SQL の値はプレースホルダ（`?`）で渡す
 
 ## 5. 試験
@@ -67,9 +70,9 @@
 | `npm run lint` | lint と整形の検査（Biome） |
 | `npm run format` | 整形と lint の自動修正 |
 | `npm run typecheck` | 型検査 |
-| `npm test` | 単体試験と API の試験 |
+| `npm test` | 単体試験と API の試験（試験名ごとの結果と開始時刻 `Start at` を出す） |
 | `npm run build` | ビルド（`dist/`。`node dist/server.js` で起動できる） |
-| `npm run contract` | 契約の検証（openapi.yaml の lint とモックサーバの起動。openapi.yaml があるとき） |
+| `npm run contract` | 契約の検証。openapi.yaml があるとき、Redocly CLI の lint とモックサーバの起動を行い、`lint の結果:` と `モックサーバの結果:` の行に合格 / 不合格を出す |
 | `npm run mock` | openapi.yaml のモックサーバの起動（ポートは設定値 `PORT`） |
 
 - コードを変えたら、lint、typecheck、test、build を合格させてからコミットする。openapi.yaml を変えたら contract も合格させる
@@ -87,11 +90,10 @@
 - ヘルスチェックは `GET /health`（200 と `{"status":"ok"}`）
 - fe は http://localhost:5173 で起動し、BE の URL を設定値 `VITE_API_BASE_URL`（既定 `http://localhost:3000`）で受け取る
 
-## 8. 雛形が持つファイル
+## 8. 雛形と core が持つファイル
 
-依存とビルド・試験・lint の設定、契約の検証とモックサーバのコマンドは雛形が持つ。変更は雛形（template-be）へ Issue で依頼する。
+依存とビルド・試験・lint の設定、契約の検証とモックサーバのコマンドは雛形が持ち、AI 設定と工程の資材は core が配る。変更は雛形（template-be）か core へ Issue で依頼する。
 
-- `CLAUDE.md`、`package.json`、`package-lock.json`、`tsconfig.json`、`tsconfig.build.json`、`biome.json`、`vitest.config.ts`
-- `scripts/`、`test/contract.ts`、`test/fixtures/`
-- `.github/`
+- 雛形: `CLAUDE.md`、`package.json`、`package-lock.json`、`tsconfig.json`、`tsconfig.build.json`、`biome.json`、`vitest.config.ts`、`scripts/`、`test/contract.ts`、`test/fixtures/`、`.github/`
+- core の配布物: `.claude/`、`.ccsdd/`（`runs/` と `inputs/` を除く）、`core.lock`
 - 取り出した入力: `.ccsdd/inputs/`

@@ -1,0 +1,183 @@
+{
+  "stage": 4,
+  "gate": "GATE-4",
+  "title": "契約承認",
+  "scan": ["docs/04-api/**/*.md", "docs/04-api/openapi.yaml"],
+  "inputs": [
+    {
+      "path": "docs/04-api/inputs.md",
+      "subitem": "4-2",
+      "template": "common/inputs.md",
+      "required": ["3-3 画面仕様", "3-9 データ要求一覧", "1-6 制約一覧"]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "data-model",
+      "title": "データモデル概形",
+      "subitem": "4-3",
+      "path": "docs/04-api/data-model.md",
+      "template": "be/04-api/data-model.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "エンティティ", "関係", "データ要求との対応"],
+      "tables": [
+        {
+          "section": "エンティティ",
+          "columns": ["ID", "名前", "属性", "説明"],
+          "nonEmpty": ["ID", "名前", "属性", "説明"]
+        },
+        {
+          "section": "関係",
+          "columns": ["エンティティ", "関係先", "多重度"],
+          "nonEmpty": ["エンティティ", "関係先", "多重度"],
+          "none": ["該当なし"]
+        },
+        {
+          "section": "データ要求との対応",
+          "columns": ["データ要求", "エンティティ"],
+          "nonEmpty": ["データ要求", "エンティティ"]
+        }
+      ]
+    },
+    {
+      "id": "auth-errors",
+      "title": "認証方式・エラー規約",
+      "subitem": "4-4",
+      "path": "docs/04-api/auth-errors.md",
+      "template": "be/04-api/auth-errors.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "認証方式", "エラー規約"],
+      "fields": [
+        {
+          "key": "方式",
+          "oneOf": [
+            "認証なし",
+            "セッション Cookie",
+            "Bearer トークン",
+            "API キー",
+            "OAuth 2.0・OpenID Connect"
+          ]
+        },
+        { "key": "根拠の制約", "pattern": "CST-[1-9][0-9]*" }
+      ],
+      "tables": [
+        {
+          "section": "エラー規約",
+          "columns": ["状況", "ステータス", "出所"],
+          "nonEmpty": ["状況", "ステータス", "出所"]
+        }
+      ]
+    },
+    {
+      "id": "contract-check",
+      "title": "検証結果",
+      "subitem": "4-6",
+      "path": "docs/04-api/contract-check.md",
+      "template": "be/04-api/contract-check.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "lint", "モックサーバ", "画面と API の対応"],
+      "fields": [
+        { "key": "lint の結果", "oneOf": ["合格", "不合格"] },
+        { "key": "lint の結果", "oneOf": ["合格"], "gateOnly": true },
+        { "key": "対象コミット", "pattern": "^[0-9a-f]{40}$" },
+        { "key": "モックサーバの結果", "oneOf": ["合格", "不合格"] },
+        { "key": "モックサーバの結果", "oneOf": ["合格"], "gateOnly": true }
+      ],
+      "tables": [
+        {
+          "section": "画面と API の対応",
+          "columns": ["データ要求", "画面", "API"],
+          "nonEmpty": ["データ要求", "画面", "API"]
+        }
+      ]
+    }
+  ],
+  "openapi": [
+    {
+      "id": "openapi",
+      "title": "openapi.yaml",
+      "subitem": "4-5",
+      "path": "docs/04-api/openapi.yaml",
+      "template": "be/04-api/openapi.yaml",
+      "idKind": "API",
+      "refKinds": ["DRQ"]
+    }
+  ],
+  "definitions": [
+    { "kind": "ENT", "files": ["docs/04-api/data-model.md"] },
+    { "kind": "API", "files": ["docs/04-api/openapi.yaml"] },
+    { "kind": "DRQ", "files": ["docs/03-ui/data-requirements.md"], "from": "inputs" },
+    { "kind": "CST", "files": ["docs/01-planning/constraints.md"], "from": "inputs" },
+    { "kind": "GATE", "files": ["gates/gate-*.md"], "from": "inputs" }
+  ],
+  "coverage": [
+    {
+      "id": "drq-entity",
+      "title": "全データ要求にエンティティ",
+      "each": "DRQ",
+      "referencedIn": ["docs/04-api/data-model.md"],
+      "inSection": "データ要求との対応"
+    },
+    {
+      "id": "entity-drq",
+      "title": "全エンティティがデータ要求に対応",
+      "each": "ENT",
+      "referencedIn": ["docs/04-api/data-model.md"],
+      "inSection": "データ要求との対応"
+    },
+    {
+      "id": "drq-api",
+      "title": "全データ要求に API",
+      "each": "DRQ",
+      "referencedIn": ["docs/04-api/openapi.yaml"]
+    },
+    {
+      "id": "drq-contract",
+      "title": "全データ要求が対応表にある",
+      "each": "DRQ",
+      "referencedIn": ["docs/04-api/contract-check.md"],
+      "inSection": "画面と API の対応"
+    }
+  ],
+  "consistency": [
+    {
+      "id": "contract-openapi",
+      "title": "対応表と openapi.yaml の一致",
+      "subitem": "4-6",
+      "file": "docs/04-api/contract-check.md",
+      "section": "画面と API の対応",
+      "keyColumn": "API",
+      "valueColumn": "データ要求",
+      "valueKind": "DRQ"
+    }
+  ],
+  "record": {
+    "id": "gate-4",
+    "title": "判定記録",
+    "subitem": "4-7",
+    "path": "gates/gate-4.md",
+    "template": "common/gate.md",
+    "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
+    "fields": [
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定者" },
+      { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      { "key": "条件" },
+      { "key": "理由" }
+    ],
+    "tables": [
+      {
+        "section": "対象",
+        "columns": ["成果物", "パス", "コミット"],
+        "nonEmpty": ["成果物", "パス", "コミット"]
+      },
+      {
+        "section": "引き渡し物",
+        "columns": ["引き渡し物", "パス", "受け取る段階"],
+        "nonEmpty": ["引き渡し物", "パス", "受け取る段階"]
+      }
+    ],
+    "decisionKey": "判定",
+    "decisionsRequiringPass": ["Go", "条件付き Go"]
+  }
+}

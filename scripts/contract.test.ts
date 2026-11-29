@@ -27,13 +27,14 @@ describe("npm run contract", () => {
     const result = contract();
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("契約を検証しない");
-  });
+  }, 60_000);
 
   it("lint とモックサーバの起動が合格する", () => {
     mkdirSync(join(root, "docs/04-api"), { recursive: true });
     copyFileSync(FIXTURE, join(root, "docs/04-api/openapi.yaml"));
     const result = contract();
-    expect(result.stdout).toContain("lint とモックサーバの起動が合格");
+    expect(result.stdout).toContain("lint の結果: 合格");
+    expect(result.stdout).toContain("モックサーバの結果: 合格");
     expect(result.status).toBe(0);
   }, 60_000);
 
@@ -41,7 +42,16 @@ describe("npm run contract", () => {
     mkdirSync(join(root, "docs/04-api"), { recursive: true });
     writeFileSync(join(root, "docs/04-api/openapi.yaml"), "openapi: 3.1.0\npaths: {}\n");
     const result = contract();
-    expect(result.stderr).toContain("lint が不合格");
+    expect(result.stdout).toContain("lint の結果: 不合格");
+    expect(result.status).toBe(1);
+  }, 60_000);
+
+  it("YAML の構文の誤りは lint とモックサーバの両方を不合格にする", () => {
+    mkdirSync(join(root, "docs/04-api"), { recursive: true });
+    writeFileSync(join(root, "docs/04-api/openapi.yaml"), "openapi: [3.1.0\n");
+    const result = contract();
+    expect(result.stdout).toContain("lint の結果: 不合格");
+    expect(result.stdout).toContain("モックサーバの結果: 不合格");
     expect(result.status).toBe(1);
   }, 60_000);
 });
