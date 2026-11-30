@@ -4,13 +4,15 @@
 
 - Bash はリポジトリのルートで実行し、1 回の呼び出しに 1 コマンドだけを書く。`cd`、`git -C`、`&&`、`||`、`;`、パイプ（`|`）、リダイレクト（`>`）を使わない
 - ファイルの読み取りと検索は Read、Grep、Glob で行う。Bash の `cat`、`grep`、`find` を使わない
-- コマンドの出力をファイルにするときは、出力を読んで Write で書く（例: `gh issue view` の JSON を `.ccsdd/runs/` に書く）
+- コマンドの出力をファイルにするときは、出力を読んで Write で書く（例: `gh issue view` の JSON を `.ccsdd/runs/` に書く）。リダイレクト（`>`）は allow に一致して実行できても使わない
 - 確認には次のコマンドを使う（すべて allow にある）:
 
 | 確かめること | コマンド |
 |---|---|
 | 現在のブランチ | `git branch --show-current` |
 | 未コミットの変更 | `git status --porcelain` |
+| 成果物を作り直した差分があるか | `git status --porcelain -- <成果物のパス>` |
+| このリポジトリの名前（`<組織>/<リポジトリ>`） | `gh repo view --json nameWithOwner` |
 | リモートの main を取り込む | `git fetch origin main` |
 | 前段階の判定記録が main にあるか | `git show origin/main:gates/gate-<n>.md` |
 | 追跡中のファイル | `git ls-files <パス>` |
@@ -35,6 +37,8 @@
 | Issue の本文 | `gh issue view <番号> --json number,title,body,state,labels` |
 | Issue を作る | `gh issue create --title "<ID>: <要約>" --label stage-<n> --body-file .ccsdd/runs/issue-body-<ID>.md` |
 | Issue を再び開く | `gh issue reopen <番号> --comment "<1 行のコメント>"` |
+| 他リポジトリの段階の Issue（6-4 の be） | `gh issue list --repo <組織>/<リポジトリ> --label stage-<n> --state all --limit 500 --json number,title,state` |
+| 他リポジトリの Issue を再び開く（6-4 の be） | `gh issue reopen --repo <組織>/<リポジトリ> <番号> --comment "<1 行のコメント>"` |
 | Issue の PR | `gh pr list --head issue-<番号> --state open --json number,url,baseRefName` |
 | 実装の PR の CI | `gh pr checks issue-<番号>` |
 | コードの検査 | `npm run lint`、`npm run typecheck`、`npm test`、`npm run build` |

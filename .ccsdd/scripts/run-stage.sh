@@ -11,12 +11,15 @@
 #
 # 実行するコマンド（製品リポジトリのルートで）:
 #   claude -p <プロンプト> --model opus --setting-sources project --settings .claude/settings.json \
-#     --output-format json --max-turns <n>
+#     --output-format json --max-turns <n> --append-system-prompt <ヘッドレス実行の通知>
+# ヘッドレス実行であること（人に質問できない、止まるときは理由を報告する）は、skill の引数に混ぜずに
+# システムプロンプトへの追記で伝える（L109）。
 # 結果 JSON は .ccsdd/runs/<日時>-<段階>-<小項目 ID または skill 名>.json に保存し、
 # permission_denials（件数と内容）と total_cost_usd（参考値）を標準出力に要約する。
 # claude が成功し、小項目が成果物の小項目なら、その小項目の機械チェック（gate-check --subitem）を実行する。
 #
-# 環境変数: CCSDD_MAX_TURNS（既定 50）、CCSDD_MODEL（既定 opus）、CCSDD_DRY_RUN=1（起動せずにコマンドを表示）
+# 環境変数: CCSDD_MAX_TURNS（既定は skill の SKILL.md の metadata.ccsdd-max-turns、無ければ 50）、
+#   CCSDD_MODEL（既定 opus）、CCSDD_DRY_RUN=1（起動せずにコマンドを表示）
 # 終了コード:
 #   0   claude が成功し、小項目の機械チェックが合格（判定の小項目と skill 名での起動は claude の成功だけ）
 #   2   引数の誤り、または機械チェックを実行できない
@@ -31,7 +34,7 @@ die() {
 }
 
 usage() {
-  sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -42,8 +45,6 @@ shift 2
 extra="$*"
 
 [[ "$stage" =~ ^([1-9]|1[0-2])$ ]] || die "段階番号は 1〜12 の整数で指定してください: $stage"
-max_turns="${CCSDD_MAX_TURNS:-50}"
-[[ "$max_turns" =~ ^[1-9][0-9]*$ ]] || die "CCSDD_MAX_TURNS は正の整数で指定してください: $max_turns"
 model="${CCSDD_MODEL:-opus}"
 
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || die "git リポジトリの中で実行してください"
@@ -74,9 +75,22 @@ else
 fi
 prompt="/$skill${args:+ $args}"
 
+# 上限のターン数: CCSDD_MAX_TURNS、無ければ skill の metadata.ccsdd-max-turns、無ければ 50（L30）
+skill_turns="$(grep -E -m 1 '^[[:space:]]*ccsdd-max-turns:' ".claude/skills/$skill/SKILL.md" | sed -E 's/^[^:]*:[[:space:]]*"?([^"[:space:]]*)"?.*$/\1/' || true)"
+if [ -n "${CCSDD_MAX_TURNS:-}" ]; then
+  max_turns="$CCSDD_MAX_TURNS"
+  [[ "$max_turns" =~ ^[1-9][0-9]*$ ]] || die "CCSDD_MAX_TURNS は正の整数で指定してください: $max_turns"
+else
+  max_turns="${skill_turns:-50}"
+  [[ "$max_turns" =~ ^[1-9][0-9]*$ ]] || die "skill $skill の metadata.ccsdd-max-turns が正の整数ではありません: $max_turns"
+fi
+
+# ヘッドレス実行の通知（システムプロンプトへの追記。L109）
+headless='この起動は run-stage.sh によるヘッドレス実行（claude -p）である。人に質問できず、応答を待てない。判断に迷う事項は入力の範囲で暫定で決め、最後の報告に理由と並べる（.claude/rules/delegation.md の「ヘッドレス実行」）。作業を止めるときは、止めた理由と要る入力を報告する。'
+
 if [ "${CCSDD_DRY_RUN:-}" = "1" ]; then
-  printf 'claude -p "%s" --model %s --setting-sources project --settings %s --output-format json --max-turns %s\n' \
-    "$prompt" "$model" "$settings" "$max_turns"
+  printf 'claude -p "%s" --model %s --setting-sources project --settings %s --output-format json --max-turns %s --append-system-prompt "%s"\n' \
+    "$prompt" "$model" "$settings" "$max_turns" "$headless"
   exit 0
 fi
 
@@ -94,7 +108,8 @@ MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' claude -p "$prompt" \
   --setting-sources project \
   --settings "$settings" \
   --output-format json \
-  --max-turns "$max_turns" >"$out"
+  --max-turns "$max_turns" \
+  --append-system-prompt "$headless" >"$out"
 code=$?
 set -e
 

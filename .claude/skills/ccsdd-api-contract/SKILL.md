@@ -21,10 +21,10 @@ metadata:
 
 1. 作業ブランチを用意し、段階の開始を確かめる（`git-issue-pr.md` の「段階 3〜6 の作業ブランチ」）
 2. 入力記録の fe と spec のコミットが手元に無ければ、`git fetch https://github.com/<リポジトリ>.git <コミット>` で取得する
-3. 下の「小項目ごとの手順」を、指定された小項目についてだけ行う
+3. 下の「小項目ごとの手順」を、指定された小項目についてだけ行う。成果物が既にあっても、現在のインプットから作り直して上書きする（`.claude/rules/documents.md` の「作り直し」）
 4. 「セルフレビューの観点」で見直し、直す
 5. `node .ccsdd/gate-checker/dist/gate-check.mjs --stage 4 --subitem <小項目 ID>` の終了コード 0 を確かめる。不合格なら指摘を直して再実行する
-6. 成果物だけを `git add` し、`docs: <小項目 ID> <成果物名>` でコミットして、`git push -u origin stage-4` を実行する
+6. `git status --porcelain -- <成果物のパス>` が空なら、コミットせずに 7 へ進む（「変更なし」）。差分があれば、成果物だけを `git add` し、`docs: <小項目 ID> <成果物名>` でコミットして、`git push -u origin stage-4` を実行する
 7. 報告する: 作った・直したファイルと ID、gate-checker の結果、暫定で決めたことと理由
 
 ## 小項目ごとの手順
