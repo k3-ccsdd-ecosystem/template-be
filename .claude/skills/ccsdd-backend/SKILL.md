@@ -12,7 +12,7 @@ metadata:
 ## 入力
 
 - 引数: `$ARGUMENTS`。最初の語が小項目 ID、残りが補足。小項目 ID が無ければ、5-1 → 5-2 → 5-5 → 5-6 → 5-7 のうち成果物がまだ無い最初の小項目だけを行う
-- 対応表と書く範囲: `.ccsdd/docs/stages/stage-05.md`。完了条件: `.ccsdd/docs/gates.md` の 10 節
+- 対応表と書く範囲: `.ccsdd/docs/stages/stage-05.md`。完了条件: `.ccsdd/docs/gates.md` の「段階 5 の完了条件」
 - 構成規約: ルートの `CLAUDE.md`（層、コードの置き場、試験の書き方、永続化の依存、起動のコマンドと設定値の形）
 - 守る規約: `.claude/rules/`（特に documents.md、commands.md、ids.md、git-issue-pr.md、security.md）。書く範囲の共通の原則は documents.md の「書く範囲」
 

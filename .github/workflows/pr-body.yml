@@ -1,6 +1,6 @@
 name: pr-body
 
-# 実装の PR（issue-<番号> から）の本文を、Issue と照らして検査する（.ccsdd/docs/gates.md の 4 節）。
+# 実装の PR（issue-<番号> から）の本文を、Issue と照らして検査する（.ccsdd/docs/gates.md の「実装の PR の本文の検査」。オプションは .ccsdd/docs/gate-checker.md の「使い方」）。
 # 本文を直したときにも検査し直すため、edited でも動かす
 on:
   pull_request:

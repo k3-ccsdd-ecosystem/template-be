@@ -64,7 +64,7 @@ template-be v0.1 の構築で、管理リポジトリの決定事項（D 系）�
 | TB23 | `npm run contract` は、lint が不合格でもモックサーバの起動まで行い、`lint の結果:` と `モックサーバの結果:` の行に合格 / 不合格を出す。どちらかが不合格なら終了コード 1 | D29 | 段階 4 の縦断の後 |
 
 - TB11: 3000 は @hono/node-server の既定のポート、5173 は Vite の開発サーバの既定のポート。値は template-fe の構成規約と同じ（L97）
-- TB12: core の `docs/gates.md` 1 節の「契約の検証: openapi.yaml があるとき、OpenAPI の lint とモックサーバの起動が合格する」。モックサーバは空いているポートで起動し、手元で BE を起動していても検証できる
+- TB12: core の `docs/gates.md` の「PR ごとの検査」の「契約の検証: openapi.yaml があるとき、OpenAPI の lint とモックサーバの起動が合格する」。モックサーバは空いているポートで起動し、手元で BE を起動していても検証できる
 - TB13: fe が BE の URL（`VITE_API_BASE_URL`）を変えずに、モックサーバで先行できる（core の `docs/stages/stage-04.md` の引き渡し物）
 - TB23: 4-6 の検証結果は、lint とモックサーバの結果を別々に書く（core の ccsdd-api-contract skill）
 
@@ -89,7 +89,7 @@ template-be v0.1 の構築で、管理リポジトリの決定事項（D 系）�
 | TB16 | `main`: 削除と force push の禁止、PR 必須（承認 0 件）、必須チェック（`core-lock`、`gate-check`、`stage-issues`、`pr-body`、`code-check`、`contract`、`be-start`）。`stage`: `stage-*` と `issue-*` の force push の禁止 | T7〜T10、L84 | 判定者が複数になったとき |
 
 - TB16: template-spec の T7〜T10 と同じ形。実装ブランチ `issue-<n>` も force push を禁止する（L84）。ruleset の名前と定義のファイル名は template-spec と同じにし、適用の手順をそろえる
-  - 必須チェックは PR で動く job のすべて。条件に当たらずに動かなかった job（skipped）は GitHub が合格として扱う（core の `docs/gates.md` の 1 節）
+  - 必須チェックは PR で動く job のすべて。条件に当たらずに動かなかった job（skipped）は GitHub が合格として扱う（core の `docs/gates.md` の「PR ごとの検査」）
 
 ## 6. ライセンスと製品リポジトリの作成
 

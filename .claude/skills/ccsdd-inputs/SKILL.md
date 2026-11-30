@@ -12,7 +12,7 @@ metadata:
 ## 入力
 
 - 引数: `$ARGUMENTS`。最初の語が小項目 ID、次の語が前段階のリポジトリ（`<組織>/<リポジトリ>`）、残りが固定先を更新する理由（Issue の URL）。段階番号 n は小項目 ID の前半。前段階のリポジトリが無ければ、作業せず報告で求める
-- 対応表と書く範囲: `.ccsdd/docs/stages/stage-<n を 2 桁>.md`。入力記録の検査: `.ccsdd/docs/gates.md` の 7 節
+- 対応表と書く範囲: `.ccsdd/docs/stages/stage-<n を 2 桁>.md`。入力記録の検査: `.ccsdd/docs/gates.md` の「段階 3〜6 に共通の検査」の「入力記録」
 - テンプレート: `.ccsdd/templates/common/inputs.md` → 出力: 3-2 は `docs/03-ui/inputs.md`、4-2 は `docs/04-api/inputs.md`、6-1 は `docs/06-integration/inputs.md`
 - 題の段階名: 3 は「UI 設計・モック」、4 は「API 契約」、6 は「FE 接続・結合」
 - 守る規約: `.claude/rules/`（特に documents.md、commands.md、ids.md、git-issue-pr.md）
@@ -84,7 +84,7 @@ metadata:
 
 ## セルフレビューの観点
 
-- 段階の必須の入力（`gates.md` の 7 節の表）がすべて行にあり、「入力」が「<小項目 ID> <成果物名>」の形
+- 段階の必須の入力（`gates.md` の「入力記録」の表）がすべて行にあり、「入力」が「<小項目 ID> <成果物名>」の形
 - コミットが 40 桁で、同じリポジトリの行で同じ。4-2 の spec のコミットが段階 3 の入力記録と同じ
 - パスの書き方（ディレクトリは末尾 `/`、リポジトリ全体は `.`）と判定記録が上の表どおり
 - 参照する ID が固定先の定義にあり、入力の内容の要約や転記が無い

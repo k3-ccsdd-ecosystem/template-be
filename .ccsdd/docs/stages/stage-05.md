@@ -1,40 +1,60 @@
 # 段階 5: BE 設計・実装
 
-リポジトリ: be。判定: GATE-5 BE 完了。引き渡し物: 動く BE、実行環境要件（ランタイム、ミドルウェア、設定値・秘密情報、データ管理要件）。
+リポジトリ: be。判定: GATE-5 BE 完了。引き渡し物は「判定と引き渡し物」にある。
 
 この文書の構成:
 
-1. 小項目の対応表（インプット、アウトプット、skill、機械チェック）と書く範囲
+1. 小項目の対応表と書く範囲
 2. 作業の進め方
 3. 判定と引き渡し物
 
-パスの書き方は [gates.md](../gates.md) の冒頭と同じ（テンプレートは core の `templates/`、製品リポジトリでは `.ccsdd/templates/`）。
+共通の進め方とパスの書き方は [段階に共通の進め方](./README.md) にある。
 
 ## 1. 小項目の対応表
 
-「機械チェック」は判定 5-8 で gate-checker が行う検査（詳細は [gates.md](../gates.md) の 10 節）。段階 5 は新規・既存とも全小項目を行う。
+小項目ごとに、何を入力に何を作るかと、作る手段と機械チェックを示す。段階 5 は、新規開発と既存システムの更改のどちらでも全小項目を行う。
 
-| ID | 中項目 | 小項目 | インプット | アウトプット（置き場） | テンプレート | skill | agent | 機械チェック |
-|---|---|---|---|---|---|---|---|---|
-| 5-1 | 設計 | API ごとのデータフローとシーケンスの設計 | 4-7 判定記録、4-5 openapi.yaml、4-3 データモデル概形 | シーケンス図・データフロー（`docs/05-backend/sequences.md`。ID: `SEQ`） | `be/05-backend/sequences.md` | `ccsdd-backend` | be-developer | 必須節、全 API にシーケンス、全シーケンスが API を参照、`SEQ` の形式・重複・参照 |
-| 5-2 | 設計 | 永続化の設計 | 4-3 データモデル概形、5-1 シーケンス図 | 永続化設計（`docs/05-backend/persistence.md`） | `be/05-backend/persistence.md` | `ccsdd-backend` | be-developer | 必須節、表、全エンティティにスキーマ |
-| 5-3 | 作成 | 実装タスクの分解と Issue 起票 | 5-1 シーケンス図、5-2 永続化設計 | Issue（API の操作ごとに 1 件。題 `API-<n>: <要約>`、ラベル `stage-5`） | `common/issue.md` | `ccsdd-issues` | be-developer | —（判定の PR で CI が段階の Issue の完了を検査） |
-| 5-4 | 作成 | 実装ループ（実装計画 → 実装 → 単体試験 → セルフレビュー → PR） | 5-3 Issue | 実装済みコード（置き場は構成規約）、実装の PR（Issue ごと） | `common/pr.md` | `ccsdd-implement` | be-developer | —（実装の PR ごとに CI がコードと PR 本文を検査） |
-| 5-5 | 確認 | API テスト（契約に対する自動試験） | 5-4 実装済みコード、4-5 openapi.yaml | API テスト結果（`docs/05-backend/api-test-results.md`）、API の試験のコード | `be/05-backend/api-test-results.md` | `ccsdd-backend` | be-developer | 必須節、コマンド・対象コミット・実行日時、全 API に結果、結果の値 |
-| 5-6 | 確認 | ローカル実行手順の整備 | 5-4 実装済みコード | ローカル実行手順（`docs/05-backend/local-run.md`） | `be/05-backend/local-run.md` | `ccsdd-backend` | be-developer | 必須節、表、秘密情報の値 |
-| 5-7 | 確認 | 実行環境要件の整理 | 5-4 実装済みコード、5-2 永続化設計 | 実行環境要件（`docs/05-backend/runtime-requirements.md`） | `be/05-backend/runtime-requirements.md` | `ccsdd-backend` | be-developer | 必須節、4 項目の網羅、表の全列 |
-| 5-8 | 判定 | BE 完了 | 5-5 API テスト結果、5-6 ローカル実行手順、5-7 実行環境要件 | 判定記録（`gates/gate-5.md`、`gates/gate-5.result.json`） | `common/gate.md` | `ccsdd-gate` | reviewer | 上記すべてと、全 API の試験が合格。CI では判定記録（`--record`）、コードの検査（API の試験を含む）、BE の起動、段階の Issue の完了も |
+### 入力と成果物
 
-- 構成規約（層、コードの置き場、試験の書き方、永続化の依存）は be リポジトリのルートの `CLAUDE.md`（雛形が持つ）
+| ID | 中項目 | 小項目 | インプット | アウトプット |
+|---|---|---|---|---|
+| 5-1 | 設計 | API ごとのデータフローとシーケンスの設計 | 4-7 判定記録、4-5 openapi.yaml、4-3 データモデル概形 | シーケンス図・データフロー（`docs/05-backend/sequences.md`） |
+| 5-2 | 設計 | 永続化の設計 | 4-3 データモデル概形、5-1 シーケンス図 | 永続化設計（`docs/05-backend/persistence.md`） |
+| 5-3 | 作成 | 実装タスクの分解と Issue 起票 | 5-1 シーケンス図、5-2 永続化設計 | 実装の Issue（API の操作ごとに 1 件） |
+| 5-4 | 作成 | 実装ループ | 5-3 Issue | 実装済みコード、実装の PR（Issue ごと） |
+| 5-5 | 確認 | API テスト（契約に対する自動試験） | 5-4 実装済みコード、4-5 openapi.yaml | API テスト結果（`docs/05-backend/api-test-results.md`）、API の試験のコード |
+| 5-6 | 確認 | ローカル実行手順の整備 | 5-4 実装済みコード | ローカル実行手順（`docs/05-backend/local-run.md`） |
+| 5-7 | 確認 | 実行環境要件の整理 | 5-4 実装済みコード、5-2 永続化設計 | 実行環境要件（`docs/05-backend/runtime-requirements.md`） |
+| 5-8 | 判定 | BE 完了 | 5-5 API テスト結果、5-6 ローカル実行手順、5-7 実行環境要件 | 判定記録（`gates/gate-5.md`、`gates/gate-5.result.json`） |
+
+- 実装の Issue（5-3）の題は `API-<n>: <要約>`、ラベルは `stage-5`
+- 実装ループ（5-4）は、1 回の起動で、実装計画、実装、単体試験、セルフレビュー、PR の作成を行う
+- 実装済みコード（5-4）の置き場は構成規約にある
+- 構成規約（層、コードの置き場、試験の書き方、永続化の依存）は、be リポジトリのルートの `CLAUDE.md`（雛形が持つ）
+
+### 作る手段と機械チェック
+
+「機械チェック」は、判定の小項目 5-8（BE 完了）で gate-checker が行う検査。詳細は [gates.md](../gates.md) の「段階 5 の完了条件」にある。
+
+| ID | テンプレート | skill | subagent | 機械チェック |
+|---|---|---|---|---|
+| 5-1 | `be/05-backend/sequences.md` | `ccsdd-backend` | be-developer | 必須節、全 API にシーケンス、全シーケンスが API を参照、`SEQ` の形式・重複・参照 |
+| 5-2 | `be/05-backend/persistence.md` | `ccsdd-backend` | be-developer | 必須節、表、全エンティティにスキーマ |
+| 5-3 | `common/issue.md` | `ccsdd-issues` | be-developer | —（判定の PR の CI が段階の Issue の完了を検査する） |
+| 5-4 | `common/pr.md` | `ccsdd-implement` | be-developer | —（実装の PR ごとに CI がコードと PR の本文を検査する） |
+| 5-5 | `be/05-backend/api-test-results.md` | `ccsdd-backend` | be-developer | 必須節、コマンド・対象コミット・実行日時、全 API に結果、結果の値 |
+| 5-6 | `be/05-backend/local-run.md` | `ccsdd-backend` | be-developer | 必須節、表、秘密情報の値 |
+| 5-7 | `be/05-backend/runtime-requirements.md` | `ccsdd-backend` | be-developer | 必須節、4 項目の網羅、表の全列 |
+| 5-8 | `common/gate.md` | `ccsdd-gate` | reviewer | 段階 5 の完了条件のすべて（全 API の試験の合格を含む）。CI では判定記録、コードの検査（API の試験を含む）、BE の起動、段階の Issue の完了も |
 
 ### 書く範囲
 
-各小項目の成果物に書くこと・書かないこと。共通の原則は core の `claude/rules/documents.md` の「書く範囲」。入力から書けない節と表の欄は「該当なし（理由）」と書く。入力の語（ストーリー、画面名、項目名、操作の名前）はそのまま使い、括弧の言い換えや説明を足さない（L100）。
+小項目の成果物ごとに、書くことと書かないことを示す。全段階に共通の原則は [段階に共通の進め方](./README.md) の「書く範囲の原則」にある。
 
 #### 5-1 シーケンス図・データフロー
 
 - 書くこと: openapi.yaml の操作ごとの処理の順序（要求の受け取り、認証、入力検証、ドメインの規則、永続化の読み書き、応答とエラー）を Mermaid の `sequenceDiagram` で、読み書きするエンティティと操作（作成 / 読み取り / 更新 / 削除）をデータフローの表で。参加者は構成規約の層
-- 書かないこと: テーブル・列・問い合わせ（5-2）、コード、インフラの構成要素、性能と可用性の対策、openapi.yaml に無い処理
+- 書かないこと: テーブル・列・問い合わせ（5-2 に書く）、コード、インフラの構成要素、性能と可用性の対策、openapi.yaml に無い処理
 
 #### 5-2 永続化設計
 
@@ -68,7 +88,9 @@
 
 ## 2. 作業の進め方
 
-段階 5 は GATE-4 の PR をマージしてから始める。be リポジトリのルートで:
+段階 5 の小項目の起動の順序と、段階 5 だけの進め方を示す。
+
+段階 5 は、GATE-4 の PR がマージされてから始める。be リポジトリのルートで起動する。
 
 ```bash
 bash .ccsdd/scripts/run-stage.sh 5 5-1
@@ -81,22 +103,20 @@ bash .ccsdd/scripts/run-stage.sh 5 5-7
 bash .ccsdd/scripts/run-stage.sh 5 5-8
 ```
 
-- 作業ブランチ: skill は `stage-5` に成果物を書き、小項目ごとにコミットして push する。始める前に、リモートに `stage-5` があれば取り込む
-- 段階の開始: 各 skill は `git show origin/main:gates/gate-4.md` で GATE-4 の判定が Go か条件付き Go であることを確かめる
-- 5-3、5-4: Issue の起票と実装ループの進め方は段階 3 の 3-5、3-7 と同じ（ラベル `stage-5`、実装ブランチ `issue-<Issue 番号>`、`stage-5` への PR、1 つの PR をマージしてから次の Issue）
-- 5-5: 不合格の操作があれば、skill がその操作の Issue を再び開く（コメントに不合格の試験）。5-4 で直してから 5-5 をやり直す。「実行日時」の形と取り方は [gates.md](../gates.md) の 10 節
-- 5-6: 依存の導入と起動のコマンド、ポートと許可する送り元の設定値は、雛形の形（構成規約）に従う。段階 6 の E2E はこの形で BE を起動する
-- 成果物の小項目（5-1、5-2、5-5〜5-7）を再び起動すると、skill は現在のインプットから作り直して上書きする。同じ対象には既存と同じ ID（`SEQ`）を使う。差分があればコミットし、無ければ「変更なし」と報告する（L107）
-- 段階 5 の判定の後に fe が 6-4 で再び開いた Issue（ラベル `stage-5`。L106）は、5-4 に Issue 番号を渡して起動し、main への PR で直す
+- 5-3 は Issue の起票の小項目、5-4 は実装ループの小項目、5-8 は判定の小項目（[段階に共通の進め方](./README.md) の「実装の Issue と実装ループ」と「判定の小項目」）
+- 5-5: 不合格の操作があれば、skill がその操作の Issue を再び開き、コメントに不合格の試験を書く。5-4 で直してから 5-5 をやり直す
+- 5-6: 依存の導入と起動のコマンド、ポートと許可する送り元の設定値は、雛形の形（構成規約）に従う。段階 6 の E2E は、この形で BE を起動する
+- 段階 5 の判定の後に、fe の 6-4 で再び開かれた Issue（ラベル `stage-5`。L106）は、5-4 に Issue 番号を渡して起動し、main への PR で直す
 
 ## 3. 判定と引き渡し物
+
+段階 5 の判定で次の段階へ渡す成果物を示す。
 
 | 引き渡し物 | パス | 受け取る段階 |
 |---|---|---|
 | 動く BE（実装済みコード） | `.` | 6-1 入力の固定 |
 | ローカル実行手順 | `docs/05-backend/local-run.md` | 6-1 入力の固定 |
-| 実行環境要件 | `docs/05-backend/runtime-requirements.md` | 7-2 入力の固定 |
-| シーケンス図・データフロー | `docs/05-backend/sequences.md` | 7-2 入力の固定 |
+| 実行環境要件 | `docs/05-backend/runtime-requirements.md` | 段階 7 |
+| シーケンス図・データフロー | `docs/05-backend/sequences.md` | 段階 7 |
 
 - openapi.yaml は GATE-4 の引き渡し物で、6-1 は GATE-5 の後のコミットで固定する
-- 受け取る fe・infra のリポジトリは、これらをコピーせず入力記録にパスと GATE-5 のマージ後のコミットを固定して参照する
