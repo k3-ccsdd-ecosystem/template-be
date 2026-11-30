@@ -1,5 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "claudeMdExcludes": ["**/.claude/CLAUDE.md"],
+  "autoMemoryEnabled": false,
   "permissions": {
     "allow": [
       "Edit(./**)",
@@ -30,6 +32,7 @@
       "Bash(gh issue create *)",
       "Bash(gh issue view *)",
       "Bash(gh issue list *)",
+      "Bash(gh repo view --json *)",
       "Bash(gh issue reopen *)",
       "Bash(gh label list *)",
       "Bash(gh label create *)",
@@ -121,7 +124,10 @@
       "Edit(vite.config.*)",
       "Edit(vitest.config.*)",
       "Edit(playwright.config.*)",
-      "Edit(.ccsdd/inputs/**)"
+      "Edit(.ccsdd/inputs/**)",
+      "Edit(scripts/**)",
+      "Edit(test/contract.ts)",
+      "Edit(test/fixtures/**)"
     ]
   }
 }

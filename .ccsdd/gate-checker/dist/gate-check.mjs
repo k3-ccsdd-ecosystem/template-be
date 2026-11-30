@@ -17435,28 +17435,17 @@ function checkJson(root, rule, inputNames) {
     }
     for (const m of rule.keysMatch ?? []) {
       const value = obj[m.key];
-      if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      if (!isPlainObject(value)) {
         err("json.key.missing", `「${m.key}」にオブジェクトが必要です`);
         continue;
       }
       const target = m.file.replaceAll("{id}", id);
-      if (!exists(root, target)) {
-        err("json.keys.source", `「${m.key}」を照合する ${target} がありません`);
+      const column = readColumn(root, target, m.section, m.column);
+      if (typeof column === "string") {
+        err("json.keys.source", `「${m.key}」を照合する ${column}`);
         continue;
       }
-      const doc = parseMarkdown(readText(root, target));
-      const section = findSection(doc, m.section);
-      const table = section && parseTables(doc, section).find((t) => t.header.includes(m.column));
-      if (!table) {
-        err(
-          "json.keys.source",
-          `「${m.key}」を照合する ${target} の節「${m.section}」に列「${m.column}」の表がありません`
-        );
-        continue;
-      }
-      const ci = table.header.indexOf(m.column);
-      const expected = new Set(table.rows.map((r) => unquoteCell(r.cells[ci] ?? "")));
-      expected.delete("");
+      const expected = new Set(column);
       const actual = new Set(Object.keys(value));
       for (const v of expected) {
         if (!actual.has(v)) {
@@ -17475,8 +17464,86 @@ function checkJson(root, rule, inputNames) {
         }
       }
     }
+    for (const m of rule.valuesMatch ?? []) {
+      const value = obj[m.key];
+      if (!isPlainObject(value)) continue;
+      const target = m.file.replaceAll("{id}", id);
+      const column = readColumn(root, target, m.section, m.column);
+      if (typeof column === "string") {
+        err("json.values.source", `「${m.key}」の値を照合する ${column}`);
+        continue;
+      }
+      const shape = valueShape(column);
+      const where = `${target} の「${m.column}」`;
+      for (const [name, v] of Object.entries(value)) {
+        const at = `「${m.key}」の「${name}」`;
+        if (!isPlainObject(v)) {
+          err(
+            "json.values.type",
+            `${at}の値がオブジェクトではありません（${where}の名前をキーにする）`
+          );
+          continue;
+        }
+        for (const message of compareKeys(Object.keys(v), shape.keys, at, where)) {
+          err("json.values.mismatch", message);
+        }
+        for (const [list, items] of shape.rows) {
+          const rows = v[list];
+          if (rows === void 0) continue;
+          if (!Array.isArray(rows)) {
+            err(
+              "json.values.type",
+              `${at}の「${list}」が配列ではありません（${where}の ${list}[]）`
+            );
+            continue;
+          }
+          rows.forEach((row, i) => {
+            const rowAt = `${at}の「${list}」の ${i + 1} 行目`;
+            if (!isPlainObject(row)) {
+              err("json.values.type", `${rowAt}がオブジェクトではありません`);
+              return;
+            }
+            for (const message of compareKeys(Object.keys(row), items, rowAt, where)) {
+              err("json.values.mismatch", message);
+            }
+          });
+        }
+      }
+    }
   }
   return finalize(result);
+}
+var isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+function readColumn(root, file, section, column) {
+  if (!exists(root, file)) return `${file} がありません`;
+  const doc = parseMarkdown(readText(root, file));
+  const s = findSection(doc, section);
+  const table = s && parseTables(doc, s).find((t) => t.header.includes(column));
+  if (!table) return `${file} の節「${section}」に列「${column}」の表がありません`;
+  const ci = table.header.indexOf(column);
+  return table.rows.map((r) => unquoteCell(r.cells[ci] ?? "")).filter((v) => v !== "");
+}
+function valueShape(names) {
+  const keys = /* @__PURE__ */ new Set();
+  const rows = /* @__PURE__ */ new Map();
+  for (const n of names) {
+    const m = /^([^[\].]+)\[\](?:\.([^[\].]+))?/.exec(n);
+    if (!m?.[1]) {
+      keys.add(n);
+      continue;
+    }
+    keys.add(m[1]);
+    if (m[2]) rows.set(m[1], [.../* @__PURE__ */ new Set([...rows.get(m[1]) ?? [], m[2]])]);
+  }
+  return { keys: [...keys], rows };
+}
+function compareKeys(actual, expected, at, where) {
+  const a = new Set(actual);
+  const e = new Set(expected);
+  return [
+    ...[...e].filter((k) => !a.has(k)).map((k) => `${at}に、${where}の「${k}」がありません`),
+    ...[...a].filter((k) => !e.has(k)).map((k) => `${at}の「${k}」は、${where}にありません`)
+  ];
 }
 
 // gate-checker/src/openapi.ts

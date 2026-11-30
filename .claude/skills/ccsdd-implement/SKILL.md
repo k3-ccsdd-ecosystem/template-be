@@ -5,6 +5,7 @@ argument-hint: "<小項目 ID: 3-7 | 5-4 | 6-3> [#<Issue 番号>]"
 metadata:
   ccsdd-stage: "3 5 6"
   ccsdd-subitems: "3-7 5-4 6-3"
+  ccsdd-max-turns: "120"
 ---
 
 # 実装ループ（小項目 3-7、5-4、6-3）
@@ -19,7 +20,16 @@ metadata:
 
 ## 書く範囲（共通）
 
-Issue の依頼内容の範囲だけを変える。他の画面・操作、成果物（`docs/`）、依存とビルド・試験の設定（`package.json`、`package-lock.json`、`tsconfig*.json`、`biome.json`、`vite.config.*`、`vitest.config.*`、`playwright.config.*`）、CI を変えない。範囲の外の変更が要るときは、変えずに報告する。
+Issue の依頼内容の範囲だけを変える。他の画面・操作、成果物（`docs/`）、依存とビルド・試験の設定（`package.json`、`package-lock.json`、`tsconfig*.json`、`biome.json`、`vite.config.*`、`vitest.config.*`、`playwright.config.*`）、構成規約が雛形の部品とするファイル（構成規約の「雛形と core が持つファイル」と、モックの状態の選択の部品）、CI を変えない。範囲の外の変更が要るときは、変えずに報告する。
+
+## ターンの使い方
+
+上限のターン数（run-stage.sh の既定は 120）の中で 14 の報告まで終えるため、次のように進める。
+
+- TodoWrite を使わない。進み具合は手順の番号で追う
+- 5 の実装計画で変えるファイルを決めてから書き始め、各ファイルは 1 回の Write で書く。同じファイルを書き直すのは、7 の検査か 9 のレビューの指摘を直すときだけにする
+- 読んだファイルは読み直さない。検査の出力は、不合格の箇所だけを直して、その検査から再実行する
+- `.ccsdd/runs/` のファイル（Issue の JSON、PR の本文）は 1 回だけ書く
 
 ## 手順
 
@@ -27,8 +37,8 @@ Issue の依頼内容の範囲だけを変える。他の画面・操作、成�
 2. Issue を決める
    - 番号があれば `gh issue view <番号> --json number,title,body,state,labels`。ラベルが `stage-<n>` でないか、Issue が閉じていれば、作業せず報告する
    - 番号が無ければ `gh issue list --label stage-<n> --state open --json number,title` と `gh pr list --state open --json number,headRefName` で、`issue-<番号>` の PR が無い最も小さい番号を選ぶ。無ければ作業せず報告する
-   - `gh issue view <番号> --json number,title,body` の出力を、そのまま `.ccsdd/runs/issue-<番号>.json` に書く（9 のレビューと 11 の検査に使う）
-3. base を決める: `git rev-parse --verify --quiet origin/stage-<n>` が成功すれば `stage-<n>`、失敗すれば `main`（段階の判定の後に届いた Issue）
+   - `gh issue view <番号> --json number,title,body` を実行し、標準出力の JSON をそのまま Write で `.ccsdd/runs/issue-<番号>.json` に書く（9 のレビューと 11 の検査に使う）。リダイレクト（`>`）でファイルに書かない（`commands.md`）
+3. base を決める: `git rev-parse --verify --quiet origin/stage-<n>` が成功すれば `stage-<n>`、失敗すれば `main`（段階の判定の後に再び開かれた Issue）
 4. 実装ブランチを用意する
    - `gh pr list --head issue-<番号> --state open --json number,url,baseRefName` に PR があるか、`git rev-parse --verify --quiet origin/issue-<番号>` が成功すれば、`git switch issue-<番号>` と `git pull --ff-only origin issue-<番号>` を実行し、そのブランチで直す
    - どちらも無ければ `git switch --no-track -C issue-<番号> origin/<base>` を実行する（手元に古い同名のブランチがあれば作り直す）
@@ -48,12 +58,16 @@ Issue の依頼内容の範囲だけを変える。他の画面・操作、成�
 ### 3-7 動くモック
 
 - インプット: Issue、`docs/03-ui/screens/SCR-<n>.md`、`docs/03-ui/components.md`、`docs/03-ui/mock-data/SCR-<n>.json`、入力記録 `docs/03-ui/inputs.md` の 2-2 ストーリー群（その画面の受け入れ条件。`git show` で読む）
-- 書くこと: Issue の画面を、コンポーネント一覧の分け方とモックデータで再現するコード（評価者が状態をモックデータの状態から選べ、画面の操作で状態が変わる）。受け入れ条件ごとの単体試験（試験名に `US-<n>-AC<m>`）
-- 書かないこと: API の呼び出し、他の画面、依存とビルド・試験の設定、CI、成果物（`docs/`）
+- 書くこと: Issue の画面を、コンポーネント一覧の分け方とモックデータで再現するコード。受け入れ条件ごとの単体試験（試験名に `US-<n>-AC<m>`）
+  - 評価者がモックデータの状態を選ぶと、その状態の表示データで画面を表示する
+  - 画面の操作（追加・完了・削除など）は、表示している値を画面の中で変える。件数の変わる操作もこの形で再現し、状態の選択とモックデータは変えない
+- 書かないこと: API の呼び出し、他の画面、モックの状態の選択の部品（構成規約の雛形の部品）の変更、依存とビルド・試験の設定、CI、成果物（`docs/`）
 - 手順:
   1. コンポーネント一覧で「画面」にその画面があるコンポーネントを、構成規約の置き場に作る。他の画面の Issue で作った共有のコンポーネントがあれば使い、変えない
-  2. モックデータの JSON を構成規約の読み込み方で読み、評価者が `states` の状態を選べるようにする。受け入れ条件の When の操作で、Then の状態に変わるようにする
-  3. 受け入れ条件ごとに単体試験を書き、試験名に `US-<n>-AC<m>` を入れる
+  2. モックデータの JSON を構成規約の読み込み方で読み、評価者が `states` の状態を選べるようにする。選んだ状態の値（表示データの識別名ごとの値。行の並びは行の配列）を画面の表示の初期値にする
+  3. 受け入れ条件の When の操作は、表示している値を画面の中で変えて Then の見え方にする（例: 追加の操作で行の並びに 1 行を足す）。状態の選択を操作の結果で切り替えない
+  4. モックの部品の型や関数が画面のモックデータに合わないときは、部品を変えずに報告する
+  5. 受け入れ条件ごとに単体試験を書き、試験名に `US-<n>-AC<m>` を入れる
 
 ### 5-4 実装済みコード
 
@@ -79,7 +93,7 @@ Issue の依頼内容の範囲だけを変える。他の画面・操作、成�
 
 ## セルフレビューの観点
 
-- Issue の範囲の外のファイル（他の画面・操作、`docs/`、依存とビルド・試験の設定、CI）を変えていない
+- Issue の範囲の外のファイル（他の画面・操作、`docs/`、依存とビルド・試験の設定、雛形の部品、CI）を変えていない
 - 構成規約の置き場・層・命名・試験の書き方に従っている
 - 受け入れ条件（3-7）・操作（5-4）・API の呼び出しとエラー応答の表示（6-3）ごとに試験があり、試験名に ID がある
 - コード・試験・PR の本文に秘密情報の値が無い

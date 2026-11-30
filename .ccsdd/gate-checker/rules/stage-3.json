@@ -181,6 +181,14 @@
           "section": "状態",
           "column": "状態"
         }
+      ],
+      "valuesMatch": [
+        {
+          "key": "states",
+          "file": "docs/03-ui/screens/{id}.md",
+          "section": "表示データ",
+          "column": "識別名"
+        }
       ]
     }
   ],

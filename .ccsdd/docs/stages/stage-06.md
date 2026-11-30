@@ -66,7 +66,9 @@ bash .ccsdd/scripts/run-stage.sh 6 6-5
 - 6-2、6-3: Issue の起票と実装ループの進め方は段階 3 の 3-5、3-7 と同じ（ラベル `stage-6`、実装ブランチ `issue-<Issue 番号>`、`stage-6` への PR、1 つの PR をマージしてから次の Issue）
 - 6-3: API クライアントは、雛形の `npm run generate:api` で 6-1 の固定先の openapi.yaml から生成する（openapi-typescript。D29）。生成物が無いか、生成物の元のコミットが固定先と違うときだけ生成する
 - 6-4: 雛形の `npm run e2e` が、入力記録の固定先を `.ccsdd/inputs/` に取り出し（3-2 の `.feature`、6-1 の be）、be の依存を入れて BE と FE を起動し、試験を実行する（Playwright と playwright-bdd。D29）。ブラウザは 3-1 で入れてある
-- 6-4 の不合格の対応: 原因が FE なら、skill がその画面の Issue を再び開き、6-3 で直す。原因が BE なら、skill が be へ Issue（題 `API-<n>: <要約>`、ラベル `stage-5`）を出す。be の修正がマージされたら、6-1 に理由（Issue の URL）を渡して再び起動して固定先を更新し、6-4 をやり直す
+- 6-4 の不合格の対応: 原因が FE なら、skill がその画面の Issue を再び開き、6-3 で直す。原因が BE なら、skill が be のその操作の Issue（ラベル `stage-5`、題が `API-<n>:` で始まる）を `gh issue reopen --repo <be のリポジトリ> <番号> --comment "<不合格の受け入れ条件と、確かめた事実>"` で再び開く（新しい Issue を作らない。L106）。be の修正がマージされたら、6-1 に理由（Issue の URL）を渡して再び起動して固定先を更新し、6-4 をやり直す
+- 6-4 の「実行日時」の形と取り方は [gates.md](../gates.md) の 10 節
+- 6-4 を再び起動すると、skill は現在のインプットから E2E 結果を作り直して上書きする。同じ受け入れ条件には既存と同じ `E2E` の ID を使う。差分があればコミットし、無ければ「変更なし」と報告する（L107）
 
 ## 3. 判定と引き渡し物
 

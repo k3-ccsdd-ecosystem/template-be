@@ -25,7 +25,7 @@
 | 4-7 | 判定 | 契約承認 | 4-5 openapi.yaml、4-6 検証結果 | 判定記録（`gates/gate-4.md`、`gates/gate-4.result.json`） | `common/gate.md` | `ccsdd-gate` | reviewer | 上記すべてと、lint とモックサーバの結果が合格。CI では判定記録（`--record`）、コードの検査、契約の検証も |
 
 - 4-2 の固定先（fe、spec）の読み方は段階 3 と同じ（[stage-03.md](./stage-03.md) の 1 節の注記）。「参照元」の書き方も同じ
-- 契約の検証のコマンドは雛形の `npm run contract`（OpenAPI の lint に Redocly CLI、モックサーバに Prism を使う。D29）
+- 契約の検証のコマンドは雛形の `npm run contract`（1 回の実行で OpenAPI の lint とモックサーバの起動を確かめる）。使うツールは雛形の構成規約にある（D29）
 
 ### 書く範囲
 
@@ -60,7 +60,7 @@
 
 段階 4 は fe の GATE-3 の PR がマージされてから始める。
 
-4-1 は人が行う。手順とコマンドは template-be の README の「製品リポジトリの作り方」で、段階 3 の 3-1 と同じ流れ（テンプレートからの作成、ruleset とブランチの自動削除の適用、仕上げの作業ブランチ `init/<製品>-be`、`sync-core.sh --type be`、`npm ci`、PR のマージ）。
+4-1 は人が行う。手順とコマンドは template-be の main の README の 1 節「製品リポジトリの作り方」に従う。core に関わる点は段階 3 の 3-1 と同じ（[stage-03.md](./stage-03.md) の 2 節。種類は `core.lock` の `type`（be）を使う）。
 
 4-2〜4-7 は、be リポジトリのルートで `bash .ccsdd/scripts/run-stage.sh` で skill を起動する:
 
@@ -76,6 +76,7 @@ bash .ccsdd/scripts/run-stage.sh 4 4-7
 - 作業ブランチ: skill は `stage-4` に成果物を書き、小項目ごとにコミットして push する。始める前に、リモートに `stage-4` があれば取り込む
 - 段階の開始: 4-2 は fe の固定先のコミットで GATE-3 の判定が Go か条件付き Go であることを確かめる。spec の固定先は、fe の段階 3 の入力記録（fe の固定先のコミットの `docs/03-ui/inputs.md`）にある spec のコミットにする。4-3 以降の skill は、作業ブランチに入力記録があることを確かめてから始める
 - 4-5 を直したら 4-6 をやり直す
+- 成果物の小項目（4-3〜4-6）を再び起動すると、skill は現在のインプットから作り直して上書きする。同じ対象には既存と同じ ID（`ENT`、`API`）を使う。差分があればコミットし、無ければ「変更なし」と報告する（L107）
 - 前段階の変更: fe や spec の成果物の変更が要るときは、そのリポジトリへ Issue を出す。変更がマージされたら、4-2 に理由（Issue の URL）を渡して再び起動し、固定先を更新する
 
 ## 3. 判定と引き渡し物
