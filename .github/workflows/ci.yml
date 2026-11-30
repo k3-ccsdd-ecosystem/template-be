@@ -1,6 +1,6 @@
 name: ci
 
-# PR の種類（.ccsdd/docs/gates.md の 1 節）: 実装の PR は issue-<番号>、判定の PR は stage-<n> から、その他の PR はそれ以外のブランチから出る。
+# PR の種類（.ccsdd/docs/gates.md の「PR ごとの検査」）: 実装の PR は issue-<番号>、判定の PR は stage-<n> から、その他の PR はそれ以外のブランチから出る。
 # 実装の PR の本文の検査は pr-body.yml にある（本文の編集でも動かすため）
 on:
   pull_request:
@@ -69,7 +69,7 @@ jobs:
           node-version: 24
       - name: 検査する段階を決める
         id: stages
-        # 判定記録 gates/gate-<n>.md がある段階と、PR の作業ブランチ stage-<n> の段階（.ccsdd/docs/gates.md の 1 節）
+        # 判定記録 gates/gate-<n>.md がある段階と、PR の作業ブランチ stage-<n> の段階（.ccsdd/docs/gates.md の「PR ごとの検査」）
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: |

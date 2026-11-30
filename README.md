@@ -12,7 +12,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 4. core への追従
 5. ライセンス
 
-段階の進め方と判定は `.ccsdd/docs/` にある（段階ごとの小項目は [`stages/`](./.ccsdd/docs/stages/)、判定の流れと完了条件は [`gates.md`](./.ccsdd/docs/gates.md)、ID は [`ids.md`](./.ccsdd/docs/ids.md)）。コードの置き場、書き方、コマンド、ローカルでの起動の形（ポート、設定値）は [CLAUDE.md](./CLAUDE.md)（構成規約）。雛形で置いた暫定の決定は [docs/decisions-local.md](./docs/decisions-local.md)（TB 系）。
+段階の進め方と判定は `.ccsdd/docs/` にある（段階ごとの小項目は [`stages/`](./.ccsdd/docs/stages/)、判定の流れと完了条件は [`gates.md`](./.ccsdd/docs/gates.md)、gate-checker の使い方は [`gate-checker.md`](./.ccsdd/docs/gate-checker.md)、ID は [`ids.md`](./.ccsdd/docs/ids.md)）。コードの置き場、書き方、コマンド、ローカルでの起動の形（ポート、設定値）は [CLAUDE.md](./CLAUDE.md)（構成規約）。雛形で置いた暫定の決定は [docs/decisions-local.md](./docs/decisions-local.md)（TB 系）。
 
 ## 1. 製品リポジトリの作り方
 
@@ -71,7 +71,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 
 9. 変更をコミットして push し、PR を作る。CI（3 節の表の「その他の PR」の列）の合格を確かめてマージする
 10. ローカルの main に切り替えて最新にし、2 の作業ブランチを消す（`git switch main` → `git pull --ff-only origin main` → `git branch -D init/<製品>-be`）
-11. 段階 4 を起動する: `bash .ccsdd/scripts/run-stage.sh 4 4-2 "<組織>/<製品>-fe"`。小項目の順序と引数は [`.ccsdd/docs/stages/stage-04.md`](./.ccsdd/docs/stages/stage-04.md#2-作業の進め方) の 2 節、段階 5 は [`stage-05.md`](./.ccsdd/docs/stages/stage-05.md#2-作業の進め方) の 2 節
+11. 段階 4 を起動する: `bash .ccsdd/scripts/run-stage.sh 4 4-2 "<組織>/<製品>-fe"`。小項目の順序と引数は [`.ccsdd/docs/stages/stage-04.md`](./.ccsdd/docs/stages/stage-04.md) の「作業の進め方」、段階 5 は [`stage-05.md`](./.ccsdd/docs/stages/stage-05.md) の「作業の進め方」
 
 - 1: この手順は template-be の main の README で読む。作ったリポジトリの README は作った時点の写しで、古いことがある
 - 2: `stage-<n>` と `issue-<n>` は使わない。段階の作業ブランチと実装ブランチの名前で、ruleset `stage` の対象になり、CI がそれぞれ判定の PR と実装の PR として検査する（3 節）
@@ -127,7 +127,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 | `main` | ruleset | 削除・force push の禁止、PR 必須、必須チェック |
 | `stage` | ruleset | `stage-*` と `issue-*` の force push の禁止 |
 
-PR の種類（[`gates.md`](./.ccsdd/docs/gates.md) の 1 節）ごとに動く job:
+PR の種類（[`gates.md`](./.ccsdd/docs/gates.md) の「PR ごとの検査」）ごとに動く job:
 
 | job | 実装の PR | 判定の PR | その他の PR | main への push |
 |---|---|---|---|---|
@@ -161,9 +161,23 @@ core を更新したら、製品リポジトリごとに配り直す。雛形を
 2. core のクローンを main の最新にし（`git switch main` → `git pull --ff-only origin main`）、`scripts/sync-core.sh --target <製品リポジトリのパス>` を実行する。種類（be）は `core.lock` から読む。オプションと再実行の挙動は [core の README の「配布」](https://github.com/k3-ccsdd-ecosystem/core#配布)
 3. 製品リポジトリで `git add .ccsdd .claude core.lock` を実行してから、core のクローンで `scripts/sync-core.sh --target <製品リポジトリのパス> --check` を実行し、不一致が 0 件であることを確かめる
 4. 変更をコミットし、PR を作ってマージする（main は PR 必須）
+5. 段階の作業ブランチ `stage-<n>` がリモートにあれば、4 のマージの後に、`stage-<n>` にリモートの main を取り込んで push する:
+
+   ```bash
+   git fetch origin
+   git switch stage-<n>
+   git merge --ff-only origin/stage-<n>   # ローカルの stage-<n> をリモートに合わせる
+   git merge origin/main
+   git push origin stage-<n>
+   ```
+
+6. 5 の後に、`npm run lint && npm run typecheck && npm test && npm run build && npm run contract` と `node .ccsdd/gate-checker/dist/gate-check.mjs --stage <n> --root . --no-write` を実行する。core の変更で不合格になった成果物は、その小項目を `run-stage.sh` で起動し直して作り直す。コードが合わなくなった操作は、その操作の Issue を再び開いて（`gh issue reopen <番号> --comment "<直すこと>"`）実装ループを起動する
 
 - sync-core が配るのは `.ccsdd/`、`.claude/`、`core.lock` だけ。`CLAUDE.md`、依存とビルド・試験の設定、`scripts/`、`test/contract.ts`、`.github/workflows/`、`.github/rulesets/` は雛形の変更を手で写す
 - 3: `--check` は、git の index に無い配布物を不一致にする（コミットに入らないため）
+- 5: rebase と force push はしない（ruleset `stage` は force push を禁じる。マージコミットの push は禁じない）
+- 5: 作業ブランチで雛形が持つファイル（`scripts/`、`test/contract.ts` など）が変わっていると、`git merge` が競合する。雛形の版（main の側）で解決する（`git checkout --theirs -- <パス>` → `git add <パス>` → `git commit --no-edit`）
+- 6: 取り込んだ直後は、古い形の成果物とコードが残るため、型検査と機械チェックが不合格になることがある。成果物の小項目は、起動し直すと現在のインプットから作り直して上書きする（[`.ccsdd/docs/stages/README.md`](./.ccsdd/docs/stages/README.md) の「作り直し」）
 - `core-lock` は `core.lock` の版の sync-core で照合する。ci.yml は、core を雛形と同じ版以降に配り直してから写す
 - 雛形（template-be）自身も同じ手順で更新する
 
