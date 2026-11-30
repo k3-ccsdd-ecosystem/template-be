@@ -36,7 +36,7 @@ metadata:
    - 機械チェック結果: 結果 JSON の `checkedAt`、`tool.version`、`passed`（合格 / 不合格）、生データのパス。検査ごとに 1 行（`title`、`status` を合格 / 不合格 / 対象外で、`findings` の要約。無ければ「なし」）
    - AI レビューの所見: reviewer の所見のうち段階 n の成果物の範囲内のものを、重大度の高い順に要約する。後工程の設計・方式・技術の提案は載せない。無ければ「なし」
    - 人の判定: 引数に判定があれば、判定者が伝えたとおりに転記する（日付が無ければ今日の日付）。引数に判定が無ければテンプレートの記入欄をそのまま残す。判定を自分で決めて書かない
-   - 引き渡し物: 段階の対応表の 3 節の表をそのまま書く
+   - 引き渡し物: 段階の文書の「判定と引き渡し物」の表をそのまま書く
 7. `gates/gate-<n>.md` と `gates/gate-<n>.result.json` だけを `git add` し、`docs: GATE-<n> 判定記録` でコミットする
 8. `git push -u origin stage-<n>`
 9. PR を作る。`gh pr view stage-<n>` で既存の PR があれば作らずに 10 へ進む。無ければ本文を `.ccsdd/runs/pr-body-gate-<n>.md` に書き（コミットしない）、`gh pr create --base main --head stage-<n> --title "GATE-<n>: <判定名>" --body-file .ccsdd/runs/pr-body-gate-<n>.md` を実行する。本文に書くこと:

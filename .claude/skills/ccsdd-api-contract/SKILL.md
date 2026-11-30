@@ -12,7 +12,7 @@ metadata:
 ## 入力
 
 - 引数: `$ARGUMENTS`。最初の語が小項目 ID、残りが補足。小項目 ID が無ければ、4-3 → 4-4 → 4-5 → 4-6 のうち成果物がまだ無い最初の小項目だけを行う
-- 対応表と書く範囲: `.ccsdd/docs/stages/stage-04.md`。完了条件: `.ccsdd/docs/gates.md` の 7・9 節。ID: `.ccsdd/docs/ids.md` の 3 節（OpenAPI）
+- 対応表と書く範囲: `.ccsdd/docs/stages/stage-04.md`。完了条件: `.ccsdd/docs/gates.md` の「段階 3〜6 に共通の検査」と「段階 4 の完了条件」。ID: `.ccsdd/docs/ids.md` の「定義と参照の書き方」の「OpenAPI（openapi.yaml）」
 - fe と spec の入力: 入力記録 `docs/04-api/inputs.md` の固定先。`git show <コミット>:<パス>` で読み、作業ツリーにコピーしない（`commands.md`）
 - 構成規約: ルートの `CLAUDE.md`（命名、契約の検証のコマンド）
 - 守る規約: `.claude/rules/`（特に documents.md、commands.md、ids.md、git-issue-pr.md）。書く範囲の共通の原則は documents.md の「書く範囲」
