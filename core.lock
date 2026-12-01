@@ -3,8 +3,8 @@
   "type": "be",
   "source": "git@github.com:k3-ccsdd-ecosystem/core.git",
   "ref": "main",
-  "commit": "6a9af6862b4da833ae256fc5c6ca0a63a4087579",
-  "syncedAt": "2026-12-01T07:43:05.702Z",
+  "commit": "62df30b44834107e4b36a8b306c63aa27c10bdd4",
+  "syncedAt": "2026-12-01T12:28:27.805Z",
   "files": [
     {
       "path": ".ccsdd/docs/gate-checker.md",
@@ -44,7 +44,7 @@
     {
       "path": ".ccsdd/docs/stages/stage-03.md",
       "source": "docs/stages/stage-03.md",
-      "sha256": "a8785d71353684637b2796c896b4d48376f8fffaa4c2da03845bb8c2fd91bdb4"
+      "sha256": "456e1693055e579ee6fef0de1b35e79b173439540cffb58e522a003089b57a41"
     },
     {
       "path": ".ccsdd/docs/stages/stage-04.md",
@@ -195,7 +195,7 @@
     {
       "path": ".claude/rules/commands.md",
       "source": "claude/rules/commands.md",
-      "sha256": "59802808ae3a013989a80318ac75fde6525cd906926a0819efa6df953e287ea4"
+      "sha256": "b0af105f5afa1cc76bca8b2976e3e1b7084faea41d46efda1a435f7485c186bd"
     },
     {
       "path": ".claude/rules/delegation.md",
