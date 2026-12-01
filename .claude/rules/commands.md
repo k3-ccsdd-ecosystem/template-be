@@ -39,6 +39,7 @@
 | Issue を再び開く | `gh issue reopen <番号> --comment "<1 行のコメント>"` |
 | 他リポジトリの段階の Issue（6-4 の be） | `gh issue list --repo <組織>/<リポジトリ> --label stage-<n> --state all --limit 500 --json number,title,state` |
 | 他リポジトリの Issue を再び開く（6-4 の be） | `gh issue reopen --repo <組織>/<リポジトリ> <番号> --comment "<1 行のコメント>"` |
+| 認証済みの GitHub アカウント（3-8 の評価者の既定。fe だけ） | `gh api user --jq .login`（この形のまま。オプションを足さない） |
 | Issue の PR | `gh pr list --head issue-<番号> --state open --json number,url,baseRefName` |
 | 実装の PR の CI | `gh pr checks issue-<番号>` |
 | コードの検査 | `npm run lint`、`npm run typecheck`、`npm test`、`npm run build` |
