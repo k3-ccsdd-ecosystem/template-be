@@ -169,7 +169,7 @@
           "gateOnly": true
         }
       ],
-      "blocks": [{ "section": "結果の渡し方", "language": "bash" }]
+      "blocks": [{ "section": "結果の渡し方", "language": "bash", "firstWord": "claude" }]
     },
     {
       "id": "data-requirements",

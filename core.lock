@@ -3,8 +3,8 @@
   "type": "be",
   "source": "git@github.com:k3-ccsdd-ecosystem/core.git",
   "ref": "main",
-  "commit": "e1e9b84563f2813e8ee68fc7b367bb2c9561e845",
-  "syncedAt": "2026-12-01T04:56:27.281Z",
+  "commit": "b31eb80aa1b0e15cefd1754e2ab06d464b8cab57",
+  "syncedAt": "2026-12-01T06:30:54.561Z",
   "files": [
     {
       "path": ".ccsdd/docs/gate-checker.md",
@@ -14,7 +14,7 @@
     {
       "path": ".ccsdd/docs/gates.md",
       "source": "docs/gates.md",
-      "sha256": "767e7dd8c2c93bb52494303feca7edeb78d7885fbf2fa31ca7e3b8e4b94f5f64"
+      "sha256": "6a1f7d7addaabc398a3389a7b94af2706b4bfa00da0cb978ac9a53cc9e63ae3e"
     },
     {
       "path": ".ccsdd/docs/ids.md",
@@ -29,7 +29,7 @@
     {
       "path": ".ccsdd/docs/stages/README.md",
       "source": "docs/stages/README.md",
-      "sha256": "4ceda0b555ecbdc4f8cecf1b395a066af66847a34ec2ccbca96a76cf7a4ae6fb"
+      "sha256": "8e53f98f337e96878a920df84b77550d9befd09a1deb0d937a4aa1d36631822b"
     },
     {
       "path": ".ccsdd/docs/stages/stage-01.md",
@@ -44,7 +44,7 @@
     {
       "path": ".ccsdd/docs/stages/stage-03.md",
       "source": "docs/stages/stage-03.md",
-      "sha256": "874d24353e35615f022a1db653e5bb8b4d80b722dbe68513946cd52e5ec7e75e"
+      "sha256": "87adc04966460c4101c2da34c466d8de61d25ac017e6027491e47ae38a677b52"
     },
     {
       "path": ".ccsdd/docs/stages/stage-04.md",
@@ -89,7 +89,7 @@
     {
       "path": ".ccsdd/gate-checker/rules/stage-3.json",
       "source": "gate-checker/rules/stage-3.json",
-      "sha256": "6f722aa8b87c968b1df47c9ae554e47d46bfe4a0bd52bb7c9227f40fdf4a46f2"
+      "sha256": "90539257ca49c9dfb38ae701316cadfea540327c17f508b2281908608eb6c444"
     },
     {
       "path": ".ccsdd/gate-checker/rules/stage-4.json",
