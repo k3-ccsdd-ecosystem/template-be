@@ -112,25 +112,41 @@
       "path": "docs/03-ui/evaluation.md",
       "template": "fe/03-ui/evaluation.md",
       "sourceSection": "参照元",
-      "sections": ["参照元", "評価の方法", "評価結果", "修正点"],
+      "sections": ["参照元", "評価の方法", "評価結果", "結果の渡し方", "修正点"],
       "fields": [
         { "key": "評価者" },
         { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
-        { "key": "対象コミット", "pattern": "^[0-9a-f]{40}$" }
+        { "key": "対象コミット", "pattern": "^[0-9a-f]{40}$" },
+        { "key": "開く URL" },
+        { "key": "モックの状態の選び方" }
       ],
       "tables": [
+        {
+          "section": "評価の方法",
+          "columns": ["手順", "コマンド"],
+          "nonEmpty": ["手順", "コマンド"]
+        },
         {
           "section": "評価結果",
           "columns": [
             "受け入れ条件",
             "画面",
+            "前提",
             "モックの状態",
             "操作",
             "期待する結果",
             "結果",
             "メモ"
           ],
-          "nonEmpty": ["受け入れ条件", "画面", "モックの状態", "操作", "期待する結果", "結果"],
+          "nonEmpty": [
+            "受け入れ条件",
+            "画面",
+            "前提",
+            "モックの状態",
+            "操作",
+            "期待する結果",
+            "結果"
+          ],
           "allowedValues": { "結果": ["充足", "不充足"] }
         },
         {
@@ -152,7 +168,8 @@
           "allowedValues": { "状態": ["解消"] },
           "gateOnly": true
         }
-      ]
+      ],
+      "blocks": [{ "section": "結果の渡し方", "language": "bash" }]
     },
     {
       "id": "data-requirements",
