@@ -33,21 +33,20 @@ metadata:
    - `??` で始まらない行（追跡中のファイルの未コミットの変更）
    - `??` で始まり、パスが `docs/` か `gates/gate-<数字>.md` の行（成果物の置き場と判定記録の未追跡のファイル）
    - ほかの `??` の行（`gates/gate-<n>.result.json` など、この skill が書き直すファイル）では止まらない
-5. 判定記録の状態を決める（`.ccsdd/docs/stages/README.md` の「判定記録が既にあるとき」）
-   - 作業ブランチの判定記録の有無: `git ls-tree --name-only HEAD -- gates/gate-<n>.md`
-   - リモートの main と同じか: `git diff --quiet origin/main HEAD -- gates/gate-<n>.md` が成功すれば同じ
+5. 判定記録の状態を、`node .ccsdd/gate-checker/dist/gate-check.mjs --stage <n> --record-state` の出力の 1 語で決める（`.ccsdd/docs/stages/README.md` の「判定記録が既にあるとき」。L220）。作業ブランチとリモートの main の判定記録を自分で比べない。出力の語を下の表に当て、表の動きを行う。終了コードが 2 なら、作業せずに出力を報告する
 
-| 判定記録の状態 | 引数が無いか契機 | 判定を伝える・代行 |
-|---|---|---|
-| どちらにも無い | A. 作る | A. 作る（6 で転記） |
-| リモートの main にあり、作業ブランチで変えていない | D. 再判定として作り直す | D. 再判定として作り直す（6 で転記） |
-| 作業ブランチで作ったか変えた | C. やり直す | B. 転記する |
+| `--record-state` の出力 | 判定記録の状態 | 引数が無いか契機 | 判定を伝える・代行 |
+|---|---|---|---|
+| `none` | どちらにも無い | A. 作る | A. 作る（6 で転記） |
+| `merged` | リモートの main にあり、作業ブランチで変えていない | D. 再判定として作り直す | D. 再判定として作り直す（6 で転記） |
+| `changed` | 作業ブランチで作ったか変えた | C. やり直す | B. 転記する |
+| `removed` | リモートの main にあり、作業ブランチに無い（作業ブランチで消した） | 作業せずに報告する | 作業せずに報告する |
 
-- リモートの main にあるのに作業ブランチに無い（作業ブランチで消した）ときは、作業せずに報告する
+- 報告に、`--record-state` の出力の語と、選んだ動き（A〜D）を書く
 
 ## A. 判定記録を作る
 
-1. 段階 3・5・6: `gh issue list --label stage-<n> --state open --json number,title` で開いている Issue を確かめる。あれば報告と PR の本文に書く（判定の PR の CI が「段階の Issue の完了」で不合格になる）
+1. 段階 3・5・6: `gh issue list --label stage-<n> --state open --json number,title` で開いている Issue を確かめる。あれば報告に書く（判定の PR の CI が「段階の Issue の完了」で不合格になる）。PR の本文には書かない（閉じると古くなる。L218）
 2. 機械チェック: `node .ccsdd/gate-checker/dist/gate-check.mjs --stage <n>` を実行する。`gates/gate-<n>.result.json` が書かれる。不合格でも成果物を直さずに続ける（直すのは各小項目の skill の仕事）
 3. AI レビュー
    - 段階 3〜6: 先に `node .ccsdd/gate-checker/dist/gate-check.mjs --stage <n> --export-inputs .ccsdd/inputs` で入力記録の固定先を取り出す（reviewer が他リポジトリの入力を読めるようにする）
@@ -70,7 +69,7 @@ metadata:
 5. `gates/gate-<n>.md` と `gates/gate-<n>.result.json` だけを `git add` し、`docs: GATE-<n> 判定記録` でコミットする
 6. 判定を伝えられた（E）か代行の引数があれば、B の 1〜3 を行い、`gates/gate-<n>.md` だけを `git add` して `docs: GATE-<n> 人の判定を記録` でコミットする
 7. `git push -u origin stage-<n>`
-8. PR を作る。`gh pr view stage-<n> --json state --jq .state` が `OPEN` なら作らずに 9 へ進む。そうでなければ本文を `.ccsdd/runs/pr-body-gate-<n>.md` に書き（コミットしない）、`gh pr create --base main --head stage-<n> --title "GATE-<n>: <判定名>" --body-file .ccsdd/runs/pr-body-gate-<n>.md` を実行する。本文の構成は下の「判定の PR の本文」
+8. PR を作る。`gh pr view stage-<n> --json state --jq .state` が `OPEN` なら作らずに 9 へ進む。そうでなければ本文を `.ccsdd/runs/pr-body-gate-<n>.md` に書き（コミットしない）、`gh pr create --base main --head stage-<n> --title "GATE-<n>: <判定名>" --body-file .ccsdd/runs/pr-body-gate-<n>.md` を実行する。本文の構成は下の「判定の PR の本文」。開いている PR の本文は書き換えない（`gh pr edit` を使わない。L218）
 9. CI の状況を `gh pr checks stage-<n>` で 1 回だけ確かめる。結果がまだ無いか実行中なら、待たずに「CI の結果は未確認。判定者が PR で確かめる」と報告に書く
 10. 報告する: PR の URL、機械チェックの合否、AI レビューの主な所見、開いている Issue、CI の状況、判定者に頼むこと（人の判定の記入 → CI の合格の確認 → マージコミットでのマージ）
 
@@ -85,7 +84,7 @@ metadata:
 
 ## C. やり直す（作業ブランチで作ったか変えた判定記録があり、判定が無いとき）
 
-成果物を直した後の再チェック。A の 1〜3 を行い、判定記録の「対象」「機械チェック結果」（AI レビューの所見を含む）「引き渡し物」を書き直し、A の 4 の最後と同じく判定記録の検査を自分で行う（L212）。「人の判定」は触らない。「人の判定」が記入済みなら、前の対象への判定であることを報告に書く。`gates/gate-<n>.md` と `gates/gate-<n>.result.json` だけを `git add` し、A の 5 と同じ `docs: GATE-<n> 判定記録` でコミットして（「再チェック」などの語を足さない）、`git push origin stage-<n>` で push する。判定の PR は作り直さない（A の 8 で開いている PR があれば作らない）。A の 9 と同じく CI の状況を確かめて報告する。
+成果物を直した後の再チェック。A の 1〜3 を行い、判定記録の「対象」「機械チェック結果」（AI レビューの所見を含む）「引き渡し物」を書き直し、A の 4 の最後と同じく判定記録の検査を自分で行う（L212）。「人の判定」は触らない。「人の判定」が記入済みなら、前の対象への判定であることを報告に書く。`gates/gate-<n>.md` と `gates/gate-<n>.result.json` だけを `git add` し、A の 5 と同じ `docs: GATE-<n> 判定記録` でコミットして（「再チェック」などの語を足さない）、`git push origin stage-<n>` で push する。判定の PR は作り直さず、本文も書き換えない（A の 8 で開いている PR があれば作らない。本文には書き直す内容が無い。L218）。A の 9 と同じく CI の状況を確かめて報告する。
 
 ## D. 再判定として作り直す（リモートの main に判定記録があり、作業ブランチで変えていないとき）
 
@@ -112,14 +111,14 @@ metadata:
 
 ## 判定の PR の本文
 
+本文には、作った後に書き換えが要らない内容だけを書く（L218）。機械チェックの合否、AI レビューの所見、開いている Issue は書かない（やり直しと Issue の完了で変わり、本文は書き換えないため）。
+
 - 概要: 段階 n の判定記録であること（再判定なら、再判定であること、契機、前回の判定記録のコミット）
-- 機械チェック: 合否と、不合格の検査の要約
-- AI レビュー: 主な所見
-- 開いている Issue: A の 1 で見つけた Issue（段階 3・5・6。無ければ書かない）
-- 判定者が進める順序: 「人の判定」が記入されるまで CI の gate-check は不合格になる（マージできない）。(1) `gates/gate-<n>.md` の「人の判定」を記入する、(2) CI の合格を確かめる、(3) マージコミット（Create a merge commit）でマージする。squash と rebase では判定記録の「対象」のコミットが main の履歴に入らず、後の PR の gate-check が不合格になる
+- 判定の材料の読み方: 機械チェック結果と AI レビューの所見は `gates/gate-<n>.md` を、検査の合否は PR の検査の一覧を読む
+- 判定者が進める順序: 「人の判定」が記入されるまで CI の gate-check は不合格になる（マージできない）。(1) `gates/gate-<n>.md` の機械チェック結果と AI レビューの所見を読み、「人の判定」を記入する、(2) CI の合格を確かめる、(3) マージコミット（Create a merge commit）でマージする。squash と rebase では判定記録の「対象」のコミットが main の履歴に入らず、後の PR の gate-check が不合格になる
 - 人の判定の書き方: 5 項目（判定、判定者、日付、条件、理由）すべてを書く。判定は Go / 条件付き Go / 保留 / No-Go のどれか。判定者は GitHub アカウント。日付は YYYY-MM-DD。条件が無ければ「なし」。Go と条件付き Go は機械チェックの合格が要る
 - 人の判定の渡し方: PR の上で `gates/gate-<n>.md` を編集するか、クローンのルートで Claude Code を対話で始め（端末ではルートで `claude`、VS Code の拡張ではルートのフォルダを開いたウィンドウ）、行頭に `/ccsdd-gate <小項目 ID> 判定を伝える` と入力して判定を伝える（転記の前に内容を示すので、確かめてから認める）
-- `Refs: GATE-<n> <この段階で定義した ID>`（半角スペース区切り）。段階 1・2 は結果 JSON の `ids` に並ぶ ID。段階 3〜6 は `ids` のうち段階の接頭辞（3 は `DRQ`、4 は `ENT` と `API`、5 は `SEQ`、6 は `E2E`）の ID
+- `Refs: GATE-<n>`（`GATE-<n>` だけ。段階で定義した ID は、判定記録とともにコミットする結果 JSON の `ids` にある。L219）
 
 ## セルフレビューの観点
 
@@ -130,4 +129,5 @@ metadata:
 - AI レビューの所見の引用はインラインコードに入っていて、判定記録の検査で「人の判定」の節の外に記入欄の残りが無い（L211、L212）
 - 人の判定を AI が決めていない。転記した内容が判定者の伝えた内容と一致している
 - 再判定の PR の本文に、契機と前回の判定記録のコミットがある
-- PR の `Refs:` に、段階で定義した ID が漏れなく並んでいる
+- 判定記録の状態を `--record-state` の出力の語で決め、報告に語と選んだ動きがある（L220）
+- PR の本文に、機械チェックの合否、AI レビューの所見、開いている Issue が無く、`Refs:` は `GATE-<n>` だけ（L218、L219）

@@ -19156,9 +19156,31 @@ function summaryMarkdown(result) {
 `;
 }
 
+// gate-checker/src/record-state.ts
+var MAIN_REF = "origin/main";
+function blobOf(top, rev, path) {
+  return git(top, ["rev-parse", "--verify", "--quiet", `${rev}:${path}`]);
+}
+function recordState(root, stage) {
+  const top = gitTop(root);
+  if (top === null) throw new ConfigError(`git のリポジトリではありません: ${root}`);
+  if (!hasCommit(top, "HEAD")) throw new ConfigError("HEAD のコミットがありません");
+  if (!hasCommit(top, MAIN_REF)) {
+    throw new ConfigError(`${MAIN_REF} がありません（先に git fetch --prune origin を行う）`);
+  }
+  const prefix = git(root, ["rev-parse", "--show-prefix"]) ?? "";
+  const path = `${prefix}gates/gate-${stage}.md`;
+  const main2 = blobOf(top, MAIN_REF, path);
+  const head = blobOf(top, "HEAD", path);
+  if (main2 === null) return head === null ? "none" : "changed";
+  if (head === null) return "removed";
+  return head === main2 ? "merged" : "changed";
+}
+
 // gate-checker/src/cli.ts
 var USAGE = `使い方: gate-check --stage <n> [--root <repo-path>] [オプション]
        gate-check --pr-check --base <rev> [--branch <name>] [--main] [--github] [--root <repo-path>]
+       gate-check --stage <n> --record-state [--root <repo-path>]
 
 段階 <n> の完了条件を対象リポジトリで検査し、gates/gate-<n>.result.json を書く。
 不合格なら終了コード 1、引数・完了条件の誤りは 2。
@@ -19168,12 +19190,16 @@ var USAGE = `使い方: gate-check --stage <n> [--root <repo-path>] [オプシ�
 --branch の段階の不合格だけを失敗（終了コード 1）にする。ほかの段階の不合格は「再判定が要る段階」の警告にする。
 --main では、判定記録が --base にある段階の成果物（docs/<段階番号 2 桁>-<英名>/）を変えて
 判定記録を変えていなければ失敗にする。
+--record-state は、origin/main と HEAD の gates/gate-<n>.md を比べて判定記録の状態を 1 語で出す
+（none: どちらにも無い、merged: origin/main にあり HEAD と同じ、changed: HEAD にあり origin/main に無いか違う、
+removed: origin/main にあり HEAD に無い）。取得はしない。出せれば 0、git のリポジトリでない・origin/main が無いなどは 2。
 
 オプション:
   --stage <n>              段階番号（必須）
   --root <path>            対象リポジトリのルート（既定: カレントディレクトリ）
   --rules-dir <dir>        完了条件のディレクトリ（既定: この CLI の ../rules）
   --record                 判定記録 gates/gate-<n>.md も検査する（人の判定の記入後、CI で使う）
+  --record-state           判定記録の状態（none、merged、changed、removed）を出す（--stage と --root とだけ使う。検査はしない）
   --subitem <ID>           合否を小項目 <ID> の成果物の検査と、その成果物の中の ID の指摘だけで決める（結果 JSON は書かない）
   --no-write               結果 JSON を書かない
   --json                   標準出力に結果 JSON を出す
@@ -19225,6 +19251,7 @@ ${USAGE}`);
 ${USAGE}`);
     return 2;
   }
+  if (values["record-state"]) return mainRecordState(values, stage, io);
   const prMode = values["pr-body"] !== void 0 || values.issue !== void 0;
   const exportMode = values["export-inputs"] !== void 0;
   const exclusive = [prMode, exportMode, values.record === true, values.subitem !== void 0];
@@ -19297,7 +19324,16 @@ ${USAGE}`
     );
     return 2;
   }
-  const others = ["stage", "record", "subitem", "no-write", "export-inputs", "pr-body", "issue"];
+  const others = [
+    "stage",
+    "record",
+    "record-state",
+    "subitem",
+    "no-write",
+    "export-inputs",
+    "pr-body",
+    "issue"
+  ];
   if (others.some((k) => values[k] !== void 0)) {
     io.err(
       `--pr-check は ${others.map((k) => `--${k}`).join("、")} と同時に指定できません
@@ -19327,6 +19363,30 @@ ${USAGE}`
     throw e;
   }
 }
+function mainRecordState(values, stage, io) {
+  const allowed = /* @__PURE__ */ new Set(["stage", "root", "record-state"]);
+  const extra = Object.keys(values).filter(
+    (k) => !allowed.has(k) && values[k] !== void 0
+  );
+  if (extra.length > 0) {
+    io.err(
+      `--record-state は --stage と --root とだけ使います（${extra.map((k) => `--${k}`).join("、")}）
+
+${USAGE}`
+    );
+    return 2;
+  }
+  try {
+    io.out(recordState(resolve(values.root ?? "."), stage));
+    return 0;
+  } catch (e) {
+    if (e instanceof ConfigError) {
+      io.err(e.message);
+      return 2;
+    }
+    throw e;
+  }
+}
 function parse2(argv) {
   return parseArgs({
     args: argv,
@@ -19337,6 +19397,7 @@ function parse2(argv) {
       root: { type: "string" },
       "rules-dir": { type: "string" },
       record: { type: "boolean" },
+      "record-state": { type: "boolean" },
       subitem: { type: "string" },
       "no-write": { type: "boolean" },
       json: { type: "boolean" },

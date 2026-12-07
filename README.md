@@ -116,7 +116,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 | パス | 中身 | 変更のしかた |
 |---|---|---|
 | `src/` | アプリのコード | 実装ループが足す |
-| `src/app.ts`、`src/app.test.ts`、`src/errors.ts`、`src/server.ts`、`src/config.ts`、`src/config.test.ts`、`src/db.ts`、`src/db.test.ts`、`src/routes/health.ts`、`src/routes/health.test.ts` | アプリの骨組み（組み立てとエラー応答、起動、設定値、データベース、ヘルスチェック）と、その単体試験 | 雛形が作り、実装ループが足すか直す（骨組み）。core への追従では、製品に無いときだけ写す |
+| `src/app.ts`、`src/app.test.ts`、`src/errors.ts`、`src/server.ts`、`src/config.ts`、`src/config.test.ts`、`src/db.ts`、`src/db.test.ts`、`src/routes/health.ts`、`src/routes/health.test.ts` | アプリの骨組み（組み立てとエラー応答、起動、設定値、データベース、ヘルスチェック）と、その単体試験 | 雛形が作り、実装ループが足すか直す（骨組み）。core への追従の PR では写さない（「core への追従」の注記 4） |
 | `migrations/` | マイグレーション | 実装ループが足す |
 | `test/api/` | API の試験 | 小項目 5-5 が作る |
 | `docs/04-api/` | 段階 4 の成果物 | skill が作る |
@@ -190,7 +190,7 @@ core を更新したら、製品リポジトリごとに配り直す。雛形を
 1. 製品リポジトリで、リモートの main から追従の作業ブランチ（`stage-<n>` と `issue-<n>` 以外の名前）を作る（例: `git fetch origin main` → `git switch --no-track -c chore/sync-core origin/main`）
 2. core のクローンを main の最新にし（`git switch main` → `git pull --ff-only origin main`）、`scripts/sync-core.sh --target <製品リポジトリのパス> --ref main` を実行する。種類（be）は `core.lock` から読む。オプションと再実行の挙動は [core の README の「配布」](https://github.com/k3-ccsdd-ecosystem/core#配布)
 3. 製品リポジトリで `git add .ccsdd .claude core.lock` を実行してから、core のクローンで `scripts/sync-core.sh --target <製品リポジトリのパス> --check` を実行し、不一致が 0 件であることを確かめる
-4. 雛形から写すファイルを写す。「ディレクトリとファイル」の変更のしかたが「雛形に合わせる」のファイルは雛形の版で置き換え、「core への追従では、製品に無いときだけ写す」のファイルは製品に無いときだけ写す。変更をコミットし、PR を作ってマージする（main は PR 必須）
+4. 雛形から写すファイルを写す。「ディレクトリとファイル」の変更のしかたが「雛形に合わせる」のファイルは雛形の版で置き換える。骨組みのファイルは、注記 4 の例外を除いて写さない。変更をコミットし、PR を作ってマージする（main は PR 必須）
 5. 段階の作業ブランチ `stage-<n>` があれば、4 のマージの後に、`stage-<n>` にリモートの main を取り込む。リモートに `stage-<n>` があれば push する:
 
    ```bash
@@ -209,11 +209,15 @@ core を更新したら、製品リポジトリごとに配り直す。雛形を
 
 7. 6 の機械チェックで不合格になった小項目を `run-stage.sh` で起動し直して、成果物を作り直す。コードが合わなくなった操作は、その操作の Issue を再び開いて（`gh issue reopen <番号> --comment "<直すこと>"`）実装ループを起動する
 8. 4 の PR の `gate-check` が「再判定が要る段階」に出した段階を再判定する。判定の小項目に契機を渡して起動する（`bash .ccsdd/scripts/run-stage.sh <n> <判定の小項目 ID> "契機: core への追従 <4 の PR の URL>"`）。進め方は [`.ccsdd/docs/stages/README.md`](./.ccsdd/docs/stages/README.md) の「再判定」
+9. 骨組みの取り込みが要れば、4 のマージの後に、担う Issue を再び開いて、取り込むファイルのパスをコメントに書く（注記 4）
 
 - 追従の PR は、配布物と雛形から写すファイルだけを変え、成果物と判定記録を変えない。判定済みの段階が新しい完了条件に不合格でも、`gate-check` はその段階を失敗にせず警告に出すので、追従の PR はマージできる（「CI と ruleset」）
 - 2: sync-core が配るのは `.ccsdd/`、`.claude/`、`core.lock` だけ。`--ref main` で、`core.lock` の `ref` に `main` を記録する。省くと、core のクローンの今のブランチ名（detached HEAD ではコミット）が入る。配った版は `commit` で照合する（`core-lock` も `commit` の版の core を取得する）
 - 3: `--check` は、git の index に無い配布物を不一致にする（コミットに入らないため）
-- 4: 製品にある骨組みのファイル（「ディレクトリとファイル」の変更のしかたが「core への追従では、製品に無いときだけ写す」のファイル）は写さない。雛形の変更が求める処理（例: 未定義の経路と想定外のエラーのエラー応答）は、その処理を受け持つ実装の Issue（番号の最も小さい ID の `API` の Issue）を再び開いて、実装ループ（小項目 5-4）で組み込む
+- 4: 骨組みのファイル（「ディレクトリとファイル」で変更のしかたが「骨組み」のファイル）は、製品に無くても写さない。写した試験が、追従の後に直す製品のコードに対して不合格になり、追従の PR の必須の検査が通らないため（L214）。例外は 2 つ（L215）:
+  - 実装ループがまだ骨組みを変えていない製品（`stage-5` のラベルの Issue が 1 件も無い）では、骨組みのファイルを雛形の版で置き換える
+  - 雛形が持つファイルが、製品に無い骨組みのファイルを import するとき（例: `scripts/mock-server.ts` が `src/config.ts` を import する）は、その骨組みのファイルだけを写す。その試験のファイルは写さない
+- 4・9: 製品に無い骨組みのファイルの追加と、雛形の変更が骨組みに求める処理の組み込みは、追従の PR のマージの後に、番号の最も小さい ID の `API` の Issueを再び開いて行う（`gh issue reopen <番号> --comment "雛形の骨組みの取り込み: <パス> <パス>"`）。実装ループ（小項目 5-4）が、構成規約の `雛形のリポジトリ:` の行の雛形から取り込み、写した試験とそれを合格させるコードを同じ PR に入れる。進め方は [`.ccsdd/docs/stages/README.md`](./.ccsdd/docs/stages/README.md) の「骨組みの取り込み」（L216、L217）
 - 5: 手元にだけある `stage-<n>`（判定の PR を作る前）は、手元で取り込み、push しない。rebase と force push はしない（ruleset `stage` は force push を禁じる。マージコミットの push は禁じない）
 - 5: `--no-edit` は、マージコミットのメッセージを既定のまま使う。付けないと、人の端末ではメッセージのエディタが開く
 - 5: 作業ブランチで雛形が持つファイル（`scripts/`、`test/contract.ts` など）が変わっていると、`git merge` が競合する。雛形の版（main の側）で解決する（`git checkout --theirs -- <パス>` → `git add <パス>` → `git commit --no-edit`）
