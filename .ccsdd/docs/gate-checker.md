@@ -35,10 +35,16 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --stage 1 --root .
 | `--json` | 結果 JSON を標準出力に出す |
 | `--export-inputs <dir>` | 段階の入力記録の固定先を `<dir>` に取り出す。検査はしない |
 | `--pr-body <file>`、`--issue <file>` | 実装の PR の本文の検査（[gates.md](./gates.md) の「PR ごとの検査」の「実装の PR の本文の検査」）を行う。成果物は検査しない |
+| `--pr-check` | PR ごとの成果物と判定記録の検査と、判定の後の成果物の変更の検査を行う（下の「PR ごとの検査」）。`--stage` は要らない |
+| `--base <rev>` | `--pr-check` の差分の起点。PR では base の先端（`refs/pull/<n>/merge` の checkout では `HEAD^1`）、main への push では push の前のコミット |
+| `--branch <name>` | `--pr-check` で、PR を出すブランチ（`stage-<n>` ならその段階も検査する） |
+| `--main` | `--pr-check` で、main への PR（判定の後の成果物の変更を検査する） |
+| `--github` | `--pr-check` で、GitHub Actions の注釈（`::warning::`、`::error::`）を出し、環境変数 `GITHUB_STEP_SUMMARY` のファイルに要約を足す |
 | `-h`、`--help` | 使い方を表示する |
 | `-v`、`--version` | バージョンを表示する |
 
 - `--pr-body`、`--export-inputs`、`--record`、`--subitem` は同時に指定できない
+- `--pr-check` は `--base` が必須で、`--stage`、`--record`、`--subitem`、`--no-write`、`--export-inputs`、`--pr-body`、`--issue` と同時に指定できない。`--base`、`--branch`、`--main`、`--github` は `--pr-check` とだけ使う
 - `--subitem` では結果 JSON を書かない。各小項目の skill が自分の成果物を確かめるのに使う
 - `--issue` の `<file>` は、`gh issue view <番号> --json number,title,body` の出力
 
@@ -51,6 +57,26 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --stage 1 --root .
 | 2 | 引数・規則の誤り | 引数・規則の誤り（段階の規則に入力記録が無いときを含む） |
 
 - 取り出せない固定先: 入力記録が無い、行の形が正しくない、コミットを取得できない、パスが無い
+- `--pr-check` は、失敗にする段階か判定の後の成果物の変更があれば 1、警告（再判定が要る段階）だけなら 0、git のリポジトリでない・`--base` が無いなどは 2
+
+### PR ごとの検査
+
+`--pr-check` は、[gates.md](./gates.md) の「PR ごとの検査」の成果物と判定記録の検査（L188）と、判定の後の成果物の変更の検査（L189）を行う。雛形の CI は、差分の起点、PR を出すブランチ、main への PR かを渡して呼ぶ。
+
+```bash
+# PR（actions/checkout は refs/pull/<n>/merge を取り出し、HEAD^1 が base の先端。履歴が要るので fetch-depth: 0）
+node .ccsdd/gate-checker/dist/gate-check.mjs --pr-check --base HEAD^1 --branch "$HEAD_REF" --main --github --root .
+# main への push
+node .ccsdd/gate-checker/dist/gate-check.mjs --pr-check --base "$BEFORE" --github --root .
+```
+
+1. 検査する段階: 作業ツリーに判定記録 `gates/gate-<n>.md` がある段階と、`--branch` が `stage-<n>` ならその段階
+2. 変えた段階: `--base` と HEAD の分岐点から HEAD までの差分に、`docs/<段階番号 2 桁>-<英名>/` か `gates/gate-<n>.md`・`gates/gate-<n>.result.json` のファイルがある段階
+3. 検査する段階ごとに `--record` と同じ検査を行い、不合格なら、変えた段階と `--branch` の段階は失敗、ほかは警告（再判定が要る段階）にする。完了条件の規則が無い段階は失敗
+4. `--main` では、分岐点に判定記録がある段階の `docs/<段階番号 2 桁>-<英名>/` を変え、`gates/gate-<n>.md` を変えていなければ失敗（指摘のコード `pr.rejudge.required`）
+
+- 結果は標準出力に出し、ファイルに書かない（`--json` では段階ごとの結果を含む JSON）
+- `--github` の注釈: 警告は `::warning title=再判定が要る段階: GATE-<n>::…`、失敗は `::error title=GATE-<n> が不合格::…`、判定の後の成果物の変更は変えたファイルを `file` にした `::error`。不合格の段階の検査の詳細は `::group::` でまとめる。注釈はチェックの結果に含まれ、ワークフローの実行の要約と PR の Checks に出る。要約（`GITHUB_STEP_SUMMARY`）は、ワークフローの実行の要約のページに段階ごとの表で出る
 
 ### 固定先の取得と取り出し
 
@@ -112,7 +138,10 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 - `gherkin[]` の項目: `files`、Feature と Scenario で定義する ID の種類、ファイル名との一致、最小の Scenario 数、必要なステップの種類
 - `consistency[]` の項目: `file` の節 `section` の表の各行で、`keyColumn` の ID の定義範囲に、`valueColumn` の `valueKind` の ID が書かれていること。`subitem` は、`--subitem` で絞るときの小項目
 - `coverage[]` の項目: `each`（対象の種類）に対し、`referencedIn` と `inSection`（どこかで参照されている）か、`contextReferences`（定義の範囲に別の種類の参照がある）。`severity` で警告にできる
-- `record` の項目: `artifacts[]` と同じ項目と、`decisionKey`、機械チェックの合格を前提とする判定の値
+- `record` の項目: `artifacts[]` と同じ項目と、`decisionKey`、機械チェックの合格を前提とする判定の値、`handoff`（「引き渡し物」に要るパス。段階の文書の「判定と引き渡し物」の表と同じ並び。試験が表との一致を確かめる）
+- `record` の検査は、規則の項目のほかに次を確かめる（[gates.md](./gates.md) の「判定記録」）
+  - 「引き渡し物」の「パス」の列に `handoff` のパスがすべてある（`record.handoff.missing`。末尾の `/` と `` ` `` の有無は問わない）
+  - 「対象」の「コミット」の列のコミットが HEAD の履歴にあり（`record.target.commit`）、そのコミットと作業ツリー（未追跡のファイルを含む）の間で `docs/<段階番号 2 桁>-<英名>/` に差が無い（`record.target.changed`）。`--root` が git の作業ツリーのトップでないとき（git の管理外、別のリポジトリの中のディレクトリ）と、コミットが 1 つも無いリポジトリでは確かめない
 
 ### 段階 3〜6 で足したキー
 

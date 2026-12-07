@@ -40,7 +40,7 @@
 | 4-3 | `be/04-api/data-model.md` | `ccsdd-api-contract` | api-designer | 必須節、表、全データ要求にエンティティ、`ENT` の形式・重複・参照 |
 | 4-4 | `be/04-api/auth-errors.md` | `ccsdd-api-contract` | api-designer | 必須節、方式の値、根拠の制約、表、想定外のエラーの行 |
 | 4-5 | `be/04-api/openapi.yaml` | `ccsdd-api-contract` | api-designer | YAML の構文、全操作に API ID、全操作がデータ要求を参照、全操作に 500 の応答、全データ要求に API、`API` の形式・重複・参照 |
-| 4-6 | `be/04-api/contract-check.md` | `ccsdd-api-contract` | api-designer | 必須節、結果の値、対象コミット、対応表と openapi.yaml の参照の一致、全データ要求が対応表にある |
+| 4-6 | `be/04-api/contract-check.md` | `ccsdd-api-contract` | api-designer | 必須節、結果の値、対象コミット、lint の警告の行、対応表と openapi.yaml の参照の一致、全データ要求が対応表にある |
 | 4-7 | `common/gate.md` | `ccsdd-gate` | reviewer | 段階 4 の完了条件のすべて（lint とモックサーバの合格を含む）。CI では判定記録、コードの検査、契約の検証、BE の起動も |
 
 ### 書く範囲

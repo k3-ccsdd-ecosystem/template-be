@@ -181,6 +181,7 @@
       }
     ],
     "decisionKey": "判定",
-    "decisionsRequiringPass": ["Go", "条件付き Go"]
+    "decisionsRequiringPass": ["Go", "条件付き Go"],
+    "handoff": ["docs/04-api/openapi.yaml", "docs/04-api/data-model.md"]
   }
 }

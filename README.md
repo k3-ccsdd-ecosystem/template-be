@@ -91,6 +91,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 | パス | 中身 | 変更のしかた |
 |---|---|---|
 | `src/` | アプリのコード | 実装ループが足す |
+| `src/app.ts`、`src/app.test.ts`、`src/errors.ts` | アプリの組み立てとエラー応答の骨組み | 雛形が作り、実装ループが直す。core への追従では、製品に無いときだけ写す |
 | `migrations/` | マイグレーション | 実装ループが足す |
 | `test/api/` | API の試験 | 小項目 5-5 が作る |
 | `docs/04-api/` | 段階 4 の成果物 | skill が作る |
@@ -101,7 +102,8 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 | `core.lock` | 配布元の core のコミットとファイルの hash | 手で変えない |
 | `CLAUDE.md` | 構成規約 | 雛形に合わせる |
 | `package.json`、`package-lock.json`、`tsconfig.json`、`tsconfig.build.json`、`biome.json`、`vitest.config.ts` | 依存とビルド・試験・lint の設定 | 雛形に合わせる |
-| `scripts/`、`test/contract.ts`、`test/fixtures/` | 契約の検証とモックサーバのコマンド、応答と契約の照合 | 雛形に合わせる |
+| `scripts/`、`test/contract.ts`、`test/contract.test.ts`、`test/fixtures/` | 契約の検証とモックサーバのコマンド、応答と契約の照合 | 雛形に合わせる |
+| `.gitignore`、`.gitattributes` | git の除外と属性 | 雛形に合わせる |
 | `.github/workflows/` | CI | 雛形に合わせる |
 | `.github/rulesets/` | ruleset の定義 | 雛形に合わせる |
 | `docs/decisions-local.md` | 雛形の暫定決定 | 製品リポジトリでは消す |
@@ -117,7 +119,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 | 名前 | 種類 | 内容 |
 |---|---|---|
 | `core-lock` | CI の job | 配布物と `core.lock` の一致 |
-| `gate-check` | CI の job | 成果物と判定記録の検査 |
+| `gate-check` | CI の job | 成果物と判定記録の検査、判定の後の成果物の変更の検査 |
 | `stage-issues` | CI の job | 段階の実装の Issue がすべて閉じている |
 | `pr-body` | CI の job | 実装の PR の本文の検査 |
 | `code-check` | CI の job | lint、型検査、単体試験と API の試験、ビルド |
@@ -141,14 +143,17 @@ PR の種類（[`gates.md`](./.ccsdd/docs/gates.md) の「PR ごとの検査」�
 
 - PR の種類: 実装の PR は `issue-<番号>` から、判定の PR は `stage-<n>` から、その他の PR（初期化の `init/<製品>-be`、core への追従など）はそれ以外のブランチから出る
 - `core-lock`: `core.lock` の `commit` の core を取得し、その `scripts/sync-core.sh --check --type be` で、`.ccsdd/` と `.claude/` の配布物（`runs/` と `inputs/` を除く）を `core.lock` と照合する
-- `gate-check`: 判定記録 `gates/gate-<n>.md` がある段階と、判定の PR ならその段階 n で、`node .ccsdd/gate-checker/dist/gate-check.mjs --stage <n> --root . --record --no-write` を実行する。どちらも無ければ検査しない。入力記録の固定先は、認証情報なしで `https://github.com/<リポジトリ>.git` から取得する（TB21）
+- `gate-check`: `node .ccsdd/gate-checker/dist/gate-check.mjs --pr-check --base <差分の起点> --branch <PR を出すブランチ> --github --root .` を実行する。main への PR では `--main` を足す。検査する段階（判定記録 `gates/gate-<n>.md` がある段階と、判定の PR ならその段階 n。どちらも無ければ検査しない）、失敗と警告の分け方、判定の後の成果物の変更の検査は gate-checker が決める（[`gate-checker.md`](./.ccsdd/docs/gate-checker.md) の「PR ごとの検査」）。入力記録の固定先は、認証情報なしで `https://github.com/<リポジトリ>.git` から取得する（TB21）
+  - 差分の起点: PR では base の先端（`HEAD^1`。actions/checkout が取り出す `refs/pull/<番号>/merge` の 1 番目の親）、main への push では push の前のコミット。履歴を読むため、checkout は `fetch-depth: 0`
+  - 失敗: PR が変えた段階（成果物の置き場か判定記録を変えた段階）と判定の PR の段階 n の不合格。main への PR が、判定記録のある段階の成果物を変え、判定記録を変えていないとき（判定の後の成果物の変更は再判定の PR でだけ main に入る）
+  - 警告: PR が変えていない段階の不合格は失敗にせず、「再判定が要る段階」として、PR の注釈と実行の要約（Summary）に出す。警告に出た段階は再判定する（「core への追従」の 8）
 - `stage-issues`: ラベル `stage-<n>` の開いている Issue が 0 件であることを確かめる。段階 4 には実装の Issue が無く、0 件で合格になる
 - `pr-body`: Issue（`issue-<番号>` の番号）を `gh issue view` で読み、Issue のラベル `stage-<n>` の段階で `gate-check --pr-body --issue` を実行する。workflow `pr-body` にあり、PR の本文を編集したときも動く（TB22）
 - `code-check`: `npm ci` の後に `npm run lint`、`npm run typecheck`、`npm test`、`npm run build` を実行する
 - `contract`: `npm run contract` を実行する。`docs/04-api/openapi.yaml` があれば、Redocly CLI の lint（recommended の規則）と、モックサーバの起動を確かめ、どちらかが不合格なら不合格になる。lint の警告は不合格にせず、要約の行に出す。無ければ検証せずに合格になる（TB12、TB23、TB28）
 - `be-start`: ローカルでの起動の形（`npm ci` → `npm start`）で、`PORT=3000`、`CORS_ORIGIN=http://localhost:5173` として起動し、`GET /health` が応答し、その送り元に `access-control-allow-origin` を返すことを確かめる
 - `close-issues`: 実装の PR（`issue-<n>` → `stage-<n>`）のマージで、本文の closing keywords（`Closes #<番号>` など）の Issue を閉じる。GitHub は既定のブランチ以外へのマージでは closing keywords で Issue を閉じない（TB15）
-- 判定の PR（`stage-<n>` → main）は、判定者が判定記録の「人の判定」を書くまで `gate-check` が不合格になる。書いて CI が合格したら、判定者がマージする
+- 判定の PR（`stage-<n>` → main）は、判定者が判定記録の「人の判定」を書くまで `gate-check` が不合格になる。書いて CI が合格したら、判定者がマージコミットでマージする（GitHub の「Create a merge commit」）。squash と rebase では、判定記録の「対象」のコミットが main の履歴に残らず、以後の `gate-check` が不合格になる（core の L191）
 - ruleset `main` の必須チェックは、PR で動く job のすべて（`core-lock`、`gate-check`、`stage-issues`、`pr-body`、`code-check`、`contract`、`be-start`）。条件に当たらずに動かなかった job（skipped）は、GitHub が合格として扱う。承認の件数は 0（TB16）
 - `stage-<n>` への実装の PR には必須チェックを置かない（作業ブランチには skill が直接 push する）。人が CI の合格を確かめてからマージし、判定の PR で同じ検査が必須になる
 - `stage-<n>` と `issue-<n>` はマージ後に GitHub の自動削除（`delete_branch_on_merge`）で消える。ruleset `stage` は削除を禁止しない
@@ -157,18 +162,18 @@ PR の種類（[`gates.md`](./.ccsdd/docs/gates.md) の「PR ごとの検査」�
 
 core を更新したら、製品リポジトリごとに配り直す。雛形を更新しても、既に作った製品リポジトリには届かない。
 
-1. 製品リポジトリで、リモートの main から作業ブランチを作る（例: `git fetch origin main` → `git switch --no-track -c chore/sync-core origin/main`）
-2. core のクローンを main の最新にし（`git switch main` → `git pull --ff-only origin main`）、`scripts/sync-core.sh --target <製品リポジトリのパス>` を実行する。種類（be）は `core.lock` から読む。オプションと再実行の挙動は [core の README の「配布」](https://github.com/k3-ccsdd-ecosystem/core#配布)
+1. 製品リポジトリで、リモートの main から追従の作業ブランチ（`stage-<n>` と `issue-<n>` 以外の名前）を作る（例: `git fetch origin main` → `git switch --no-track -c chore/sync-core origin/main`）
+2. core のクローンを main の最新にし（`git switch main` → `git pull --ff-only origin main`）、`scripts/sync-core.sh --target <製品リポジトリのパス> --ref main` を実行する。種類（be）は `core.lock` から読む。オプションと再実行の挙動は [core の README の「配布」](https://github.com/k3-ccsdd-ecosystem/core#配布)
 3. 製品リポジトリで `git add .ccsdd .claude core.lock` を実行してから、core のクローンで `scripts/sync-core.sh --target <製品リポジトリのパス> --check` を実行し、不一致が 0 件であることを確かめる
-4. 変更をコミットし、PR を作ってマージする（main は PR 必須）
-5. 段階の作業ブランチ `stage-<n>` がリモートにあれば、4 のマージの後に、`stage-<n>` にリモートの main を取り込んで push する:
+4. 雛形から写すファイルを写す。「ディレクトリとファイル」の変更のしかたが「雛形に合わせる」のファイルは雛形の版で置き換え、「core への追従では、製品に無いときだけ写す」のファイルは製品に無いときだけ写す。変更をコミットし、PR を作ってマージする（main は PR 必須）
+5. 段階の作業ブランチ `stage-<n>` があれば、4 のマージの後に、`stage-<n>` にリモートの main を取り込む。リモートに `stage-<n>` があれば push する:
 
    ```bash
    git fetch origin
    git switch stage-<n>
-   git merge --ff-only origin/stage-<n>   # ローカルの stage-<n> をリモートに合わせる
+   git merge --ff-only origin/stage-<n>   # リモートに stage-<n> があるときだけ。ローカルの stage-<n> をリモートに合わせる
    git merge --no-edit origin/main
-   git push origin stage-<n>
+   git push origin stage-<n>              # リモートに stage-<n> があるときだけ
    ```
 
 6. 5 の後に、`npm run lint && npm run typecheck && npm test && npm run build && npm run contract` と、成果物を作り終えた小項目ごとの次の機械チェックを実行する:
@@ -178,11 +183,13 @@ core を更新したら、製品リポジトリごとに配り直す。雛形を
    ```
 
 7. 6 の機械チェックで不合格になった小項目を `run-stage.sh` で起動し直して、成果物を作り直す。コードが合わなくなった操作は、その操作の Issue を再び開いて（`gh issue reopen <番号> --comment "<直すこと>"`）実装ループを起動する
+8. 4 の PR の `gate-check` が「再判定が要る段階」に出した段階を再判定する。判定の小項目に契機を渡して起動する（`bash .ccsdd/scripts/run-stage.sh <n> <判定の小項目 ID> "契機: core への追従 <4 の PR の URL>"`）。進め方は [`.ccsdd/docs/stages/README.md`](./.ccsdd/docs/stages/README.md) の「再判定」
 
-- sync-core が配るのは `.ccsdd/`、`.claude/`、`core.lock` だけ。`CLAUDE.md`、依存とビルド・試験の設定、`scripts/`、`test/contract.ts`、`test/fixtures/`、`.github/workflows/`、`.github/rulesets/` は雛形の変更を手で写す
-- 2: 参照先（`--ref`）を指定しないため、`core.lock` の `ref` には core のクローンのブランチ名 `main` が記録される（前の配布で `ref` がコミットの値でも `main` になる）。配った版は `commit` で照合する（`core-lock` も `commit` の版の core を取得する）
+- 追従の PR は、配布物と雛形から写すファイルだけを変え、成果物と判定記録を変えない。判定済みの段階が新しい完了条件に不合格でも、`gate-check` はその段階を失敗にせず警告に出すので、追従の PR はマージできる（「CI と ruleset」）
+- 2: sync-core が配るのは `.ccsdd/`、`.claude/`、`core.lock` だけ。`--ref main` で、`core.lock` の `ref` に `main` を記録する。省くと、core のクローンの今のブランチ名（detached HEAD ではコミット）が入る。配った版は `commit` で照合する（`core-lock` も `commit` の版の core を取得する）
 - 3: `--check` は、git の index に無い配布物を不一致にする（コミットに入らないため）
-- 5: rebase と force push はしない（ruleset `stage` は force push を禁じる。マージコミットの push は禁じない）
+- 4: 製品にある骨組みのファイル（`src/app.ts`、`src/app.test.ts`、`src/errors.ts`）は写さない。雛形の変更が求める処理（例: 未定義の経路と想定外のエラーのエラー応答）は、その処理を受け持つ実装の Issue（番号の最も小さい ID の `API` の Issue）を再び開いて、実装ループ（小項目 5-4）で組み込む
+- 5: 手元にだけある `stage-<n>`（判定の PR を作る前）は、手元で取り込み、push しない。rebase と force push はしない（ruleset `stage` は force push を禁じる。マージコミットの push は禁じない）
 - 5: `--no-edit` は、マージコミットのメッセージを既定のまま使う。付けないと、人の端末ではメッセージのエディタが開く
 - 5: 作業ブランチで雛形が持つファイル（`scripts/`、`test/contract.ts` など）が変わっていると、`git merge` が競合する。雛形の版（main の側）で解決する（`git checkout --theirs -- <パス>` → `git add <パス>` → `git commit --no-edit`）
 - 6: 取り込んだ直後は、古い形の成果物とコードが残るため、型検査と機械チェックが不合格になることがある。小項目を指定しない機械チェックは、まだ行っていない小項目の成果物も無いもの（`file.missing`）として不合格にするため、この不合格と見分けられない。`--subitem` は、合否をその小項目の成果物とその中の ID の指摘だけで決めるので、作り終えた小項目の不合格は、すでに作った成果物が core の変更に合わなくなったことを示す

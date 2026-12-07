@@ -89,12 +89,18 @@
       "path": "docs/05-backend/local-run.md",
       "template": "be/05-backend/local-run.md",
       "sourceSection": "参照元",
-      "sections": ["参照元", "前提", "起動", "設定値", "依存ミドルウェア"],
+      "sections": ["参照元", "前提", "起動", "API の呼び出し", "設定値", "依存ミドルウェア"],
+      "fields": [{ "key": "実行する場所" }, { "key": "変え方" }],
       "tables": [
         {
           "section": "起動",
           "columns": ["手順", "コマンド"],
           "nonEmpty": ["手順", "コマンド"]
+        },
+        {
+          "section": "API の呼び出し",
+          "columns": ["API", "操作", "コマンド"],
+          "nonEmpty": ["API", "操作", "コマンド"]
         },
         {
           "section": "設定値",
@@ -174,6 +180,14 @@
       "each": "API",
       "referencedIn": ["docs/05-backend/api-test-results.md"],
       "inSection": "結果"
+    },
+    {
+      "id": "api-local-run",
+      "title": "全 API に呼び出しの例",
+      "each": "API",
+      "referencedIn": ["docs/05-backend/local-run.md"],
+      "inSection": "API の呼び出し",
+      "inColumn": "API"
     }
   ],
   "record": {
@@ -203,6 +217,12 @@
       }
     ],
     "decisionKey": "判定",
-    "decisionsRequiringPass": ["Go", "条件付き Go"]
+    "decisionsRequiringPass": ["Go", "条件付き Go"],
+    "handoff": [
+      ".",
+      "docs/05-backend/local-run.md",
+      "docs/05-backend/runtime-requirements.md",
+      "docs/05-backend/sequences.md"
+    ]
   }
 }
