@@ -3,8 +3,8 @@
   "type": "be",
   "source": "git@github.com:k3-ccsdd-ecosystem/core.git",
   "ref": "main",
-  "commit": "0d1d2c8ac8b032662bcee2e8988fa879b5de6d4f",
-  "syncedAt": "2026-12-07T15:20:17.690Z",
+  "commit": "788ee3f05d98e95f16ad703b3daf76ea591c31c7",
+  "syncedAt": "2026-12-07T16:02:55.394Z",
   "files": [
     {
       "path": ".ccsdd/docs/gate-checker.md",
@@ -14,7 +14,7 @@
     {
       "path": ".ccsdd/docs/gates.md",
       "source": "docs/gates.md",
-      "sha256": "066c88c01d92276be93ee4d32adcc0c4bdc5c535fffab7ecf2e24a04d179fc98"
+      "sha256": "12fb019af0900f133de6b8eb6ab1016a9e9d3e40b8ebe46d946686c60d5c54fe"
     },
     {
       "path": ".ccsdd/docs/ids.md",
@@ -29,7 +29,7 @@
     {
       "path": ".ccsdd/docs/stages/README.md",
       "source": "docs/stages/README.md",
-      "sha256": "75b2f13730b81a6f99d394ffcb88bcf24a84f9becd456b6b70710ecd59b6506b"
+      "sha256": "3a03b573952404ce3db577398dc923fd238af91bfd7c75fb5766bf91535d0dda"
     },
     {
       "path": ".ccsdd/docs/stages/stage-01.md",
@@ -44,7 +44,7 @@
     {
       "path": ".ccsdd/docs/stages/stage-03.md",
       "source": "docs/stages/stage-03.md",
-      "sha256": "4f938addef91f9bd146b0a21de66652dfc689cc0a179247d3a640a4ca744b37a"
+      "sha256": "ffa8ae1e8c20f4e822d1656d9daa16230d0303a4ad33501da8e95fe2751b3338"
     },
     {
       "path": ".ccsdd/docs/stages/stage-04.md",
@@ -59,7 +59,7 @@
     {
       "path": ".ccsdd/docs/stages/stage-06.md",
       "source": "docs/stages/stage-06.md",
-      "sha256": "5523b73644d87f7c04d33f0ab467127a0e941a4975821d8e54d03f21f138daca"
+      "sha256": "fa8013e4fbeddaa77730696d629871441c51188092814c06ade3e3b7fb35d652"
     },
     {
       "path": ".ccsdd/gate-checker/dist/gate-check.mjs",
@@ -109,7 +109,7 @@
     {
       "path": ".ccsdd/scripts/run-stage.sh",
       "source": "scripts/run-stage.sh",
-      "sha256": "65ca316c1a48b2caa0a5a48add567c6d79a290cfd96a3e8576c47720643b9ec9",
+      "sha256": "3ee228980afa21d21e8ff8505a4902fec0b08895028cb0649147183451e7195a",
       "executable": true
     },
     {
@@ -165,7 +165,7 @@
     {
       "path": ".ccsdd/templates/common/inputs.md",
       "source": "templates/common/inputs.md",
-      "sha256": "552f36bdd769d087643fc6ca5c25d07a5516acad2aaca156d589177dd647f511"
+      "sha256": "ab0ad40a36d186c585374eb5f42bb662f0d75733f81305ea9bd3dc39b28484e3"
     },
     {
       "path": ".ccsdd/templates/common/issue.md",
@@ -175,7 +175,7 @@
     {
       "path": ".ccsdd/templates/common/pr.md",
       "source": "templates/common/pr.md",
-      "sha256": "192ea412cf97b70220445bdbb8680c6576f030e7c0e97100572f3aae9f3db162"
+      "sha256": "ec2340469b4d20457897ca48ba0d6a7a4933795031d8e1097121daca96af5bdd"
     },
     {
       "path": ".claude/agents/api-designer.md",
@@ -190,7 +190,7 @@
     {
       "path": ".claude/agents/reviewer.md",
       "source": "claude/agents/reviewer.md",
-      "sha256": "7c48d218fc84e783ad5ab2d71e1079460ce48ce5fa21f0ae4db09db88e934004"
+      "sha256": "92a366f84aca77dbdce44c98d2218e54828f12bb689402430b14cf1dd9c42de7"
     },
     {
       "path": ".claude/rules/commands.md",
@@ -245,17 +245,17 @@
     {
       "path": ".claude/skills/ccsdd-gate/SKILL.md",
       "source": "claude/skills/ccsdd-gate/SKILL.md",
-      "sha256": "3a5f28197d74f685d4f93435065db72b0dee70f90ba8fe697d814e06dcf9e238"
+      "sha256": "a121243b82c63749d4f637c8b077a824a72ef4ee088dea15081ebc1c010d56c1"
     },
     {
       "path": ".claude/skills/ccsdd-implement/SKILL.md",
       "source": "claude/skills/ccsdd-implement/SKILL.md",
-      "sha256": "5068ef8e8f12e4fb7108d5736beea99a4144c11bfa324195743f7d6b906fa8e9"
+      "sha256": "a4b3a80aee869209af8501b077c27dd5d39915c09709468d3012a0b5edede33b"
     },
     {
       "path": ".claude/skills/ccsdd-inputs/SKILL.md",
       "source": "claude/skills/ccsdd-inputs/SKILL.md",
-      "sha256": "3e9f0eaac0d30bf0922e7b4187d55047f8ea0a144db10a12837a0900a6332d62"
+      "sha256": "d037fe1cef451a9d2e2dfdfdb135d3714e16b2a234a62bc85231e41394723ee2"
     },
     {
       "path": ".claude/skills/ccsdd-issues/SKILL.md",
