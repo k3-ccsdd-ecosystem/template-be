@@ -109,7 +109,9 @@
 | `CORS_ORIGIN` | 要求を許可する送り元（カンマ区切りで複数） | `http://localhost:5173` |
 | `DATABASE_PATH` | データベースのファイル | `:memory:` |
 
-- ヘルスチェックは `GET /health`（200 と `{"status":"ok"}`）
+- 止め方: 起動した端末で Ctrl+C（`src/server.ts` が SIGINT と SIGTERM を受けて、待ち受けとデータベースを閉じて終わる）
+- 設定値の変え方: 起動のコマンドの前に `<名前>=<値>` を付ける（bash での書き方。例: `PORT=3001 npm start`。複数なら空白で区切って並べる）
+- ヘルスチェック: `GET /health`。`curl -s http://localhost:3000/health` で、200 と `{"status":"ok"}` が返る
 - fe は http://localhost:5173 で起動し、BE の URL を設定値 `VITE_API_BASE_URL`（既定 `http://localhost:3000`）で受け取る
 
 ## 8. 雛形と core が持つファイル

@@ -16,7 +16,19 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 
 ## 1. 製品リポジトリの作り方
 
-段階 4 の小項目 4-1 に当たり、人が行う。fe の GATE-3 の PR がマージされてから始める。前提は git、gh（組織の管理者で認証済み）、Node.js 24 以上、Claude Code。core を配り直すときは core のクローンも使う（「core への追従」）。
+段階 4 の小項目 4-1 に当たり、人が行う。fe の GATE-3 の PR がマージされてから始める。core を配り直すときは core のクローンも使う（「core への追従」）。
+
+前提（手順の前に、端末で確かめる）:
+
+| 前提 | 確かめるコマンド | 期待する結果 |
+|---|---|---|
+| git | `git --version` | 版が出る |
+| gh（組織の管理者のアカウントで認証済み） | `gh auth status` | `Logged in to github.com account <アカウント>` の行が出る |
+| Node.js 24 以上 | `node --version` | `v24` 以上の版が出る |
+| Claude Code（確かめた版: 2.1.195） | `claude --version` | `2.1.195 (Claude Code)` が出る |
+
+- gh が認証されていなければ `gh auth login` で認証する
+- Claude Code の確かめた版は、段階の起動（`run-stage.sh` と対話の入口）の動きを確かめた版。違う版でも使えるが、skill の読み込みや settings の読まれ方が違う動きに会ったら、版の差を疑う（core の L199）
 
 1. GitHub のテンプレートからリポジトリを作り、clone してそのルートに移る。組織が Free プランなら、ruleset を使うために公開リポジトリにする（D12）。Web の画面から作ったときや clone していないときは `gh repo clone <組織>/<製品>-be` で clone する:
 
@@ -69,7 +81,17 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
    CCSDD_DRY_RUN=1 bash .ccsdd/scripts/run-stage.sh 4 4-2 "<組織>/<製品>-fe"   # 起動するコマンドを表示する
    ```
 
-9. 変更をコミットして push し、PR を作る。CI（「CI と ruleset」の表の「その他の PR」の列）の合格を確かめてマージする
+9. 変更をコミットして push し、PR を作る。CI（「CI と ruleset」の表の「その他の PR」の列）の合格を確かめてマージする:
+
+   ```bash
+   git status --short                         # 変えたファイルが出る（LICENSE と docs/decisions-local.md の削除、README.md、配り直したときの .ccsdd/ .claude/ core.lock）
+   git add -A
+   git commit -m "chore: <製品>-be を雛形から初期化する"
+   git push -u origin init/<製品>-be          # 「* [new branch] init/<製品>-be -> init/<製品>-be」が出る
+   gh pr create --base main --head init/<製品>-be --title "chore: <製品>-be を雛形から初期化する" --body "雛形 template-be から初期化する（4-1）"   # PR の URL が出る
+   gh pr checks --watch                       # すべての検査が pass になって終わる（終了コード 0）
+   gh pr merge --squash                       # 「Squashed and merged pull request」が出る
+   ```
 10. ローカルの main に切り替えて最新にし、2 の作業ブランチを消す（`git switch main` → `git pull --ff-only origin main` → `git branch -D init/<製品>-be`）
 11. 段階 4 を起動する: `bash .ccsdd/scripts/run-stage.sh 4 4-2 "<組織>/<製品>-fe"`。小項目の順序と引数は [`.ccsdd/docs/stages/stage-04.md`](./.ccsdd/docs/stages/stage-04.md) の「作業の進め方」、段階 5 は [`stage-05.md`](./.ccsdd/docs/stages/stage-05.md) の「作業の進め方」
 
@@ -82,6 +104,9 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
   - ほかの節: 雛形だけの記述を除いて残す。「ディレクトリとファイル」の表から `docs/decisions-local.md` と `LICENSE` の行を、「core への追従」から雛形自身の更新の注記を除き、「ライセンス」は LICENSE を置かないことだけにする。「core への追従」には、手順の更新の確かめ先として template-be の README の「core への追従」へのリンクを添える
 - 8: `npm start` の待ち受けのポートは設定値 `PORT` で変えられる（`CLAUDE.md` の「ローカルでの起動」）。3000 が使われていれば `PORT=3001 npm start` などで確かめる。gate-check の `--no-write` を外すと `gates/gate-4.result.json` が書かれる。この結果はコミットしない
 - 9: PR のタイトルは、ID の無い PR の形（`<type>: <要約>`。[`.claude/rules/git-issue-pr.md`](./.claude/rules/git-issue-pr.md)）
+- 9: 3 で雛形の main に合わせたコミットがあれば、それも同じ PR に入る。変えたファイルが無ければ（`git status --short` が何も出さず、3 のコミットも無い）、コミットと PR を作らずに 10 へ進む
+- 9: CI の結果は、PR の画面の検査の一覧（Checks）でも確かめられる。`gh pr checks --watch` は、PR を作った直後に「no checks reported」と出て終わることがある。そのときは数十秒おいて再び実行する。fail の検査があればマージせず、その検査の詳細（`gh pr checks` の出力の URL）を開いて直し、コミットして push する（push で PR が更新され、CI が再び動く）
+- 9: main への PR は、ruleset `main` の必須チェックがすべて合格するまでマージできない
 - 10: `run-stage.sh` は作業ツリーの `.claude/` の設定と skill で起動する。作業ブランチは、squash merge だと `git branch -d` では消えない（not fully merged）ため `-D` で消す。リモートの作業ブランチは自動削除で消え、その追跡ブランチは `git fetch --prune` で消える
 
 ## 2. ディレクトリとファイル
