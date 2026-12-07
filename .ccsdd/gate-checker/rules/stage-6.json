@@ -8,7 +8,14 @@
       "path": "docs/03-ui/inputs.md",
       "subitem": "3-2",
       "template": "common/inputs.md",
-      "required": ["2-2 ストーリー群", "2-3 画面遷移", "2-4 MVP スライス", "1-6 制約一覧"]
+      "required": [
+        "2-2 ストーリー群",
+        "2-3 画面遷移",
+        "2-4 MVP スライス",
+        "1-6 制約一覧",
+        "1-4 企画書",
+        "2-1 ペルソナ"
+      ]
     },
     {
       "path": "docs/06-integration/inputs.md",

@@ -129,9 +129,15 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 | `artifacts[].files` | ID ごとに分けた Markdown の成果物（glob）。各ファイルに同じ検査を行い、ファイル名の ID が定義されていることを検査する |
 | `artifacts[].blocks` | 節ごとに要るコードブロック |
 | `tables[].kinds` | 列ごとに、値に含まれるべき ID の種類（例: 「出所」に `US` か `US-AC`） |
+| `tables[].kindsOrValues` | 列ごとに、`kinds` の ID の代わりに書いてよい値（セル全体が一致すること。例: 「core の既定」） |
 | `tables[].none` | 表を置かず、節の本文をこれらの語のどれかで始めてよい（[gates.md](./gates.md) の「表を置かない節」） |
 | `tables[].perSubsection`、`blocks[].perSubsection` | `section` の直下の各節に、それぞれ表・コードブロックがあること |
 | `json[]` | JSON の成果物 |
+| `tokens[]` | デザイントークン（Design Tokens Community Group の Format Module 2025.10 の JSON） |
+| `tables[].rowValues` | 列の値で選んだ行の、別の列の値の候補と、始めてはいけない語 |
+| `tables[].rowsFrom` | 表の行の数を、別ファイルの表のセルの数とそろえる |
+| `tables[].paths` | 列の値（インラインコードで書いたものを含む）のパスが存在すること |
+| `fields[].inColumn` | フィールドの値が、同じ文書の節の表の列の値のどれかであること |
 | `openapi[]` | OpenAPI の YAML |
 | `gateOnly` | 判定でだけ行い、`--subitem` では行わない |
 
@@ -149,7 +155,15 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
   - `pathKeys`（値のパスの存在を検査するキー）
   - `keysMatch`（オブジェクトのキーの集合を、表の列の値とそろえる。`key`、`file`（`{id}` はファイル名の ID）、`section`、`column`）
   - `valuesMatch`（オブジェクトの各値のキーの集合を、表の列の値（`<名前>[].<項目>` は `<名前>`）とそろえる。`<名前>[].<項目>` を持つ名前の値は、各要素のキーの集合がその項目の集合と同じ配列であること。`key`、`file`、`section`、`column` は `keysMatch` と同じ）
-- `openapi[]` の項目: `path`、`idKind`（操作の `x-ccsdd-id` の ID の種類。全操作にちょうど 1 つ）、`refKinds`（`x-ccsdd-refs` に 1 つ以上要る ID の種類）。`x-ccsdd-id` を定義、`x-ccsdd-refs` を参照として読み、操作が定義の範囲になる（`consistency[]` で使う）
+- `tables[].rowValues` の項目: `key`（対象の行。列 `column` の値が `equals` の行）、`column`（検査する列）、`oneOf`（値の候補）、`notStartsWith`（始めてはいけない語）
+- `tables[].rowsFrom` の項目: `file`、`section`、`key`（列 `column` の値が `equals` の行）、`column`（数を書いた列）。数が読めなければ検査しない
+- `tokens[]` の項目
+  - `files`（必須のファイル）、`listedIn`（この表の列に書いたパスのファイルも検査する。`file`、`section`、`column`）、`template`、`darkTemplate`
+  - `required`（必須の名前 `name`（例: `color.background`）と型 `type`）、`contrast`（配色の組。`foreground`、`background`、比の基準 `min`。基準以上で合格）
+  - `dark`（暗い配色のファイル。`suffix`（`.dtcg.json` を置き換える名前の末尾）、`when`（`rowsFrom` と同じ形のセルと、要るときの値 `equals`）、`required`（必須の名前））
+  - 検査: JSON の構文、トークンとグループの名前、型（トークンか親のグループの `$type`。参照なら参照先の型）と値の形、参照（`{グループ.トークン}` と、同じファイルの `$ref` の JSON Pointer）の解決と循環、必須の名前と型、配色の組のコントラスト比（WCAG 2.2 の相対輝度。丸めない）
+  - 比を計算できる色空間は `srgb`、`srgb-linear`、`hsl`、`hwb`。ほかの色空間と alpha が 1 未満の色は、理由を書いて不合格にする。グループの `$extends` には対応せず、不合格にする
+- `openapi[]` の項目: `path`、`idKind`（操作の `x-ccsdd-id` の ID の種類。全操作にちょうど 1 つ）、`refKinds`（`x-ccsdd-refs` に 1 つ以上要る ID の種類）、`requiredResponses`（全操作の `responses` に要るステータス。例: `"500"`）。`x-ccsdd-id` を定義、`x-ccsdd-refs` を参照として読み、操作が定義の範囲になる（`consistency[]` で使う）
 - `gateOnly` を付けられるのは、`artifacts[]`、`tables[]`、`fields[]`、`coverage[]`、`consistency[]`
 
 ### 規則を変えるとき

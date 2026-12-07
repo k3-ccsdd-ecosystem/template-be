@@ -8,7 +8,14 @@
       "path": "docs/03-ui/inputs.md",
       "subitem": "3-2",
       "template": "common/inputs.md",
-      "required": ["2-2 ストーリー群", "2-3 画面遷移", "2-4 MVP スライス", "1-6 制約一覧"]
+      "required": [
+        "2-2 ストーリー群",
+        "2-3 画面遷移",
+        "2-4 MVP スライス",
+        "1-6 制約一覧",
+        "1-4 企画書",
+        "2-1 ペルソナ"
+      ]
     }
   ],
   "scopes": {
@@ -32,6 +39,56 @@
   },
   "artifacts": [
     {
+      "id": "design-brief",
+      "title": "デザイン指示書",
+      "subitem": "3-3",
+      "path": "docs/03-ui/design-brief.md",
+      "template": "fe/03-ui/design-brief.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "要件", "確認の記録"],
+      "fields": [
+        { "key": "確かめた人" },
+        { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+      ],
+      "tables": [
+        {
+          "section": "要件",
+          "columns": ["項目", "指定", "出所"],
+          "nonEmpty": ["項目", "指定", "出所"],
+          "coverage": {
+            "column": "項目",
+            "values": [
+              "与えたい印象",
+              "ブランドカラー",
+              "書体",
+              "既存のガイドライン",
+              "ダークモード",
+              "対応する画面の幅",
+              "読みやすさの基準",
+              "見せる案の数"
+            ]
+          },
+          "rowValues": [
+            {
+              "key": { "column": "項目", "equals": "ダークモード" },
+              "column": "指定",
+              "oneOf": ["要", "不要"]
+            },
+            {
+              "key": { "column": "項目", "equals": "読みやすさの基準" },
+              "column": "指定",
+              "notStartsWith": ["指定なし"]
+            },
+            {
+              "key": { "column": "項目", "equals": "見せる案の数" },
+              "column": "指定",
+              "oneOf": ["3", "1"]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "screens",
       "title": "画面仕様",
       "subitem": "3-3",
@@ -45,6 +102,7 @@
         "要素",
         "状態",
         "入力検証",
+        "通信のエラー",
         "表示データ",
         "遷移"
       ],
@@ -56,9 +114,22 @@
         },
         {
           "section": "要素",
-          "columns": ["要素", "種類", "内容", "出所"],
-          "nonEmpty": ["要素", "種類", "内容", "出所"],
-          "allowedValues": { "種類": ["表示", "入力", "操作"] },
+          "columns": ["要素", "種類", "見た目", "内容", "出所"],
+          "nonEmpty": ["要素", "種類", "見た目", "内容", "出所"],
+          "allowedValues": {
+            "種類": ["表示", "入力", "操作"],
+            "見た目": [
+              "見出し",
+              "本文",
+              "主な操作",
+              "ほかの操作",
+              "注意を要する操作",
+              "文字の入力",
+              "選ぶ入力",
+              "一覧の行",
+              "違反時の表示"
+            ]
+          },
           "kinds": { "出所": ["US", "US-AC"] }
         },
         {
@@ -75,6 +146,14 @@
           "none": ["該当なし"]
         },
         {
+          "section": "通信のエラー",
+          "columns": ["契機", "表示", "出所"],
+          "nonEmpty": ["契機", "表示", "出所"],
+          "kinds": { "出所": ["US", "US-AC"] },
+          "kindsOrValues": { "出所": ["core の既定"] },
+          "none": ["該当なし"]
+        },
+        {
           "section": "表示データ",
           "columns": ["項目", "識別名", "内容", "出所"],
           "nonEmpty": ["項目", "識別名", "内容", "出所"],
@@ -88,6 +167,48 @@
           "none": ["該当なし"]
         }
       ]
+    },
+    {
+      "id": "design",
+      "title": "デザイン方針",
+      "subitem": "3-3",
+      "path": "docs/03-ui/design.md",
+      "template": "fe/03-ui/design.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "案", "案の見方と選び方", "採用した案", "要望と調整"],
+      "fields": [
+        { "key": "開く URL" },
+        { "key": "案を切り替える欄" },
+        { "key": "選んだ人" },
+        { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        { "key": "選んだ案", "inColumn": { "section": "案", "column": "案" } }
+      ],
+      "tables": [
+        {
+          "section": "案",
+          "columns": ["案", "方向", "トークン"],
+          "nonEmpty": ["案", "方向", "トークン"],
+          "paths": ["トークン"],
+          "rowsFrom": {
+            "file": "docs/03-ui/design-brief.md",
+            "section": "要件",
+            "key": { "column": "項目", "equals": "見せる案の数" },
+            "column": "指定"
+          }
+        },
+        {
+          "section": "案の見方と選び方",
+          "columns": ["手順", "コマンド"],
+          "nonEmpty": ["手順", "コマンド"]
+        },
+        {
+          "section": "要望と調整",
+          "columns": ["日付", "要望", "調整"],
+          "nonEmpty": ["日付", "要望", "調整"],
+          "none": ["なし"]
+        }
+      ],
+      "blocks": [{ "section": "案の見方と選び方", "language": "bash", "firstWord": "claude" }]
     },
     {
       "id": "components",
@@ -215,6 +336,67 @@
           "column": "識別名"
         }
       ]
+    }
+  ],
+  "tokens": [
+    {
+      "id": "design-tokens",
+      "title": "デザイントークン",
+      "subitem": "3-3",
+      "files": ["docs/03-ui/design.dtcg.json"],
+      "template": "fe/03-ui/design.dtcg.json",
+      "darkTemplate": "fe/03-ui/design.dark.dtcg.json",
+      "listedIn": { "file": "docs/03-ui/design.md", "section": "案", "column": "トークン" },
+      "required": [
+        { "name": "color.background", "type": "color" },
+        { "name": "color.text", "type": "color" },
+        { "name": "color.text-subtle", "type": "color" },
+        { "name": "color.primary", "type": "color" },
+        { "name": "color.on-primary", "type": "color" },
+        { "name": "color.danger", "type": "color" },
+        { "name": "color.on-danger", "type": "color" },
+        { "name": "color.border", "type": "color" },
+        { "name": "color.focus", "type": "color" },
+        { "name": "font.family", "type": "fontFamily" },
+        { "name": "font.size.body", "type": "dimension" },
+        { "name": "font.size.heading", "type": "dimension" },
+        { "name": "space.xs", "type": "dimension" },
+        { "name": "space.sm", "type": "dimension" },
+        { "name": "space.md", "type": "dimension" },
+        { "name": "space.lg", "type": "dimension" },
+        { "name": "space.xl", "type": "dimension" },
+        { "name": "radius", "type": "dimension" }
+      ],
+      "contrast": [
+        { "foreground": "color.text", "background": "color.background", "min": 4.5 },
+        { "foreground": "color.text-subtle", "background": "color.background", "min": 4.5 },
+        { "foreground": "color.on-primary", "background": "color.primary", "min": 4.5 },
+        { "foreground": "color.on-danger", "background": "color.danger", "min": 4.5 },
+        { "foreground": "color.danger", "background": "color.background", "min": 4.5 },
+        { "foreground": "color.border", "background": "color.background", "min": 3 },
+        { "foreground": "color.focus", "background": "color.background", "min": 3 }
+      ],
+      "dark": {
+        "suffix": ".dark.dtcg.json",
+        "when": {
+          "file": "docs/03-ui/design-brief.md",
+          "section": "要件",
+          "key": { "column": "項目", "equals": "ダークモード" },
+          "column": "指定",
+          "equals": "要"
+        },
+        "required": [
+          "color.background",
+          "color.text",
+          "color.text-subtle",
+          "color.primary",
+          "color.on-primary",
+          "color.danger",
+          "color.on-danger",
+          "color.border",
+          "color.focus"
+        ]
+      }
     }
   ],
   "definitions": [

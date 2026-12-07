@@ -45,14 +45,14 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 var require_identity = __commonJS({
   "node_modules/yaml/dist/nodes/identity.js"(exports) {
     "use strict";
-    var ALIAS = /* @__PURE__ */ Symbol.for("yaml.alias");
+    var ALIAS2 = /* @__PURE__ */ Symbol.for("yaml.alias");
     var DOC = /* @__PURE__ */ Symbol.for("yaml.document");
     var MAP = /* @__PURE__ */ Symbol.for("yaml.map");
     var PAIR = /* @__PURE__ */ Symbol.for("yaml.pair");
     var SCALAR = /* @__PURE__ */ Symbol.for("yaml.scalar");
     var SEQ = /* @__PURE__ */ Symbol.for("yaml.seq");
     var NODE_TYPE = /* @__PURE__ */ Symbol.for("yaml.node.type");
-    var isAlias = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
+    var isAlias = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS2;
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
     var isMap2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
     var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
@@ -70,7 +70,7 @@ var require_identity = __commonJS({
     function isNode(node) {
       if (node && typeof node === "object")
         switch (node[NODE_TYPE]) {
-          case ALIAS:
+          case ALIAS2:
           case MAP:
           case SCALAR:
           case SEQ:
@@ -79,7 +79,7 @@ var require_identity = __commonJS({
       return false;
     }
     var hasAnchor = (node) => (isScalar2(node) || isCollection(node)) && !!node.anchor;
-    exports.ALIAS = ALIAS;
+    exports.ALIAS = ALIAS2;
     exports.DOC = DOC;
     exports.MAP = MAP;
     exports.NODE_TYPE = NODE_TYPE;
@@ -7584,6 +7584,21 @@ function findMarkdownPlaceholders(doc) {
 // gate-checker/src/artifacts.ts
 var INPUT_SOURCE = "（入力）";
 var DEFAULT_CONTEXT = { gate: true };
+function readCell(root, ref) {
+  if (!exists(root, ref.file)) return void 0;
+  const doc = parseMarkdown(readText(root, ref.file));
+  const section = findSection(doc, ref.section);
+  if (!section) return void 0;
+  const table = parseTables(doc, section).find(
+    (t) => t.header.includes(ref.key.column) && t.header.includes(ref.column)
+  );
+  if (!table) return void 0;
+  const ki = table.header.indexOf(ref.key.column);
+  const vi = table.header.indexOf(ref.column);
+  const row = table.rows.find((r) => unquoteCell(r.cells[ki] ?? "") === ref.key.equals);
+  return row ? unquoteCell(row.cells[vi] ?? "") : void 0;
+}
+var hasPlaceholder = (v) => /\{\{[^{}]*\}\}/.test(v);
 function isRequired(root, rule) {
   const w = rule.requiredWhen;
   if (w) {
@@ -7676,11 +7691,14 @@ function checkTableIn(doc, file, t, section, ctx) {
     for (const row of table.rows) {
       const v = row.cells[i] ?? "";
       if (v === "") continue;
+      const instead = t.kindsOrValues?.[column] ?? [];
+      if (instead.includes(v)) continue;
       const found = ctx.ids.tokens(file, [v]).some((tk) => tk.kind && kinds.includes(tk.kind));
       if (!found) {
+        const or = instead.length > 0 ? `（または「${instead.join("」か「")}」）` : "";
         err(
           "table.cell.kind",
-          `節「${name}」の表の列「${column}」に ${kinds.join(" / ")} の ID がありません`,
+          `節「${name}」の表の列「${column}」に ${kinds.join(" / ")} の ID がありません${or}`,
           row.line
         );
       }
@@ -7703,6 +7721,61 @@ function checkTableIn(doc, file, t, section, ctx) {
       }
     }
   }
+  for (const r of t.rowValues ?? []) {
+    const ki = col(r.key.column);
+    const vi = col(r.column);
+    if (ki < 0 || vi < 0) {
+      missingColumn(ki < 0 ? r.key.column : r.column);
+      continue;
+    }
+    for (const row of table.rows) {
+      if (unquoteCell(row.cells[ki] ?? "") !== r.key.equals) continue;
+      const v = row.cells[vi] ?? "";
+      if (v === "") continue;
+      const at = `節「${name}」の表の「${r.key.equals}」の行の列「${r.column}」`;
+      if (r.oneOf && !r.oneOf.includes(v)) {
+        err(
+          "table.cell.invalid",
+          `${at}の値「${v}」は ${r.oneOf.join(" / ")} のいずれでもありません`,
+          row.line
+        );
+      }
+      const banned = r.notStartsWith?.find((w) => v.startsWith(w));
+      if (banned !== void 0) {
+        err("table.cell.invalid", `${at}を「${banned}」にできません`, row.line);
+      }
+    }
+  }
+  if (t.rowsFrom && ctx.root !== void 0) {
+    const ref = t.rowsFrom;
+    const want = Number(readCell(ctx.root, ref));
+    if (Number.isInteger(want) && want >= 1 && table.rows.length !== want) {
+      err(
+        "table.rows.count",
+        `節「${name}」の表の行の数（${table.rows.length}）が、${ref.file} の「${ref.key.equals}」の${ref.column}（${want}）と違います`,
+        table.line
+      );
+    }
+  }
+  for (const column of t.paths ?? []) {
+    const i = col(column);
+    if (i < 0) {
+      missingColumn(column);
+      continue;
+    }
+    if (ctx.root === void 0) continue;
+    for (const row of table.rows) {
+      const v = unquoteCell(row.cells[i] ?? "");
+      if (v === "" || hasPlaceholder(v)) continue;
+      if (!pathResolves(ctx.root, posix.normalize(v))) {
+        err(
+          "path.unresolved",
+          `節「${name}」の表の列「${column}」のパス ${v} が存在しません`,
+          row.line
+        );
+      }
+    }
+  }
   return findings;
 }
 function checkField(doc, file, f, ctx = DEFAULT_CONTEXT) {
@@ -7715,6 +7788,19 @@ function checkField(doc, file, f, ctx = DEFAULT_CONTEXT) {
     return f.gateOnly ? [] : finding("field.missing", `「- ${f.key}: 値」がありません`);
   }
   const ok = (!f.oneOf || f.oneOf.includes(found.value)) && (!f.pattern || new RegExp(f.pattern).test(found.value));
+  if (ok && f.inColumn && !hasPlaceholder(found.value)) {
+    const { section, column } = f.inColumn;
+    const s = findSection(doc, section);
+    const table = s && parseTables(doc, s).find((t) => t.header.includes(column));
+    const ci = table ? table.header.indexOf(column) : -1;
+    const values = (table?.rows ?? []).map((r) => unquoteCell(r.cells[ci] ?? ""));
+    if (!values.includes(found.value)) {
+      return finding(
+        "field.invalid",
+        `「${f.key}」の値「${found.value}」が、節「${section}」の表の列「${column}」にありません`
+      );
+    }
+  }
   if (ok) return [];
   if (f.gateOnly) {
     const need = f.oneOf ? f.oneOf.join(" / ") : `形式 ${f.pattern}`;
@@ -8027,6 +8113,657 @@ function formatText(result, written) {
 // gate-checker/src/run.ts
 import { existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync2, writeFileSync as writeFileSync2 } from "node:fs";
 import { join as join3 } from "node:path";
+
+// gate-checker/src/json.ts
+import { posix as posix2 } from "node:path";
+function errorLine(text, message) {
+  const line = /line (\d+)/.exec(message);
+  if (line?.[1]) return Number(line[1]);
+  const pos = /position (\d+)/.exec(message);
+  if (pos?.[1]) return text.slice(0, Number(pos[1])).split("\n").length;
+  return void 0;
+}
+function checkJson(root, rule, inputNames) {
+  const findings = [];
+  const result = {
+    id: `json:${rule.id}`,
+    title: `${rule.subitem} ${rule.title}`,
+    subitem: rule.subitem,
+    target: rule.files,
+    status: "pass",
+    findings
+  };
+  const files = globFiles(root, [rule.files]);
+  const min = rule.minFiles ?? 1;
+  if (files.length < min) {
+    findings.push({
+      code: "json.files.min",
+      severity: "error",
+      message: `${rule.files} に一致するファイルが ${min} 件以上必要です（${files.length} 件）`
+    });
+  }
+  for (const file of files) {
+    const err = (code, message, line) => findings.push({ code, severity: "error", message, file, line });
+    const text = readText(root, file).replace(/\r\n?/g, "\n");
+    for (const p of findPlaceholders(text.split("\n"))) {
+      err("placeholder.remaining", `記入欄 ${p.text} が残っています`, p.line);
+    }
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      const message = e.message;
+      err("json.syntax", `JSON の構文エラー: ${message}`, errorLine(text, message));
+      continue;
+    }
+    if (typeof data !== "object" || data === null || Array.isArray(data)) {
+      err("json.type", "JSON の最上位がオブジェクトではありません");
+      continue;
+    }
+    const obj = data;
+    const id = stemOf(file);
+    if (rule.nameKey !== void 0 && obj[rule.nameKey] !== id) {
+      err(
+        "json.name",
+        `「${rule.nameKey}」の値 ${JSON.stringify(obj[rule.nameKey] ?? null)} がファイル名 ${id} と一致しません`
+      );
+    }
+    for (const key of rule.pathKeys ?? []) {
+      const value = obj[key];
+      const values = typeof value === "string" ? [value] : value;
+      if (!Array.isArray(values) || values.length === 0) {
+        err("json.key.missing", `「${key}」に文字列か文字列の配列が必要です`);
+        continue;
+      }
+      for (const v of values) {
+        if (typeof v !== "string") {
+          err("json.path.invalid", `「${key}」の値 ${JSON.stringify(v)} が文字列ではありません`);
+        } else if (v.startsWith(INPUT_SOURCE)) {
+          const rest = v.slice(INPUT_SOURCE.length).trim();
+          if (inputNames !== void 0 && !isInputName(rest, inputNames)) {
+            err("source.input.unknown", `「${key}」の ${v} が入力記録の「入力」にありません`);
+          }
+        } else if (!pathResolves(root, posix2.normalize(v))) {
+          err("path.unresolved", `「${key}」のパス ${v} が存在しません`);
+        }
+      }
+    }
+    for (const m of rule.keysMatch ?? []) {
+      const value = obj[m.key];
+      if (!isPlainObject(value)) {
+        err("json.key.missing", `「${m.key}」にオブジェクトが必要です`);
+        continue;
+      }
+      const target = m.file.replaceAll("{id}", id);
+      const column = readColumn(root, target, m.section, m.column);
+      if (typeof column === "string") {
+        err("json.keys.source", `「${m.key}」を照合する ${column}`);
+        continue;
+      }
+      const expected = new Set(column);
+      const actual = new Set(Object.keys(value));
+      for (const v of expected) {
+        if (!actual.has(v)) {
+          err(
+            "json.keys.mismatch",
+            `「${m.key}」に、${target} の「${m.column}」の「${v}」がありません`
+          );
+        }
+      }
+      for (const v of actual) {
+        if (!expected.has(v)) {
+          err(
+            "json.keys.mismatch",
+            `「${m.key}」の「${v}」は、${target} の「${m.column}」にありません`
+          );
+        }
+      }
+    }
+    for (const m of rule.valuesMatch ?? []) {
+      const value = obj[m.key];
+      if (!isPlainObject(value)) continue;
+      const target = m.file.replaceAll("{id}", id);
+      const column = readColumn(root, target, m.section, m.column);
+      if (typeof column === "string") {
+        err("json.values.source", `「${m.key}」の値を照合する ${column}`);
+        continue;
+      }
+      const shape = valueShape(column);
+      const where = `${target} の「${m.column}」`;
+      for (const [name, v] of Object.entries(value)) {
+        const at = `「${m.key}」の「${name}」`;
+        if (!isPlainObject(v)) {
+          err(
+            "json.values.type",
+            `${at}の値がオブジェクトではありません（${where}の名前をキーにする）`
+          );
+          continue;
+        }
+        for (const message of compareKeys(Object.keys(v), shape.keys, at, where)) {
+          err("json.values.mismatch", message);
+        }
+        for (const [list, items] of shape.rows) {
+          const rows = v[list];
+          if (rows === void 0) continue;
+          if (!Array.isArray(rows)) {
+            err(
+              "json.values.type",
+              `${at}の「${list}」が配列ではありません（${where}の ${list}[]）`
+            );
+            continue;
+          }
+          rows.forEach((row, i) => {
+            const rowAt = `${at}の「${list}」の ${i + 1} 行目`;
+            if (!isPlainObject(row)) {
+              err("json.values.type", `${rowAt}がオブジェクトではありません`);
+              return;
+            }
+            for (const message of compareKeys(Object.keys(row), items, rowAt, where)) {
+              err("json.values.mismatch", message);
+            }
+          });
+        }
+      }
+    }
+  }
+  return finalize(result);
+}
+var isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+function readColumn(root, file, section, column) {
+  if (!exists(root, file)) return `${file} がありません`;
+  const doc = parseMarkdown(readText(root, file));
+  const s = findSection(doc, section);
+  const table = s && parseTables(doc, s).find((t) => t.header.includes(column));
+  if (!table) return `${file} の節「${section}」に列「${column}」の表がありません`;
+  const ci = table.header.indexOf(column);
+  return table.rows.map((r) => unquoteCell(r.cells[ci] ?? "")).filter((v) => v !== "");
+}
+function valueShape(names) {
+  const keys = /* @__PURE__ */ new Set();
+  const rows = /* @__PURE__ */ new Map();
+  for (const n of names) {
+    const m = /^([^[\].]+)\[\](?:\.([^[\].]+))?/.exec(n);
+    if (!m?.[1]) {
+      keys.add(n);
+      continue;
+    }
+    keys.add(m[1]);
+    if (m[2]) rows.set(m[1], [.../* @__PURE__ */ new Set([...rows.get(m[1]) ?? [], m[2]])]);
+  }
+  return { keys: [...keys], rows };
+}
+function compareKeys(actual, expected, at, where) {
+  const a = new Set(actual);
+  const e = new Set(expected);
+  return [
+    ...[...e].filter((k) => !a.has(k)).map((k) => `${at}に、${where}の「${k}」がありません`),
+    ...[...a].filter((k) => !e.has(k)).map((k) => `${at}の「${k}」は、${where}にありません`)
+  ];
+}
+
+// gate-checker/src/dtcg.ts
+var UNIT = [0, 1, true];
+var PERCENT = [0, 100, true];
+var HUE = [0, 360, false];
+var COLOR_SPACES = {
+  srgb: [UNIT, UNIT, UNIT],
+  "srgb-linear": [UNIT, UNIT, UNIT],
+  hsl: [HUE, PERCENT, PERCENT],
+  hwb: [HUE, PERCENT, PERCENT],
+  lab: [PERCENT, void 0, void 0],
+  lch: [PERCENT, [0, Number.POSITIVE_INFINITY, false], HUE],
+  oklab: [UNIT, void 0, void 0],
+  oklch: [UNIT, [0, Number.POSITIVE_INFINITY, false], HUE],
+  "display-p3": [UNIT, UNIT, UNIT],
+  "a98-rgb": [UNIT, UNIT, UNIT],
+  "prophoto-rgb": [UNIT, UNIT, UNIT],
+  rec2020: [UNIT, UNIT, UNIT],
+  "xyz-d65": [UNIT, UNIT, UNIT],
+  "xyz-d50": [UNIT, UNIT, UNIT]
+};
+var CONTRAST_COLOR_SPACES = ["srgb", "srgb-linear", "hsl", "hwb"];
+var FONT_WEIGHTS = [
+  "thin",
+  "hairline",
+  "extra-light",
+  "ultra-light",
+  "light",
+  "normal",
+  "regular",
+  "book",
+  "medium",
+  "semi-bold",
+  "demi-bold",
+  "bold",
+  "extra-bold",
+  "ultra-bold",
+  "black",
+  "heavy",
+  "extra-black",
+  "ultra-black"
+];
+var STROKE_STYLES = ["solid", "dashed", "dotted", "double", "groove", "ridge", "outset", "inset"];
+var GROUP_KEYS = ["$type", "$description", "$extensions", "$deprecated", "$schema"];
+var TOKEN_KEYS = ["$value", "$type", "$description", "$extensions", "$deprecated"];
+var ALIAS = /^\{([^{}]+)\}$/;
+var isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+var isToken = (v) => isObject(v) && "$value" in v;
+var hasPlaceholder2 = (v) => JSON.stringify(v).includes("{{");
+function collectTokens(doc) {
+  const tokens = /* @__PURE__ */ new Map();
+  const problems = [];
+  const walk = (group, keys, groupType) => {
+    const where = keys.length === 0 ? "最上位" : `グループ ${keys.join(".")}`;
+    let type = groupType;
+    if ("$type" in group) {
+      if (typeof group.$type !== "string") problems.push(`${where}の $type が文字列ではありません`);
+      else type = group.$type;
+    }
+    for (const [key, value] of Object.entries(group)) {
+      if (key === "$extends") {
+        problems.push(`${where}の $extends には対応していません（トークンを直接書く）`);
+        continue;
+      }
+      if (key.startsWith("$") && key !== "$root") {
+        if (!GROUP_KEYS.includes(key) || key === "$schema" && keys.length > 0) {
+          problems.push(`${where}に予約されていないプロパティ ${key} があります`);
+        }
+        continue;
+      }
+      if (/[{}.]/.test(key)) {
+        problems.push(`${where}の名前「${key}」に { } . のどれかがあります`);
+        continue;
+      }
+      const path = [...keys, key];
+      if (!isObject(value)) {
+        problems.push(
+          `${path.join(".")} がトークン（$value を持つオブジェクト）でもグループでもありません`
+        );
+        continue;
+      }
+      if (isToken(value)) {
+        tokens.set(path.join("."), {
+          path: path.join("."),
+          keys: path,
+          raw: value,
+          groupType: type
+        });
+        for (const k of Object.keys(value)) {
+          if (!TOKEN_KEYS.includes(k)) {
+            problems.push(
+              `トークン ${path.join(".")} に予約されていないプロパティ ${k} があります`
+            );
+          }
+        }
+      } else if (key === "$root") {
+        problems.push(`${path.join(".")} に $value がありません`);
+      } else {
+        walk(value, path, type);
+      }
+    }
+  };
+  walk(doc, [], void 0);
+  return { tokens, problems };
+}
+var TokenResolver = class {
+  memo = /* @__PURE__ */ new Map();
+  doc;
+  tokens;
+  constructor(doc, tokens) {
+    this.doc = doc;
+    this.tokens = tokens;
+  }
+  resolve(path, stack = []) {
+    const done = this.memo.get(path);
+    if (done) return done;
+    if (stack.includes(path)) {
+      return { error: `参照が循環しています（${[...stack, path].join(" → ")}）` };
+    }
+    const node = this.tokens.get(path);
+    if (!node) return { error: `参照先のトークン ${path} がありません` };
+    const next = [...stack, path];
+    const raw = node.raw.$value;
+    let result;
+    const target = this.wholeReference(raw);
+    const explicit = typeof node.raw.$type === "string" ? node.raw.$type : void 0;
+    if (target !== void 0) {
+      const r = target.error ? { error: target.error } : this.resolve(target.path ?? "", next);
+      result = r.error ? { error: r.error } : { value: r.value, type: explicit ?? r.type ?? node.groupType };
+    } else {
+      const deep = this.deep(raw, next);
+      result = deep.error ? { error: deep.error } : { value: deep.value, type: explicit ?? node.groupType };
+    }
+    if (!result.error && result.type === void 0) {
+      result = { error: "型（$type）がありません（トークンか親のグループに書く）" };
+    }
+    if (stack.length === 0) this.memo.set(path, result);
+    return result;
+  }
+  /** 値の全体がトークンを指す参照なら、そのトークンのパス */
+  wholeReference(raw) {
+    if (typeof raw === "string") {
+      const m = ALIAS.exec(raw);
+      return m ? { path: m[1] } : void 0;
+    }
+    if (isObject(raw) && typeof raw.$ref === "string" && Object.keys(raw).length === 1) {
+      const p = this.pointer(raw.$ref);
+      if (p.error) return { error: p.error };
+      if (p.token !== void 0 && p.rest.length === 0) return { path: p.token };
+    }
+    return void 0;
+  }
+  /** JSON Pointer（#/a/b）をたどる。トークンに着いたら、そのパスと残りのキー */
+  pointer(ref) {
+    if (!ref.startsWith("#/")) {
+      return {
+        rest: [],
+        error: `$ref「${ref}」は同じファイルの JSON Pointer（#/…）ではありません`
+      };
+    }
+    const keys = ref.slice(2).split("/").map((k) => k.replaceAll("~1", "/").replaceAll("~0", "~"));
+    let node = this.doc;
+    for (let i = 0; i < keys.length; i++) {
+      if (isToken(node)) {
+        return { token: keys.slice(0, i).join("."), rest: keys.slice(i) };
+      }
+      const k = keys[i] ?? "";
+      if (Array.isArray(node) && /^\d+$/.test(k) && Number(k) < node.length)
+        node = node[Number(k)] ?? null;
+      else if (isObject(node) && k in node) node = node[k] ?? null;
+      else return { rest: [], error: `$ref「${ref}」の指す場所がありません` };
+    }
+    if (isToken(node)) return { token: keys.join("."), rest: [] };
+    return { rest: [], node };
+  }
+  /** 値の中の参照を解決した値 */
+  deep(raw, stack) {
+    if (typeof raw === "string") {
+      const m = ALIAS.exec(raw);
+      if (!m) return { value: raw };
+      const r = this.resolve(m[1] ?? "", stack);
+      return r.error ? { error: r.error } : { value: r.value };
+    }
+    if (Array.isArray(raw)) {
+      const out = [];
+      for (const item of raw) {
+        const r = this.deep(item, stack);
+        if (r.error) return r;
+        out.push(r.value ?? null);
+      }
+      return { value: out };
+    }
+    if (isObject(raw)) {
+      if (typeof raw.$ref === "string" && Object.keys(raw).length === 1) {
+        const p = this.pointer(raw.$ref);
+        if (p.error) return { error: p.error };
+        if (p.token === void 0) return this.deep(p.node ?? null, stack);
+        const r = this.resolve(p.token, stack);
+        if (r.error) return { error: r.error };
+        if (p.rest.length === 0) return { value: r.value };
+        if (p.rest[0] !== "$value") {
+          return { error: `$ref「${raw.$ref}」はトークンの $value の外を指しています` };
+        }
+        let v = r.value ?? null;
+        for (const k of p.rest.slice(1)) {
+          if (Array.isArray(v) && /^\d+$/.test(k)) v = v[Number(k)] ?? null;
+          else if (isObject(v) && k in v) v = v[k] ?? null;
+          else return { error: `$ref「${raw.$ref}」の指す場所がありません` };
+        }
+        return { value: v };
+      }
+      const out = {};
+      for (const [k, item] of Object.entries(raw)) {
+        const r = this.deep(item, stack);
+        if (r.error) return r;
+        out[k] = r.value ?? null;
+      }
+      return { value: out };
+    }
+    return { value: raw };
+  }
+};
+var isNumber = (v) => typeof v === "number" && Number.isFinite(v);
+function checkRange(v, r) {
+  if (!r) return true;
+  const [min, max, inclusive] = r;
+  return v >= min && (inclusive ? v <= max : v < max);
+}
+function valueProblem(type, v) {
+  switch (type) {
+    case "color": {
+      if (!isObject(v)) return "色の値が colorSpace と components を持つオブジェクトではありません";
+      const space = v.colorSpace;
+      if (typeof space !== "string" || !(space in COLOR_SPACES)) {
+        return `色空間（colorSpace）「${String(space)}」は Color Module 2025.10 の色空間ではありません`;
+      }
+      const ranges = COLOR_SPACES[space] ?? [];
+      const c = v.components;
+      if (!Array.isArray(c) || c.length !== 3)
+        return "components が 3 つの成分の配列ではありません";
+      for (let i = 0; i < 3; i++) {
+        const x = c[i];
+        if (x === "none") continue;
+        if (!isNumber(x) || !checkRange(x, ranges[i])) {
+          return `components の ${i + 1} つ目の値 ${JSON.stringify(x)} が色空間 ${space} の範囲外です`;
+        }
+      }
+      if ("alpha" in v && (!isNumber(v.alpha) || v.alpha < 0 || v.alpha > 1)) {
+        return `alpha ${JSON.stringify(v.alpha)} が 0〜1 の数ではありません`;
+      }
+      if ("hex" in v && (typeof v.hex !== "string" || !/^#[0-9a-fA-F]{6}$/.test(v.hex))) {
+        return `hex ${JSON.stringify(v.hex)} が 6 桁の # 形式ではありません`;
+      }
+      return void 0;
+    }
+    case "dimension":
+      return isObject(v) && isNumber(v.value) && (v.unit === "px" || v.unit === "rem") ? void 0 : "寸法の値が value（数）と unit（px / rem）を持つオブジェクトではありません";
+    case "duration":
+      return isObject(v) && isNumber(v.value) && (v.unit === "ms" || v.unit === "s") ? void 0 : "時間の値が value（数）と unit（ms / s）を持つオブジェクトではありません";
+    case "fontFamily":
+      return typeof v === "string" && v.trim() !== "" || Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" && x.trim() !== "") ? void 0 : "書体の値が、書体の名前か、名前の配列ではありません";
+    case "fontWeight":
+      return isNumber(v) && v >= 1 && v <= 1e3 || typeof v === "string" && FONT_WEIGHTS.includes(v) ? void 0 : "文字の太さの値が 1〜1000 の数か、決まった語ではありません";
+    case "cubicBezier":
+      return Array.isArray(v) && v.length === 4 && v.every(isNumber) && checkRange(v[0], UNIT) && checkRange(v[2], UNIT) ? void 0 : "cubicBezier の値が 4 つの数の配列（1 つ目と 3 つ目は 0〜1）ではありません";
+    case "number":
+      return isNumber(v) ? void 0 : "数の値が数ではありません";
+    case "strokeStyle":
+      return typeof v === "string" && STROKE_STYLES.includes(v) || isObject(v) ? void 0 : "線の形の値が決まった語かオブジェクトではありません";
+    case "border":
+    case "transition":
+    case "typography":
+      return isObject(v) ? void 0 : `${type} の値がオブジェクトではありません`;
+    case "shadow":
+      return isObject(v) || Array.isArray(v) && v.every(isObject) ? void 0 : "影の値がオブジェクトかオブジェクトの配列ではありません";
+    case "gradient":
+      return Array.isArray(v) ? void 0 : "グラデーションの値が配列ではありません";
+    default:
+      return `型「${type}」は Format Module 2025.10 の型ではありません`;
+  }
+}
+var srgbToLinear = (c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+function hslToSrgb(h, s, l) {
+  const sat = s / 100;
+  const light = l / 100;
+  const a = sat * Math.min(light, 1 - light);
+  const f = (n) => {
+    const k = (n + h / 30) % 12;
+    return light - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return [f(0), f(8), f(4)];
+}
+function relativeLuminance(v) {
+  if (!isObject(v) || !Array.isArray(v.components)) return "色の値ではありません";
+  const space = String(v.colorSpace);
+  if (isNumber(v.alpha) && v.alpha < 1) {
+    return "alpha が 1 未満の色は、重なる色で見え方が変わるため比を計算できません（alpha を書かない）";
+  }
+  const [a = 0, b = 0, c = 0] = v.components.map((x) => isNumber(x) ? x : 0);
+  let linear;
+  switch (space) {
+    case "srgb":
+      linear = [a, b, c].map(srgbToLinear);
+      break;
+    case "srgb-linear":
+      linear = [a, b, c];
+      break;
+    case "hsl":
+      linear = hslToSrgb(a, b, c).map(srgbToLinear);
+      break;
+    case "hwb": {
+      const w = b / 100;
+      const k = c / 100;
+      const rgb = w + k >= 1 ? [w / (w + k), w / (w + k), w / (w + k)] : hslToSrgb(a, 100, 50).map((x) => x * (1 - w - k) + w);
+      linear = rgb.map(srgbToLinear);
+      break;
+    }
+    default:
+      return `色空間 ${space} の比の計算に対応していません（${CONTRAST_COLOR_SPACES.join("、")} のどれかで書く）`;
+  }
+  const [r = 0, g = 0, bl = 0] = linear;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+}
+var contrastRatio = (l1, l2) => (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+function checkTokenFile(root, file, required, contrast) {
+  const findings = [];
+  const err = (code, message, line) => findings.push({ code, severity: "error", message, file, line });
+  const text = readText(root, file).replace(/\r\n?/g, "\n");
+  for (const p of findPlaceholders(text.split("\n"))) {
+    err("placeholder.remaining", `記入欄 ${p.text} が残っています`, p.line);
+  }
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    const message = e.message;
+    err("json.syntax", `JSON の構文エラー: ${message}`, errorLine(text, message));
+    return findings;
+  }
+  if (!isObject(data)) {
+    err("json.type", "JSON の最上位がオブジェクトではありません");
+    return findings;
+  }
+  const { tokens, problems } = collectTokens(data);
+  for (const p of problems) err("tokens.structure", p);
+  const resolver = new TokenResolver(data, tokens);
+  const values = /* @__PURE__ */ new Map();
+  for (const [path, node] of tokens) {
+    if (hasPlaceholder2(node.raw.$value)) continue;
+    const r = resolver.resolve(path);
+    if (r.error) {
+      err(r.error.startsWith("型") ? "tokens.type" : "tokens.reference", `${path}: ${r.error}`);
+      continue;
+    }
+    const problem = valueProblem(r.type ?? "", r.value ?? null);
+    if (problem) {
+      err(problem.startsWith("型") ? "tokens.type" : "tokens.value", `${path}: ${problem}`);
+      continue;
+    }
+    values.set(path, r);
+  }
+  for (const n of required) {
+    const node = tokens.get(n.name);
+    if (!node) {
+      err("tokens.required.missing", `必須の名前 ${n.name}（型 ${n.type}）のトークンがありません`);
+      continue;
+    }
+    const type = values.get(n.name)?.type;
+    if (type !== void 0 && type !== n.type) {
+      err("tokens.required.type", `${n.name} の型が ${type} です（テンプレートの型は ${n.type}）`);
+    }
+  }
+  for (const pair of contrast) {
+    const fg = values.get(pair.foreground);
+    const bg = values.get(pair.background);
+    if (fg?.type !== "color" || bg?.type !== "color") continue;
+    const lf = relativeLuminance(fg.value ?? null);
+    const lb = relativeLuminance(bg.value ?? null);
+    const unsupported = [
+      [pair.foreground, lf],
+      [pair.background, lb]
+    ].filter(([, l]) => typeof l === "string");
+    for (const [name, reason] of unsupported) {
+      err("tokens.color.unsupported", `${name}: ${reason}`);
+    }
+    if (typeof lf !== "number" || typeof lb !== "number") continue;
+    const ratio = contrastRatio(lf, lb);
+    if (ratio < pair.min) {
+      err(
+        "tokens.contrast",
+        `${pair.foreground} と ${pair.background} のコントラスト比 ${Math.floor(ratio * 100) / 100}:1 が基準 ${pair.min}:1 未満です`
+      );
+    }
+  }
+  return findings;
+}
+function listedPaths(root, ref) {
+  if (!ref || !exists(root, ref.file)) return [];
+  const doc = parseMarkdown(readText(root, ref.file));
+  const section = findSection(doc, ref.section);
+  const table = section && parseTables(doc, section).find((t) => t.header.includes(ref.column));
+  if (!table) return [];
+  const i = table.header.indexOf(ref.column);
+  return table.rows.map((r) => unquoteCell(r.cells[i] ?? "")).filter((v) => v !== "" && !v.includes("{{"));
+}
+var DTCG_EXT = ".dtcg.json";
+function checkTokens(root, rule) {
+  const findings = [];
+  const result = {
+    id: `tokens:${rule.id}`,
+    title: `${rule.subitem} ${rule.title}`,
+    subitem: rule.subitem,
+    target: rule.files.join(", "),
+    status: "pass",
+    findings
+  };
+  const files = [];
+  for (const f of rule.files) {
+    if (exists(root, f)) files.push(f);
+    else {
+      findings.push({
+        code: "file.missing",
+        severity: "error",
+        message: `${rule.title}（${f}）がありません`,
+        file: f
+      });
+    }
+  }
+  for (const f of listedPaths(root, rule.listedIn)) {
+    if (!files.includes(f) && exists(root, f)) files.push(f);
+  }
+  const contrast = rule.contrast ?? [];
+  const dark = rule.dark;
+  const darkNeeded = dark !== void 0 && readCell(root, dark.when) === dark.when.equals;
+  const darkRequired = (dark?.required ?? []).map((name) => ({
+    name,
+    type: rule.required.find((r) => r.name === name)?.type ?? "color"
+  }));
+  for (const file of files) {
+    if (!file.endsWith(DTCG_EXT)) {
+      findings.push({
+        code: "tokens.filename",
+        severity: "error",
+        message: `${file} の名前が ${DTCG_EXT} で終わりません`,
+        file
+      });
+      continue;
+    }
+    findings.push(...checkTokenFile(root, file, rule.required, contrast));
+    if (!dark || !darkNeeded) continue;
+    const darkFile = `${file.slice(0, -DTCG_EXT.length)}${dark.suffix}`;
+    if (!exists(root, darkFile)) {
+      findings.push({
+        code: "file.missing",
+        severity: "error",
+        message: `暗い配色のファイル ${darkFile} がありません（${dark.when.file} の「${dark.when.key.equals}」が「${dark.when.equals}」）`,
+        file: darkFile
+      });
+      continue;
+    }
+    findings.push(...checkTokenFile(root, darkFile, darkRequired, contrast));
+  }
+  return finalize(result);
+}
 
 // gate-checker/src/gherkin.ts
 import { basename as basename2 } from "node:path";
@@ -17018,7 +17755,7 @@ var isDefinitionToken = (t, defs) => defs.some((d) => d.file === t.file && d.lin
 
 // gate-checker/src/inputs.ts
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join as join2, posix as posix2 } from "node:path";
+import { dirname, join as join2, posix as posix3 } from "node:path";
 var PINS = "固定する参照先";
 var HISTORY = "更新履歴";
 var PIN_COLUMNS = ["入力", "リポジトリ", "パス", "コミット", "判定記録", "参照する ID"];
@@ -17061,7 +17798,7 @@ function readInputRows(root, path) {
 function normalizePath(p) {
   if (p === "." || p === "./") return ".";
   if (p === "" || /^[/:]/.test(p) || /^[A-Za-z]:/.test(p) || p.includes("\\")) return null;
-  const n = posix2.normalize(p);
+  const n = posix3.normalize(p);
   if (n === ".." || n.startsWith("../")) return null;
   return n.endsWith("/") && n !== "/" ? n.slice(0, -1) : n;
 }
@@ -17359,193 +18096,6 @@ function exportInputs(root, rules, outDir) {
   return out;
 }
 
-// gate-checker/src/json.ts
-import { posix as posix3 } from "node:path";
-function errorLine(text, message) {
-  const line = /line (\d+)/.exec(message);
-  if (line?.[1]) return Number(line[1]);
-  const pos = /position (\d+)/.exec(message);
-  if (pos?.[1]) return text.slice(0, Number(pos[1])).split("\n").length;
-  return void 0;
-}
-function checkJson(root, rule, inputNames) {
-  const findings = [];
-  const result = {
-    id: `json:${rule.id}`,
-    title: `${rule.subitem} ${rule.title}`,
-    subitem: rule.subitem,
-    target: rule.files,
-    status: "pass",
-    findings
-  };
-  const files = globFiles(root, [rule.files]);
-  const min = rule.minFiles ?? 1;
-  if (files.length < min) {
-    findings.push({
-      code: "json.files.min",
-      severity: "error",
-      message: `${rule.files} に一致するファイルが ${min} 件以上必要です（${files.length} 件）`
-    });
-  }
-  for (const file of files) {
-    const err = (code, message, line) => findings.push({ code, severity: "error", message, file, line });
-    const text = readText(root, file).replace(/\r\n?/g, "\n");
-    for (const p of findPlaceholders(text.split("\n"))) {
-      err("placeholder.remaining", `記入欄 ${p.text} が残っています`, p.line);
-    }
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch (e) {
-      const message = e.message;
-      err("json.syntax", `JSON の構文エラー: ${message}`, errorLine(text, message));
-      continue;
-    }
-    if (typeof data !== "object" || data === null || Array.isArray(data)) {
-      err("json.type", "JSON の最上位がオブジェクトではありません");
-      continue;
-    }
-    const obj = data;
-    const id = stemOf(file);
-    if (rule.nameKey !== void 0 && obj[rule.nameKey] !== id) {
-      err(
-        "json.name",
-        `「${rule.nameKey}」の値 ${JSON.stringify(obj[rule.nameKey] ?? null)} がファイル名 ${id} と一致しません`
-      );
-    }
-    for (const key of rule.pathKeys ?? []) {
-      const value = obj[key];
-      const values = typeof value === "string" ? [value] : value;
-      if (!Array.isArray(values) || values.length === 0) {
-        err("json.key.missing", `「${key}」に文字列か文字列の配列が必要です`);
-        continue;
-      }
-      for (const v of values) {
-        if (typeof v !== "string") {
-          err("json.path.invalid", `「${key}」の値 ${JSON.stringify(v)} が文字列ではありません`);
-        } else if (v.startsWith(INPUT_SOURCE)) {
-          const rest = v.slice(INPUT_SOURCE.length).trim();
-          if (inputNames !== void 0 && !isInputName(rest, inputNames)) {
-            err("source.input.unknown", `「${key}」の ${v} が入力記録の「入力」にありません`);
-          }
-        } else if (!pathResolves(root, posix3.normalize(v))) {
-          err("path.unresolved", `「${key}」のパス ${v} が存在しません`);
-        }
-      }
-    }
-    for (const m of rule.keysMatch ?? []) {
-      const value = obj[m.key];
-      if (!isPlainObject(value)) {
-        err("json.key.missing", `「${m.key}」にオブジェクトが必要です`);
-        continue;
-      }
-      const target = m.file.replaceAll("{id}", id);
-      const column = readColumn(root, target, m.section, m.column);
-      if (typeof column === "string") {
-        err("json.keys.source", `「${m.key}」を照合する ${column}`);
-        continue;
-      }
-      const expected = new Set(column);
-      const actual = new Set(Object.keys(value));
-      for (const v of expected) {
-        if (!actual.has(v)) {
-          err(
-            "json.keys.mismatch",
-            `「${m.key}」に、${target} の「${m.column}」の「${v}」がありません`
-          );
-        }
-      }
-      for (const v of actual) {
-        if (!expected.has(v)) {
-          err(
-            "json.keys.mismatch",
-            `「${m.key}」の「${v}」は、${target} の「${m.column}」にありません`
-          );
-        }
-      }
-    }
-    for (const m of rule.valuesMatch ?? []) {
-      const value = obj[m.key];
-      if (!isPlainObject(value)) continue;
-      const target = m.file.replaceAll("{id}", id);
-      const column = readColumn(root, target, m.section, m.column);
-      if (typeof column === "string") {
-        err("json.values.source", `「${m.key}」の値を照合する ${column}`);
-        continue;
-      }
-      const shape = valueShape(column);
-      const where = `${target} の「${m.column}」`;
-      for (const [name, v] of Object.entries(value)) {
-        const at = `「${m.key}」の「${name}」`;
-        if (!isPlainObject(v)) {
-          err(
-            "json.values.type",
-            `${at}の値がオブジェクトではありません（${where}の名前をキーにする）`
-          );
-          continue;
-        }
-        for (const message of compareKeys(Object.keys(v), shape.keys, at, where)) {
-          err("json.values.mismatch", message);
-        }
-        for (const [list, items] of shape.rows) {
-          const rows = v[list];
-          if (rows === void 0) continue;
-          if (!Array.isArray(rows)) {
-            err(
-              "json.values.type",
-              `${at}の「${list}」が配列ではありません（${where}の ${list}[]）`
-            );
-            continue;
-          }
-          rows.forEach((row, i) => {
-            const rowAt = `${at}の「${list}」の ${i + 1} 行目`;
-            if (!isPlainObject(row)) {
-              err("json.values.type", `${rowAt}がオブジェクトではありません`);
-              return;
-            }
-            for (const message of compareKeys(Object.keys(row), items, rowAt, where)) {
-              err("json.values.mismatch", message);
-            }
-          });
-        }
-      }
-    }
-  }
-  return finalize(result);
-}
-var isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-function readColumn(root, file, section, column) {
-  if (!exists(root, file)) return `${file} がありません`;
-  const doc = parseMarkdown(readText(root, file));
-  const s = findSection(doc, section);
-  const table = s && parseTables(doc, s).find((t) => t.header.includes(column));
-  if (!table) return `${file} の節「${section}」に列「${column}」の表がありません`;
-  const ci = table.header.indexOf(column);
-  return table.rows.map((r) => unquoteCell(r.cells[ci] ?? "")).filter((v) => v !== "");
-}
-function valueShape(names) {
-  const keys = /* @__PURE__ */ new Set();
-  const rows = /* @__PURE__ */ new Map();
-  for (const n of names) {
-    const m = /^([^[\].]+)\[\](?:\.([^[\].]+))?/.exec(n);
-    if (!m?.[1]) {
-      keys.add(n);
-      continue;
-    }
-    keys.add(m[1]);
-    if (m[2]) rows.set(m[1], [.../* @__PURE__ */ new Set([...rows.get(m[1]) ?? [], m[2]])]);
-  }
-  return { keys: [...keys], rows };
-}
-function compareKeys(actual, expected, at, where) {
-  const a = new Set(actual);
-  const e = new Set(expected);
-  return [
-    ...[...e].filter((k) => !a.has(k)).map((k) => `${at}に、${where}の「${k}」がありません`),
-    ...[...a].filter((k) => !e.has(k)).map((k) => `${at}の「${k}」は、${where}にありません`)
-  ];
-}
-
 // gate-checker/src/openapi.ts
 var import_yaml = __toESM(require_dist(), 1);
 var METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
@@ -17594,12 +18144,15 @@ function parseOpenApi(file, text, ids) {
         const opRefs = op.has(REFS_KEY) ? idsIn(refsNode) : null;
         tokens.push(...opIds ?? [], ...opRefs ?? []);
         const pathName = (0, import_yaml.isScalar)(pathPair.key) ? String(pathPair.key.value) : "?";
+        const responsesNode = op.get("responses", true);
+        const responses = (0, import_yaml.isMap)(responsesNode) ? responsesNode.items.flatMap((p) => (0, import_yaml.isScalar)(p.key) ? [String(p.key.value)] : []) : [];
         operations.push({
           label: `${method.toUpperCase()} ${pathName}`,
           line: start,
           endLine: end,
           ids: opIds,
-          refs: opRefs
+          refs: opRefs,
+          responses
         });
       }
     }
@@ -17656,6 +18209,15 @@ function checkOpenApi(rule, text, ids) {
         `操作 ${op.label} の ${REFS_KEY} に ${rule.refKinds.join(" / ")} の ID が 1 つ以上必要です`,
         op.refs?.[0]?.line ?? op.line
       );
+    }
+    for (const status of rule.requiredResponses ?? []) {
+      if (!op.responses.includes(status)) {
+        err(
+          "openapi.response.missing",
+          `操作 ${op.label} の responses に ${status} がありません`,
+          op.line
+        );
+      }
     }
   }
   return finalize(result);
@@ -17876,6 +18438,11 @@ function validateStageKeys(rules, problems) {
   for (const j of rules.json ?? []) {
     if (typeof j.files !== "string") problems.push(`JSON の成果物 ${j.id} に files が必要です`);
   }
+  for (const t of rules.tokens ?? []) {
+    if (!Array.isArray(t.files) || !Array.isArray(t.required)) {
+      problems.push(`デザイントークン ${t.id} に files と required（配列）が必要です`);
+    }
+  }
   for (const o of rules.openapi ?? []) {
     if (typeof o.path !== "string") problems.push(`OpenAPI の成果物 ${o.id} に path が必要です`);
     kinds.push(o.idKind, ...o.refKinds ?? []);
@@ -17925,6 +18492,7 @@ function subitemTargets(rules) {
   for (const a of rules.artifacts) add(a.subitem, a.files ?? a.path ?? "");
   for (const g of rules.gherkin ?? []) add(g.subitem, g.files);
   for (const j of rules.json ?? []) add(j.subitem, j.files);
+  for (const t of rules.tokens ?? []) for (const f of t.files) add(t.subitem, f);
   for (const o of rules.openapi ?? []) add(o.subitem, o.path);
   for (const i of rules.inputs ?? []) add(i.subitem, i.path);
   return targets;
@@ -18196,7 +18764,8 @@ function runGate(options) {
     gate,
     ids: classifier,
     inputNames: (rules.inputs?.length ?? 0) > 0 ? inputs.names : void 0,
-    isDefined: resolver.isDefined
+    isDefined: resolver.isDefined,
+    root
   };
   const bySubitem = [];
   for (const a of rules.artifacts)
@@ -18204,6 +18773,8 @@ function runGate(options) {
   bySubitem.push(...p.gherkin.checks);
   for (const j of rules.json ?? [])
     bySubitem.push({ subitem: j.subitem, check: checkJson(root, j, ctx.inputNames) });
+  for (const t of rules.tokens ?? [])
+    bySubitem.push({ subitem: t.subitem, check: checkTokens(root, t) });
   for (const o of rules.openapi ?? []) {
     const text = exists(root, o.path) ? readText(root, o.path) : void 0;
     bySubitem.push({ subitem: o.subitem, check: checkOpenApi(o, text, classifier) });
