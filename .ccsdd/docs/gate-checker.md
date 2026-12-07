@@ -30,6 +30,7 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --stage 1 --root .
 | `--root <path>` | 対象リポジトリのルート（既定: カレントディレクトリ） |
 | `--rules-dir <dir>` | 規則のディレクトリ（既定: CLI の位置から見た `../rules`） |
 | `--record` | 判定記録も検査する（人の判定の記入後に CI で使う） |
+| `--record-state` | 判定記録の状態を 1 語で出す（[stages/README.md](./stages/README.md) の「判定記録が既にあるとき」）。検査はしない |
 | `--subitem <ID>` | 小項目の機械チェック（[gates.md](./gates.md) の「全段階に共通の検査」の「小項目の機械チェック」）を行う |
 | `--no-write` | 結果 JSON を書かない |
 | `--json` | 結果 JSON を標準出力に出す |
@@ -46,6 +47,7 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --stage 1 --root .
 - `--pr-body`、`--export-inputs`、`--record`、`--subitem` は同時に指定できない
 - `--pr-check` は `--base` が必須で、`--stage`、`--record`、`--subitem`、`--no-write`、`--export-inputs`、`--pr-body`、`--issue` と同時に指定できない。`--base`、`--branch`、`--main`、`--github` は `--pr-check` とだけ使う
 - `--subitem` では結果 JSON を書かない。各小項目の skill が自分の成果物を確かめるのに使う
+- `--record-state` は `--stage` と `--root` とだけ使う。`origin/main` と `HEAD` の `gates/gate-<n>.md` を比べ、`none`（どちらにも無い）、`merged`（`origin/main` にあり、`HEAD` と同じ）、`changed`（`HEAD` にあり、`origin/main` に無いか違う）、`removed`（`origin/main` にあり、`HEAD` に無い）のどれかを出す。取得はしない（L220）
 - `--issue` の `<file>` は、`gh issue view <番号> --json number,title,body` の出力
 
 ### 終了コード
@@ -58,6 +60,7 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --stage 1 --root .
 
 - 取り出せない固定先: 入力記録が無い、行の形が正しくない、コミットを取得できない、パスが無い
 - `--pr-check` は、失敗にする段階か判定の後の成果物の変更があれば 1、警告（再判定が要る段階）だけなら 0、git のリポジトリでない・`--base` が無いなどは 2
+- `--record-state` は、状態を出せれば 0、git のリポジトリでない・`origin/main` が無いなどは 2
 
 ### PR ごとの検査
 

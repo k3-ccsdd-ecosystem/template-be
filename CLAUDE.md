@@ -118,7 +118,8 @@
 
 依存とビルド・試験・lint の設定、契約の検証とモックサーバのコマンドは雛形が持ち、AI 設定と工程の資材は core が配る。変更は雛形（template-be）か core へ Issue で依頼する。
 
+- 雛形のリポジトリ: https://github.com/k3-ccsdd-ecosystem/template-be
 - 雛形: `CLAUDE.md`、`package.json`、`package-lock.json`、`tsconfig.json`、`tsconfig.build.json`、`biome.json`、`vitest.config.ts`、`scripts/`、`test/contract.ts`、`test/contract.test.ts`、`test/fixtures/`、`.gitignore`、`.gitattributes`、`.github/`
-- 雛形が骨組みを作り、実装ループが足すか直す: `src/app.ts`、`src/app.test.ts`、`src/errors.ts`、`src/server.ts`、`src/config.ts`、`src/config.test.ts`、`src/db.ts`、`src/db.test.ts`、`src/routes/health.ts`、`src/routes/health.test.ts`（core への追従では、製品に無いときだけ写す）
+- 雛形が骨組みを作り、実装ループが足すか直す: `src/app.ts`、`src/app.test.ts`、`src/errors.ts`、`src/server.ts`、`src/config.ts`、`src/config.test.ts`、`src/db.ts`、`src/db.test.ts`、`src/routes/health.ts`、`src/routes/health.test.ts`（core への追従の PR では写さない。取り込みは、Issue を再び開いた実装ループが行う）
 - core の配布物: `.claude/`、`.ccsdd/`（`runs/` と `inputs/` を除く）、`core.lock`
 - 取り出した入力: `.ccsdd/inputs/`
