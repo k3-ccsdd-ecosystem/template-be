@@ -116,7 +116,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 | パス | 中身 | 変更のしかた |
 |---|---|---|
 | `src/` | アプリのコード | 実装ループが足す |
-| `src/app.ts`、`src/app.test.ts`、`src/errors.ts` | アプリの組み立てとエラー応答の骨組み | 雛形が作り、実装ループが直す。core への追従では、製品に無いときだけ写す |
+| `src/app.ts`、`src/app.test.ts`、`src/errors.ts`、`src/server.ts`、`src/config.ts`、`src/config.test.ts`、`src/db.ts`、`src/db.test.ts`、`src/routes/health.ts`、`src/routes/health.test.ts` | アプリの骨組み（組み立てとエラー応答、起動、設定値、データベース、ヘルスチェック）と、その単体試験 | 雛形が作り、実装ループが足すか直す（骨組み）。core への追従では、製品に無いときだけ写す |
 | `migrations/` | マイグレーション | 実装ループが足す |
 | `test/api/` | API の試験 | 小項目 5-5 が作る |
 | `docs/04-api/` | 段階 4 の成果物 | skill が作る |
@@ -213,13 +213,14 @@ core を更新したら、製品リポジトリごとに配り直す。雛形を
 - 追従の PR は、配布物と雛形から写すファイルだけを変え、成果物と判定記録を変えない。判定済みの段階が新しい完了条件に不合格でも、`gate-check` はその段階を失敗にせず警告に出すので、追従の PR はマージできる（「CI と ruleset」）
 - 2: sync-core が配るのは `.ccsdd/`、`.claude/`、`core.lock` だけ。`--ref main` で、`core.lock` の `ref` に `main` を記録する。省くと、core のクローンの今のブランチ名（detached HEAD ではコミット）が入る。配った版は `commit` で照合する（`core-lock` も `commit` の版の core を取得する）
 - 3: `--check` は、git の index に無い配布物を不一致にする（コミットに入らないため）
-- 4: 製品にある骨組みのファイル（`src/app.ts`、`src/app.test.ts`、`src/errors.ts`）は写さない。雛形の変更が求める処理（例: 未定義の経路と想定外のエラーのエラー応答）は、その処理を受け持つ実装の Issue（番号の最も小さい ID の `API` の Issue）を再び開いて、実装ループ（小項目 5-4）で組み込む
+- 4: 製品にある骨組みのファイル（「ディレクトリとファイル」の変更のしかたが「core への追従では、製品に無いときだけ写す」のファイル）は写さない。雛形の変更が求める処理（例: 未定義の経路と想定外のエラーのエラー応答）は、その処理を受け持つ実装の Issue（番号の最も小さい ID の `API` の Issue）を再び開いて、実装ループ（小項目 5-4）で組み込む
 - 5: 手元にだけある `stage-<n>`（判定の PR を作る前）は、手元で取り込み、push しない。rebase と force push はしない（ruleset `stage` は force push を禁じる。マージコミットの push は禁じない）
 - 5: `--no-edit` は、マージコミットのメッセージを既定のまま使う。付けないと、人の端末ではメッセージのエディタが開く
 - 5: 作業ブランチで雛形が持つファイル（`scripts/`、`test/contract.ts` など）が変わっていると、`git merge` が競合する。雛形の版（main の側）で解決する（`git checkout --theirs -- <パス>` → `git add <パス>` → `git commit --no-edit`）
 - 6: 取り込んだ直後は、古い形の成果物とコードが残るため、型検査と機械チェックが不合格になることがある。小項目を指定しない機械チェックは、まだ行っていない小項目の成果物も無いもの（`file.missing`）として不合格にするため、この不合格と見分けられない。`--subitem` は、合否をその小項目の成果物とその中の ID の指摘だけで決めるので、作り終えた小項目の不合格は、すでに作った成果物が core の変更に合わなくなったことを示す
 - 6: `--subitem` に渡せるのは成果物の小項目だけで、ほかの ID では成果物の小項目の一覧を出して終わる（終了コード 2）。`--subitem` は結果 JSON を書かず、判定でだけ行う検査を行わない。段階の成果物をすべて作り終えていれば、`--subitem` の代わりに `--no-write` を付けて段階全体を検査してよい
 - 7: 成果物の小項目は、起動し直すと現在のインプットから作り直して上書きする（[`.ccsdd/docs/stages/README.md`](./.ccsdd/docs/stages/README.md) の「作り直し」）
+- 8: 「再判定が要る段階」の警告の確かめ方は [`.ccsdd/docs/stages/README.md`](./.ccsdd/docs/stages/README.md) の「core への追従」の 7。`gh run view <実行 ID>` の実行 ID は、`gh pr checks` の出力の URL の `runs/` の次の数字。注釈は「段階 <n>（GATE-<n> …）の成果物か判定記録が、今の完了条件に不合格…」と出る
 - `core-lock` は `core.lock` の版の sync-core で照合する。ci.yml は、core を雛形と同じ版以降に配り直してから写す
 - 雛形（template-be）自身も同じ手順で更新する
 
