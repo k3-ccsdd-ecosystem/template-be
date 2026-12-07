@@ -238,8 +238,10 @@
         { "key": "評価者" },
         { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
         { "key": "対象コミット", "pattern": "^[0-9a-f]{40}$" },
+        { "key": "結果を渡した人", "pattern": "^[A-Za-z0-9-]+（(対話|代行)）$" },
         { "key": "開く URL" },
-        { "key": "モックの状態の選び方" }
+        { "key": "モックの状態の選び方" },
+        { "key": "配色の切り替え方" }
       ],
       "tables": [
         {
@@ -482,6 +484,12 @@
       }
     ],
     "decisionKey": "判定",
-    "decisionsRequiringPass": ["Go", "条件付き Go"]
+    "decisionsRequiringPass": ["Go", "条件付き Go"],
+    "handoff": [
+      "docs/03-ui/screens/",
+      "docs/03-ui/data-requirements.md",
+      "docs/03-ui/inputs.md",
+      "."
+    ]
   }
 }

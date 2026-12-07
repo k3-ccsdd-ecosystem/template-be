@@ -7372,7 +7372,7 @@ var require_dist = __commonJS({
 });
 
 // gate-checker/src/cli.ts
-import { existsSync as existsSync3, readFileSync as readFileSync3, realpathSync } from "node:fs";
+import { appendFileSync, existsSync as existsSync4, readFileSync as readFileSync3, realpathSync } from "node:fs";
 import { dirname as dirname2, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -8081,6 +8081,92 @@ function checkPrBody(body, issue, ids, isResolved, loadProblems, file) {
     check2("pr:closes", "Closes #<番号>", closes)
   ];
 }
+
+// gate-checker/src/pr-check.ts
+import { existsSync as existsSync3, readdirSync } from "node:fs";
+import { join as join4 } from "node:path";
+
+// gate-checker/src/git.ts
+import { spawnSync } from "node:child_process";
+var GIT_BASE_ENV = "CCSDD_INPUTS_BASE_URL";
+function runGit(cwd, args, options = {}) {
+  const r = spawnSync("git", ["-C", cwd, ...args], {
+    input: options.input,
+    maxBuffer: 1024 * 1024 * 512,
+    timeout: options.timeoutMs ?? 12e4,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" },
+    windowsHide: true
+  });
+  return {
+    ok: r.status === 0,
+    stdout: r.stdout ?? Buffer.alloc(0),
+    stderr: (r.stderr ?? Buffer.alloc(0)).toString("utf8").trim()
+  };
+}
+function git(cwd, args) {
+  const r = runGit(cwd, args);
+  return r.ok ? r.stdout.toString("utf8").trim() : null;
+}
+var gitTop = (root) => git(root, ["rev-parse", "--show-toplevel"]);
+var hasCommit = (top, commit) => runGit(top, ["cat-file", "-e", `${commit}^{commit}`]).ok;
+function repoUrl(repo) {
+  const base = process.env[GIT_BASE_ENV] || "https://github.com/";
+  return `${base.endsWith("/") ? base : `${base}/`}${repo}.git`;
+}
+function fetch(top, repo, ref) {
+  const r = runGit(top, ["fetch", "--quiet", "--no-tags", repoUrl(repo), ref]);
+  if (!r.ok) return { error: lastLine(r.stderr) || "git fetch が失敗した" };
+  const commit = git(top, ["rev-parse", "FETCH_HEAD"]);
+  return commit ? { commit } : { error: "FETCH_HEAD を読めない" };
+}
+function ensureCommit(top, repo, commit) {
+  if (hasCommit(top, commit)) return void 0;
+  const r = fetch(top, repo, commit);
+  if (r.error !== void 0) return r.error;
+  return hasCommit(top, commit) ? void 0 : "取得後もコミットが見つからない";
+}
+var fetchMain = (top, repo) => fetch(top, repo, "refs/heads/main");
+function listTree(top, commit, path) {
+  const r = runGit(top, ["ls-tree", "-r", "-z", "--full-tree", commit, "--", path]);
+  if (!r.ok) return null;
+  const entries = [];
+  for (const rec of r.stdout.toString("utf8").split("\0")) {
+    const m = /^(\d+) (\w+) [0-9a-f]+\t(.*)$/s.exec(rec);
+    if (m?.[1] && m[2] && m[3] !== void 0) entries.push({ mode: m[1], type: m[2], path: m[3] });
+  }
+  return entries;
+}
+function readBlobs(top, commit, paths) {
+  const out = /* @__PURE__ */ new Map();
+  const names = paths.filter((p) => !/[\r\n]/.test(p));
+  if (names.length === 0) return out;
+  const r = runGit(top, ["cat-file", "--batch"], {
+    input: names.map((p) => `${commit}:${p}
+`).join("")
+  });
+  if (!r.ok) return out;
+  const buf = r.stdout;
+  let pos = 0;
+  for (const name of names) {
+    const nl = buf.indexOf(10, pos);
+    if (nl < 0) break;
+    const header = buf.subarray(pos, nl).toString("utf8");
+    pos = nl + 1;
+    const m = /^[0-9a-f]+ (\w+) (\d+)$/.exec(header);
+    if (!m) continue;
+    const size = Number(m[2]);
+    if (m[1] === "blob") out.set(name, buf.subarray(pos, pos + size));
+    pos += size + 1;
+  }
+  return out;
+}
+function changedCommits(top, from, to, paths) {
+  const pathspecs = paths.map((p) => `:(top)${p}`);
+  const r = runGit(top, ["log", "--format=%h %s", `${from}..${to}`, "--", ...pathspecs]);
+  if (!r.ok) return null;
+  return r.stdout.toString("utf8").split("\n").map((l) => l.trim()).filter((l) => l !== "");
+}
+var lastLine = (s) => s.split("\n").filter((l) => l.trim() !== "").pop() ?? "";
 
 // gate-checker/src/report.ts
 var LABEL = { pass: "合格", fail: "不合格", skip: "対象外" };
@@ -17617,88 +17703,6 @@ function checkFeature(rule, file, text, ids) {
   return { broken: false, findings, definitions, lines };
 }
 
-// gate-checker/src/git.ts
-import { spawnSync } from "node:child_process";
-var GIT_BASE_ENV = "CCSDD_INPUTS_BASE_URL";
-function runGit(cwd, args, options = {}) {
-  const r = spawnSync("git", ["-C", cwd, ...args], {
-    input: options.input,
-    maxBuffer: 1024 * 1024 * 512,
-    timeout: options.timeoutMs ?? 12e4,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" },
-    windowsHide: true
-  });
-  return {
-    ok: r.status === 0,
-    stdout: r.stdout ?? Buffer.alloc(0),
-    stderr: (r.stderr ?? Buffer.alloc(0)).toString("utf8").trim()
-  };
-}
-function git(cwd, args) {
-  const r = runGit(cwd, args);
-  return r.ok ? r.stdout.toString("utf8").trim() : null;
-}
-var gitTop = (root) => git(root, ["rev-parse", "--show-toplevel"]);
-var hasCommit = (top, commit) => runGit(top, ["cat-file", "-e", `${commit}^{commit}`]).ok;
-function repoUrl(repo) {
-  const base = process.env[GIT_BASE_ENV] || "https://github.com/";
-  return `${base.endsWith("/") ? base : `${base}/`}${repo}.git`;
-}
-function fetch(top, repo, ref) {
-  const r = runGit(top, ["fetch", "--quiet", "--no-tags", repoUrl(repo), ref]);
-  if (!r.ok) return { error: lastLine(r.stderr) || "git fetch が失敗した" };
-  const commit = git(top, ["rev-parse", "FETCH_HEAD"]);
-  return commit ? { commit } : { error: "FETCH_HEAD を読めない" };
-}
-function ensureCommit(top, repo, commit) {
-  if (hasCommit(top, commit)) return void 0;
-  const r = fetch(top, repo, commit);
-  if (r.error !== void 0) return r.error;
-  return hasCommit(top, commit) ? void 0 : "取得後もコミットが見つからない";
-}
-var fetchMain = (top, repo) => fetch(top, repo, "refs/heads/main");
-function listTree(top, commit, path) {
-  const r = runGit(top, ["ls-tree", "-r", "-z", "--full-tree", commit, "--", path]);
-  if (!r.ok) return null;
-  const entries = [];
-  for (const rec of r.stdout.toString("utf8").split("\0")) {
-    const m = /^(\d+) (\w+) [0-9a-f]+\t(.*)$/s.exec(rec);
-    if (m?.[1] && m[2] && m[3] !== void 0) entries.push({ mode: m[1], type: m[2], path: m[3] });
-  }
-  return entries;
-}
-function readBlobs(top, commit, paths) {
-  const out = /* @__PURE__ */ new Map();
-  const names = paths.filter((p) => !/[\r\n]/.test(p));
-  if (names.length === 0) return out;
-  const r = runGit(top, ["cat-file", "--batch"], {
-    input: names.map((p) => `${commit}:${p}
-`).join("")
-  });
-  if (!r.ok) return out;
-  const buf = r.stdout;
-  let pos = 0;
-  for (const name of names) {
-    const nl = buf.indexOf(10, pos);
-    if (nl < 0) break;
-    const header = buf.subarray(pos, nl).toString("utf8");
-    pos = nl + 1;
-    const m = /^[0-9a-f]+ (\w+) (\d+)$/.exec(header);
-    if (!m) continue;
-    const size = Number(m[2]);
-    if (m[1] === "blob") out.set(name, buf.subarray(pos, pos + size));
-    pos += size + 1;
-  }
-  return out;
-}
-function changedCommits(top, from, to, paths) {
-  const pathspecs = paths.map((p) => `:(top)${p}`);
-  const r = runGit(top, ["log", "--format=%h %s", `${from}..${to}`, "--", ...pathspecs]);
-  if (!r.ok) return null;
-  return r.stdout.toString("utf8").split("\n").map((l) => l.trim()).filter((l) => l !== "");
-}
-var lastLine = (s) => s.split("\n").filter((l) => l.trim() !== "").pop() ?? "";
-
 // gate-checker/src/ids.ts
 var IdClassifier = class {
   #kinds;
@@ -18466,6 +18470,8 @@ function loadRules(rulesDir, stage) {
   }
   if (typeof rules.record?.path !== "string")
     problems.push(`${rulesFile} に record.path が必要です`);
+  if (!Array.isArray(rules.record?.handoff) || rules.record.handoff.some((p) => typeof p !== "string" || normalizePath(p) === null))
+    problems.push(`${rulesFile} に record.handoff（引き渡し物のパスの配列）が必要です`);
   const kinds = new Set(Object.keys(ids.kinds ?? {}));
   const usedKinds = [
     ...(rules.definitions ?? []).map((d) => d.kind),
@@ -18731,7 +18737,72 @@ function checkRecord(root, rules, artifactsPassed) {
       line: decision.line
     });
   }
+  result.findings.push(...checkHandoff(doc, rule), ...checkTarget(root, doc, rules));
   return { check: finalize(result), decision: decision?.value || null };
+}
+function columnValues(doc, sectionName, column) {
+  const section = findSection(doc, sectionName);
+  const table = section ? parseTables(doc, section).find((t) => t.header.includes(column)) : void 0;
+  if (!table) return [];
+  const ci = table.header.indexOf(column);
+  return table.rows.map((r) => ({ value: unquoteCell(r.cells[ci] ?? ""), line: r.line }));
+}
+function checkHandoff(doc, rule) {
+  const section = findSection(doc, "引き渡し物");
+  if (!section) return [];
+  const handed = new Set(
+    columnValues(doc, "引き渡し物", "パス").map((v) => normalizePath(v.value))
+  );
+  return rule.handoff.filter((p) => !handed.has(normalizePath(p))).map((p) => ({
+    code: "record.handoff.missing",
+    severity: "error",
+    message: `「引き渡し物」にパス ${p} がありません（段階の文書の「判定と引き渡し物」の表）`,
+    file: rule.path,
+    line: section.heading.line
+  }));
+}
+var stageDocsPathspec = (stage) => `:(glob)docs/${String(stage).padStart(2, "0")}-*/**`;
+function checkTarget(root, doc, rules) {
+  if (git(root, ["rev-parse", "--show-prefix"]) !== "" || git(root, ["rev-parse", "--verify", "--quiet", "HEAD"]) === null)
+    return [];
+  const findings = [];
+  const file = rules.record.path;
+  const err = (code, message, line) => findings.push({ code, severity: "error", message, file, line });
+  const spec = stageDocsPathspec(rules.stage);
+  const seen = /* @__PURE__ */ new Set();
+  for (const { value, line } of columnValues(doc, "対象", "コミット")) {
+    if (value === "" || seen.has(value)) continue;
+    seen.add(value);
+    const commit = /^[0-9a-f]{7,40}$/.test(value) ? git(root, ["rev-parse", "--verify", "--quiet", `${value}^{commit}`]) : null;
+    if (commit === null) {
+      err("record.target.commit", `「対象」のコミット ${value} がリポジトリにありません`, line);
+      continue;
+    }
+    if (!runGit(root, ["merge-base", "--is-ancestor", commit, "HEAD"]).ok) {
+      err(
+        "record.target.commit",
+        `「対象」のコミット ${value} が HEAD の履歴にありません（判定の PR を squash か rebase でマージしたときに起きる）`,
+        line
+      );
+      continue;
+    }
+    const changed = git(root, ["diff", "--name-only", "--no-renames", commit, "--", spec]);
+    const untracked = git(root, ["ls-files", "--others", "--exclude-standard", "--", spec]);
+    const files = [...(changed ?? "").split("\n"), ...(untracked ?? "").split("\n")].filter(
+      (f) => f !== ""
+    );
+    if (changed === null || untracked === null) {
+      err("record.target.commit", `「対象」のコミット ${value} との差分を読めません`, line);
+    } else if (files.length > 0) {
+      const shown = files.slice(0, 5).join("、") + (files.length > 5 ? ` ほか ${files.length - 5} 件` : "");
+      err(
+        "record.target.changed",
+        `「対象」のコミット ${value.slice(0, 12)} の後に段階の成果物が変わっています（${shown}）。判定の小項目を起動し直して判定記録を書き直す`,
+        line
+      );
+    }
+  }
+  return findings;
 }
 var resultPath = (stage) => `gates/gate-${stage}.result.json`;
 function summarize(checks) {
@@ -18896,12 +18967,207 @@ function runExportInputs(options) {
   return exportInputs(options.root, rules, options.outDir);
 }
 
+// gate-checker/src/pr-check.ts
+var STAGE_RE = "([1-9]|1[0-2])";
+var DOCS = /^docs\/(\d{2})-[^/]+\//;
+var RECORD = new RegExp(`^gates/gate-${STAGE_RE}\\.(md|result\\.json)$`);
+function stageOfPath(path) {
+  const d = DOCS.exec(path);
+  if (d?.[1]) {
+    const n = Number(d[1]);
+    return n >= 1 && n <= 12 ? { stage: n, kind: "docs" } : null;
+  }
+  const r = RECORD.exec(path);
+  return r?.[1] ? { stage: Number(r[1]), kind: "record" } : null;
+}
+function recordStages(root) {
+  const dir = join4(root, "gates");
+  if (!existsSync3(dir)) return [];
+  const re = new RegExp(`^gate-${STAGE_RE}\\.md$`);
+  return readdirSync(dir).map((f) => re.exec(f)?.[1]).filter((n) => n !== void 0).map(Number);
+}
+function runPrCheck(options) {
+  const { root, rulesDir } = options;
+  if (gitTop(root) === null) throw new ConfigError(`git のリポジトリではありません: ${root}`);
+  const base = git(root, ["rev-parse", "--verify", "--quiet", `${options.base}^{commit}`]);
+  if (base === null) {
+    throw new ConfigError(
+      `差分の起点 ${options.base} がありません（CI では checkout の fetch-depth: 0 で履歴を取得する）`
+    );
+  }
+  const mergeBase = git(root, ["merge-base", base, "HEAD"]);
+  if (mergeBase === null) throw new ConfigError(`${options.base} と HEAD の分岐点がありません`);
+  const diff = git(root, ["diff", "--name-only", "--no-renames", mergeBase, "HEAD"]);
+  if (diff === null) throw new ConfigError(`${options.base} からの差分を読めません`);
+  const files = diff.split("\n").filter((f) => f !== "");
+  const changed = /* @__PURE__ */ new Set();
+  const docsChanged = /* @__PURE__ */ new Map();
+  const recordChanged = /* @__PURE__ */ new Set();
+  for (const f of files) {
+    const s = stageOfPath(f);
+    if (!s) continue;
+    changed.add(s.stage);
+    if (s.kind === "docs") docsChanged.set(s.stage, [...docsChanged.get(s.stage) ?? [], f]);
+    if (f === `gates/gate-${s.stage}.md`) recordChanged.add(s.stage);
+  }
+  const branchStage = new RegExp(`^stage-${STAGE_RE}$`).exec(options.branch ?? "")?.[1];
+  const reasons = /* @__PURE__ */ new Map();
+  for (const n of recordStages(root)) reasons.set(n, ["record"]);
+  if (branchStage) {
+    const n = Number(branchStage);
+    reasons.set(n, [...reasons.get(n) ?? [], "branch"]);
+  }
+  const stages = [...reasons.keys()].sort((a, b) => a - b).map((stage) => {
+    const why2 = reasons.get(stage) ?? [];
+    const required = changed.has(stage) || why2.includes("branch");
+    try {
+      const { result } = runGate({ stage, root, rulesDir, record: true, write: false });
+      const level = result.passed ? "pass" : required ? "fail" : "warn";
+      return { stage, reasons: why2, changed: changed.has(stage), level, result };
+    } catch (e) {
+      if (!(e instanceof ConfigError)) throw e;
+      return {
+        stage,
+        reasons: why2,
+        changed: changed.has(stage),
+        level: "fail",
+        error: e.message
+      };
+    }
+  });
+  const postGate = [];
+  if (options.toMain) {
+    for (const [stage, paths] of [...docsChanged].sort((a, b) => a[0] - b[0])) {
+      const record = `gates/gate-${stage}.md`;
+      if (recordChanged.has(stage)) continue;
+      if (!runGit(root, ["cat-file", "-e", `${mergeBase}:${record}`]).ok) continue;
+      const shown = paths.slice(0, 5).join("、") + (paths.length > 5 ? ` ほか ${paths.length - 5} 件` : "");
+      postGate.push({
+        code: "pr.rejudge.required",
+        severity: "error",
+        message: `判定済みの段階 ${stage} の成果物を変えていますが、判定記録 ${record} を変えていません（${shown}）。成果物の変更は、作業ブランチ stage-${stage} で再判定して判定の PR で main に入れる`,
+        file: paths[0]
+      });
+    }
+  }
+  return {
+    mergeBase,
+    changedStages: [...changed].sort((a, b) => a - b),
+    stages,
+    postGateChecked: options.toMain === true,
+    postGate,
+    passed: stages.every((s) => s.level !== "fail") && postGate.length === 0
+  };
+}
+var LEVEL = {
+  pass: "合格",
+  fail: "不合格（失敗）",
+  warn: "不合格（警告: 再判定が要る段階）"
+};
+var why = (s) => [
+  s.reasons.includes("record") ? "判定記録がある" : "",
+  s.reasons.includes("branch") ? "PR を出す作業ブランチ" : "",
+  s.changed ? "PR が変えた" : "PR が変えていない"
+].filter(Boolean).join("、");
+var errorCodes = (s) => [
+  ...new Set(
+    (s.result?.checks ?? []).flatMap(
+      (c) => c.findings.filter((f) => f.severity === "error").map((f) => f.code)
+    )
+  )
+];
+function stageMessage(s) {
+  if (s.error) return `段階 ${s.stage} の完了条件を読めません: ${s.error}`;
+  const codes = errorCodes(s);
+  const head = `段階 ${s.stage}（${s.result?.gate} ${s.result?.title}）の成果物か判定記録が、今の完了条件に不合格（${codes.join("、") || "指摘なし"}）`;
+  if (s.level === "warn") {
+    return `${head}。この PR は段階 ${s.stage} の成果物と判定記録を変えていないため、失敗にしない。段階に共通の進め方の「再判定」で段階 ${s.stage} を再判定する`;
+  }
+  return head;
+}
+var escapeData = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+var escapeProperty = (s) => escapeData(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
+function formatPrCheck(result, options = {}) {
+  const lines = [];
+  const gh = options.github === true;
+  lines.push(
+    `gate-check --pr-check: 差分の起点 ${result.mergeBase.slice(0, 12)}、PR が変えた段階: ${result.changedStages.join(", ") || "なし"}`
+  );
+  if (result.stages.length === 0) {
+    lines.push(
+      "判定記録（gates/gate-<n>.md）が無く、作業ブランチも stage-<n> ではないため、成果物と判定記録を検査しない"
+    );
+  }
+  for (const s of result.stages) {
+    lines.push(`段階 ${s.stage}: ${LEVEL[s.level]}（${why(s)}）`);
+    if (gh && s.level !== "pass") {
+      const command = s.level === "warn" ? "warning" : "error";
+      const title = s.level === "warn" ? `再判定が要る段階: GATE-${s.stage}` : `GATE-${s.stage} が不合格`;
+      lines.push(`::${command} title=${escapeProperty(title)}::${escapeData(stageMessage(s))}`);
+    }
+    const detail = s.error ?? (s.result ? formatText(s.result) : "");
+    if (s.level !== "pass" && detail) {
+      if (gh) lines.push(`::group::段階 ${s.stage} の検査の詳細`);
+      lines.push(...detail.split("\n").map((l) => `  ${l}`));
+      if (gh) lines.push("::endgroup::");
+    }
+  }
+  if (result.postGateChecked) {
+    lines.push(
+      `判定の後の成果物の変更: ${result.postGate.length === 0 ? "合格" : "不合格（失敗）"}`
+    );
+    for (const f of result.postGate) {
+      lines.push(`  - ${f.severity} ${f.code} ${f.message}`);
+      if (gh) {
+        const props = `file=${escapeProperty(f.file ?? "")},title=${escapeProperty("判定の後の成果物の変更")}`;
+        lines.push(`::error ${props}::${escapeData(f.message)}`);
+      }
+    }
+  }
+  const warned = result.stages.filter((s) => s.level === "warn").map((s) => s.stage);
+  lines.push(
+    `結果: ${result.passed ? "合格" : "不合格"}${warned.length ? `（再判定が要る段階: ${warned.join(", ")}）` : ""}`
+  );
+  return lines.join("\n");
+}
+function summaryMarkdown(result) {
+  const lines = ["## gate-check（成果物と判定記録）", ""];
+  if (result.stages.length > 0) {
+    lines.push("| 段階 | 結果 | 検査した理由 | 説明 |", "|---|---|---|---|");
+    for (const s of result.stages) {
+      const msg = s.level === "pass" ? "" : stageMessage(s).replace(/\|/g, "\\|");
+      lines.push(`| ${s.stage} | ${LEVEL[s.level]} | ${why(s)} | ${msg} |`);
+    }
+  } else {
+    lines.push("判定記録が無く、作業ブランチも stage-<n> ではないため、検査しない");
+  }
+  if (result.postGateChecked) {
+    lines.push("", `判定の後の成果物の変更: ${result.postGate.length === 0 ? "合格" : "不合格"}`);
+    for (const f of result.postGate) lines.push(`- ${f.message}`);
+  }
+  const warned = result.stages.filter((s) => s.level === "warn").map((s) => s.stage);
+  if (warned.length > 0) {
+    lines.push(
+      "",
+      `再判定が要る段階: ${warned.join(", ")}。この PR の失敗にはしない。段階に共通の進め方（.ccsdd/docs/stages/README.md）の「再判定」で再判定する`
+    );
+  }
+  return `${lines.join("\n")}
+`;
+}
+
 // gate-checker/src/cli.ts
 var USAGE = `使い方: gate-check --stage <n> [--root <repo-path>] [オプション]
+       gate-check --pr-check --base <rev> [--branch <name>] [--main] [--github] [--root <repo-path>]
 
 段階 <n> の完了条件を対象リポジトリで検査し、gates/gate-<n>.result.json を書く。
 不合格なら終了コード 1、引数・完了条件の誤りは 2。
 --record では、判定が保留・No-Go なら成果物の不合格を合否に含めない。
+--pr-check は、PR ごとの成果物と判定記録の検査を行う（--stage は要らない。結果 JSON は書かない）。
+判定記録がある段階と --branch の stage-<n> の段階を --record で検査し、--base からの差分で変えた段階と
+--branch の段階の不合格だけを失敗（終了コード 1）にする。ほかの段階の不合格は「再判定が要る段階」の警告にする。
+--main では、判定記録が --base にある段階の成果物（docs/<段階番号 2 桁>-<英名>/）を変えて
+判定記録を変えていなければ失敗にする。
 
 オプション:
   --stage <n>              段階番号（必須）
@@ -18914,7 +19180,12 @@ var USAGE = `使い方: gate-check --stage <n> [--root <repo-path>] [オプシ�
   --export-inputs <dir>    入力記録の固定先を <dir>/<段階番号 2 桁>/<リポジトリ名>/<パス> に取り出す（検査はしない。取り出せなければ 1）
   --pr-body <file>         実装の PR の本文を検査する（--issue と併せて使う。成果物は検査しない）
   --issue <file>           Issue（gh issue view <番号> --json number,title,body の出力）
-  -h, --help               この説明
+  --pr-check               PR ごとの成果物と判定記録の検査（下の 4 つと併せて使う）
+  --base <rev>             差分の起点（PR では base の先端、main への push では push の前のコミット）
+  --branch <name>          PR を出すブランチ（stage-<n> ならその段階も検査する）
+  --main                   main への PR（判定の後の成果物の変更を検査する）
+  --github                 GitHub Actions の注釈（::warning:: と ::error::）を出し、GITHUB_STEP_SUMMARY に要約を足す
+  -h, --help              この説明
   -v, --version            バージョン
 
 入力記録の固定先は https://github.com/<リポジトリ>.git から取得する（環境変数 CCSDD_INPUTS_BASE_URL で URL の先頭を差し替えられる）。`;
@@ -18922,7 +19193,7 @@ function defaultRulesDir() {
   return resolve(dirname2(fileURLToPath(import.meta.url)), "..", "rules");
 }
 function readArgFile(path, option) {
-  if (!existsSync3(path)) throw new ConfigError(`${option} のファイルがありません: ${path}`);
+  if (!existsSync4(path)) throw new ConfigError(`${option} のファイルがありません: ${path}`);
   return readFileSync3(path, "utf8");
 }
 function main(argv, io = { out: console.log, err: console.error }) {
@@ -18943,6 +19214,10 @@ ${USAGE}`);
     io.out(TOOL_VERSION);
     return 0;
   }
+  const prCheckOnly = [values.base, values.branch, values.main, values.github].some(
+    (v) => v !== void 0
+  );
+  if (values["pr-check"] || prCheckOnly) return mainPrCheck(values, io);
   const stage = Number(values.stage);
   if (!values.stage || !Number.isInteger(stage) || stage < 1 || stage > 12) {
     io.err(`--stage に 1〜12 の整数を指定してください
@@ -19013,6 +19288,45 @@ ${USAGE}`);
     throw e;
   }
 }
+function mainPrCheck(values, io) {
+  if (!values["pr-check"] || values.base === void 0) {
+    io.err(
+      `--base、--branch、--main、--github は --pr-check と使い、--base は必須です
+
+${USAGE}`
+    );
+    return 2;
+  }
+  const others = ["stage", "record", "subitem", "no-write", "export-inputs", "pr-body", "issue"];
+  if (others.some((k) => values[k] !== void 0)) {
+    io.err(
+      `--pr-check は ${others.map((k) => `--${k}`).join("、")} と同時に指定できません
+
+${USAGE}`
+    );
+    return 2;
+  }
+  try {
+    const result = runPrCheck({
+      root: resolve(values.root ?? "."),
+      rulesDir: resolve(values["rules-dir"] ?? defaultRulesDir()),
+      base: values.base,
+      branch: values.branch,
+      toMain: values.main ?? false
+    });
+    const github = values.github ?? false;
+    io.out(values.json ? JSON.stringify(result, null, 2) : formatPrCheck(result, { github }));
+    const summary = process.env.GITHUB_STEP_SUMMARY;
+    if (github && summary) appendFileSync(summary, summaryMarkdown(result), "utf8");
+    return result.passed ? 0 : 1;
+  } catch (e) {
+    if (e instanceof ConfigError) {
+      io.err(e.message);
+      return 2;
+    }
+    throw e;
+  }
+}
 function parse2(argv) {
   return parseArgs({
     args: argv,
@@ -19029,6 +19343,11 @@ function parse2(argv) {
       "export-inputs": { type: "string" },
       "pr-body": { type: "string" },
       issue: { type: "string" },
+      "pr-check": { type: "boolean" },
+      base: { type: "string" },
+      branch: { type: "string" },
+      main: { type: "boolean" },
+      github: { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" }
     }
