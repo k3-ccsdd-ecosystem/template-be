@@ -33,16 +33,33 @@ describe("npm run contract", () => {
     mkdirSync(join(root, "docs/04-api"), { recursive: true });
     copyFileSync(FIXTURE, join(root, "docs/04-api/openapi.yaml"));
     const result = contract();
+    expect(result.stdout).toContain(
+      "lint のコマンド: redocly lint --format=json docs/04-api/openapi.yaml",
+    );
     expect(result.stdout).toContain("lint の結果: 合格");
     expect(result.stdout).toContain("モックサーバの結果: 合格");
     expect(result.status).toBe(0);
   }, 60_000);
 
-  it("lint の誤りがあれば不合格にする", () => {
+  it("lint が合格でも、警告を規則ごとに要約した「lint の警告」の行を出す", () => {
+    mkdirSync(join(root, "docs/04-api"), { recursive: true });
+    copyFileSync(FIXTURE, join(root, "docs/04-api/openapi.yaml"));
+    const result = contract();
+    expect(result.stdout).toContain(
+      "lint の警告: no-server-example.com 1 件（#/servers/0/url）、operation-4xx-response 1 件（#/paths/~1todos/get/responses）",
+    );
+    expect(result.stdout).toContain(
+      "lint の指摘: warn operation-4xx-response #/paths/~1todos/get/responses: ",
+    );
+  }, 60_000);
+
+  it("lint の誤りがあれば不合格にし、指摘の行を出す。警告が無ければ「lint の警告: なし」", () => {
     mkdirSync(join(root, "docs/04-api"), { recursive: true });
     writeFileSync(join(root, "docs/04-api/openapi.yaml"), "openapi: 3.1.0\npaths: {}\n");
     const result = contract();
     expect(result.stdout).toContain("lint の結果: 不合格");
+    expect(result.stdout).toContain("lint の指摘: error struct #/: ");
+    expect(result.stdout).toContain("lint の警告: なし");
     expect(result.status).toBe(1);
   }, 60_000);
 
@@ -51,6 +68,7 @@ describe("npm run contract", () => {
     writeFileSync(join(root, "docs/04-api/openapi.yaml"), "openapi: [3.1.0\n");
     const result = contract();
     expect(result.stdout).toContain("lint の結果: 不合格");
+    expect(result.stdout).toContain("lint の警告: 不明（lint の出力を読めない）");
     expect(result.stdout).toContain("モックサーバの結果: 不合格");
     expect(result.status).toBe(1);
   }, 60_000);

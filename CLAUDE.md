@@ -26,7 +26,8 @@
 
 | パス | 置くもの |
 |---|---|
-| `src/app.ts` | アプリの組み立て（CORS、ルートの登録、エラー応答） |
+| `src/app.ts` | アプリの組み立て（CORS、ルートの登録、未定義の経路と想定外のエラーのエラー応答） |
+| `src/errors.ts` | エラー応答の本文（エラー規約の形式） |
 | `src/server.ts` | 起動（設定値の読み込み、データベースを開く、待ち受け） |
 | `src/config.ts` | 設定値 |
 | `src/db.ts` | データベースを開き、マイグレーションを適用する |
@@ -43,7 +44,10 @@
 - サービスとリポジトリも、依存を引数に取る関数で書く
 - openapi.yaml の `operationId` は、英語の lowerCamelCase の動詞と名詞（例: `listTodos`、`createTodo`）にし、その操作のルートとサービスの関数の名前にも使う
 - スキーマ名は英語の PascalCase（例: `Todo`）。スキーマの項目の名前は、データモデル概形の属性の名前（fe の画面仕様の識別名。英語の lowerCamelCase）にそろえる
-- 応答のステータスとスキーマは openapi.yaml（`docs/04-api/openapi.yaml`）に合わせる。エラー応答は認証方式・エラー規約（`docs/04-api/auth-errors.md`）の形式で、`src/app.ts` の `app.onError` と `app.notFound` からも返す
+- 応答のステータスとスキーマは openapi.yaml（`docs/04-api/openapi.yaml`）に合わせる。エラー応答は認証方式・エラー規約（`docs/04-api/auth-errors.md`）の形式で、本文を `src/errors.ts` の `errorBody` で作り、`c.json(errorBody(…), <ステータス>)` で返す。エラー応答を例外で返さない
+- 未定義の経路と想定外のエラー（操作をまたぐ処理）:
+  - `src/app.ts` の `app.notFound` が、未定義の経路に 404 を、`app.onError` が、ルートの中で投げられた例外に 500 を、`errorBody` の本文で返す。`app.onError` は例外をログに出し、応答に例外の内容を含めない
+  - 雛形の `errorBody` の形は `code`（エラーの種別の識別子）と `message`（人が読む説明）。エラー規約の「形式」と違えば、操作をまたぐ処理を依頼した Issue（番号の最も小さい `API` の Issue）の 5-4 で、`errorBody` と、その単体試験 `src/app.test.ts` の期待を、エラー規約の形式に直す
 - 相対パスの import に拡張子 `.ts` を付ける（Node.js が型の除去で直接実行するため）
 - 型の除去で消せる構文だけを使う（enum と namespace の代わりに、ユニオン型とオブジェクト）
 
@@ -57,9 +61,15 @@
 
 ## 5. 試験
 
-- 単体試験は、対象と同じディレクトリに `<対象のファイル名>.test.ts` で置く
+| 試験 | 書く小項目 | 置き場 | 確かめること |
+|---|---|---|---|
+| 単体試験 | 5-4 | 対象と同じディレクトリの `<対象のファイル名>.test.ts` | 操作の処理（openapi.yaml が決めない値、永続化した行）と、操作をまたぐ処理 |
+| API の試験 | 5-5 | `test/api/API-<n>.test.ts`（操作 1 つに 1 ファイル） | 受け入れ条件ごとの応答を、openapi.yaml のステータスとスキーマに照らす |
+
+- 単体試験の試験名に `API-<n>` を付けない
+- 未定義の経路（404）と想定外のエラー（500）は契約に無いため、API の試験で確かめず、単体試験 `src/app.test.ts` で、ステータスと `errorBody` の本文を確かめる
 - 試験のデータベースは、試験ごとに `openDatabase(":memory:")` で開く
-- API の試験は `test/api/API-<n>.test.ts` に置き、試験名を `API-<n>: <確かめること>` にする。`createApp({ db, corsOrigins: [] }).request(<パス>, <要求>)` で要求し、`expect(await contractErrors(res, "<メソッド>", "<openapi.yaml の paths のキー>")).toEqual([])` で応答を契約と照らす
+- API の試験は、試験名を `API-<n>: <確かめること>` にする。`createApp({ db, corsOrigins: [] }).request(<パス>, <要求>)` で要求し、`expect(await contractErrors(res, "<メソッド>", "<openapi.yaml の paths のキー>")).toEqual([])` で応答を契約と照らす
 
 ## 6. コマンド
 
@@ -72,10 +82,22 @@
 | `npm run typecheck` | 型検査 |
 | `npm test` | 単体試験と API の試験（試験名ごとの結果と開始時刻 `Start at` を出す） |
 | `npm run build` | ビルド（`dist/`。`node dist/server.js` で起動できる） |
-| `npm run contract` | 契約の検証。openapi.yaml があるとき、Redocly CLI の lint とモックサーバの起動を行い、`lint の結果:` と `モックサーバの結果:` の行に合格 / 不合格を出す |
+| `npm run contract` | 契約の検証。openapi.yaml があるとき、Redocly CLI の lint とモックサーバの起動を行う（出力の行は下） |
 | `npm run mock` | openapi.yaml のモックサーバの起動（ポートは設定値 `PORT`） |
 
 - コードを変えたら、lint、typecheck、test、build を合格させてからコミットする。openapi.yaml を変えたら contract も合格させる
+- `npm run contract` の出力の行（openapi.yaml が無ければ、検証しない旨の 1 行だけを出し、終了コード 0）:
+
+  | 行 | 値 |
+  |---|---|
+  | `lint のコマンド:` | 実行した lint のコマンド |
+  | `lint の指摘:` | lint の指摘 1 件ごとに、重大度（`error` / `warn`）、規則の名前、場所（JSON Pointer）、内容 |
+  | `モックサーバのコマンド:` | モックサーバの起動の確かめ方 |
+  | `lint の結果:` | 合格 / 不合格（エラーの指摘があれば不合格） |
+  | `lint の警告:` | 警告（`warn`）を規則ごとにまとめた「<規則> <件数> 件（<場所>、…）」。場所は規則ごとに 5 件まで挙げ、残りは「ほか n 件」。警告が無ければ「なし」、lint の出力を読めなければ「不明（…）」 |
+  | `モックサーバの結果:` | 合格 / 不合格 |
+
+  - lint とモックサーバのどちらかが不合格なら終了コード 1
 
 ## 7. ローカルでの起動
 
