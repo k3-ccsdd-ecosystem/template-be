@@ -35,12 +35,13 @@
 | 段階のラベル | `gh label list --search stage-<n> --json name`、`gh label create stage-<n> --description "段階 <n> の実装の Issue"` |
 | 段階の Issue | `gh issue list --label stage-<n> --state all --limit 500 --json number,title,state` |
 | Issue の本文 | `gh issue view <番号> --json number,title,body,state,labels` |
-| Issue を作る | `gh issue create --title "<ID>: <要約>" --label stage-<n> --body-file .ccsdd/runs/issue-body-<ID>.md` |
+| Issue を作る | `gh issue create --title "<ID>: <要約>" --label stage-<n> --body-file .ccsdd/runs/issue-body-stage-<n>-<ID>.md` |
+| 変更を依頼する Issue を作る（実装ループ） | `gh issue create --title "<変える ID>: <要約>" --body-file .ccsdd/runs/issue-body-request-<実装の Issue 番号>-<変える ID>.md`（他リポジトリなら `--title` の前に `--repo <組織>/<リポジトリ>` を置く。段階のラベルを付けない） |
 | Issue を再び開く | `gh issue reopen <番号> --comment "<1 行のコメント>"` |
 | 他リポジトリの段階の Issue（6-4 の be） | `gh issue list --repo <組織>/<リポジトリ> --label stage-<n> --state all --limit 500 --json number,title,state` |
 | 他リポジトリの Issue を再び開く（6-4 の be） | `gh issue reopen --repo <組織>/<リポジトリ> <番号> --comment "<1 行のコメント>"` |
 | 評価の対象が最後に変わったコミット（3-8 の対象コミット。fe だけ） | `git log -1 --format=%H -- . <除くパスの指定>`（除くパスの指定は `ccsdd-ui-mock` の 3-8 の並びのまま） |
-| 認証済みの GitHub アカウント（3-8 の評価者の既定。fe だけ） | `gh api user --jq .login`（この形のまま。オプションを足さない） |
+| 認証済みの GitHub アカウント（3-8 の評価者、3-3 の確かめた人と選んだ人の既定。fe だけ） | `gh api user --jq .login`（この形のまま。オプションを足さない） |
 | Issue の PR | `gh pr list --head issue-<番号> --state open --json number,url,baseRefName` |
 | 実装の PR の CI | `gh pr checks issue-<番号>` |
 | コードの検査 | `npm run lint`、`npm run typecheck`、`npm test`、`npm run build` |

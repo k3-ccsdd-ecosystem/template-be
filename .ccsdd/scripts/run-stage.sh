@@ -24,7 +24,8 @@
 #   0   claude が成功し、小項目の機械チェックが合格（判定の小項目と skill 名での起動は claude の成功だけ）
 #   2   引数の誤り、または機械チェックを実行できない
 #   4   claude は成功したが、小項目の機械チェックが不合格
-#   他  claude の終了コード（claude が失敗した）
+#   他  claude の終了コード（claude が失敗した）。上限のターン数に達した起動（結果の種類が error_max_turns）も
+#       失敗で、claude が 0 で終わっていれば 1（L162）
 #   permission_denials は終了コードに含めない（成果物ができたかは機械チェックで判断する）
 set -euo pipefail
 
@@ -34,7 +35,7 @@ die() {
 }
 
 usage() {
-  sed -n '2,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -113,10 +114,10 @@ MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' claude -p "$prompt" \
 code=$?
 set -e
 
-node - "$out" "$code" "$stage" "$subitem" <<'JS'
+node - "$out" "$code" "$stage" "$subitem" "$max_turns" <<'JS'
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
-const [file, code, stage, subitem] = process.argv.slice(2);
+const [file, code, stage, subitem, maxTurns] = process.argv.slice(2);
 const text = fs.readFileSync(file, "utf8");
 let r;
 try {
@@ -127,8 +128,13 @@ try {
   process.exit(Number(code) || 1);
 }
 const denials = Array.isArray(r.permission_denials) ? r.permission_denials : [];
+// 上限に達したかは結果の種類で読み、ターン数（num_turns）を上限と比べない（L162）
+const maxTurnsHit = r.subtype === "error_max_turns";
 console.log(`結果: ${r.subtype ?? "?"}${r.is_error ? "（エラー）" : ""}`);
-console.log(`ターン数: ${r.num_turns ?? "?"}、所要: ${r.duration_ms != null ? Math.round(r.duration_ms / 1000) : "?"} 秒`);
+if (maxTurnsHit) {
+  console.log(`上限のターン数（${maxTurns}）に達して止まった。作業は途中で、最後の報告は無い`);
+}
+console.log(`ターン数（参考値）: ${r.num_turns ?? "?"}、所要: ${r.duration_ms != null ? Math.round(r.duration_ms / 1000) : "?"} 秒`);
 console.log(`total_cost_usd（参考値）: ${r.total_cost_usd ?? "?"}`);
 console.log(`permission_denials: ${denials.length}`);
 for (const d of denials) {
@@ -138,6 +144,7 @@ for (const d of denials) {
 }
 console.log(`記録: ${file}`);
 if (Number(code) !== 0) process.exit(Number(code));
+if (maxTurnsHit) process.exit(1);
 
 // 小項目の機械チェック（成果物の小項目だけ）
 if (!subitem) {

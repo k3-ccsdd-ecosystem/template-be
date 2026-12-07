@@ -42,7 +42,7 @@ metadata:
 
 ### 3-2（spec を固定する）
 
-- 書くこと: spec の GATE-2 の後の main のコミットで、2-2・2-3・2-4・1-6 の固定先（リポジトリ、パス、コミット、判定記録）と、段階 3 で参照する ID
+- 書くこと: spec の GATE-2 の後の main のコミットで、2-2・2-3・2-4・1-6・1-4・2-1 の固定先（リポジトリ、パス、コミット、判定記録）と、段階 3 で参照する ID
 
 | 入力 | パス | 判定記録 | 参照する ID |
 |---|---|---|---|
@@ -50,6 +50,8 @@ metadata:
 | 2-3 画面遷移 | `docs/02-ux/screens.md` | GATE-2 | 「画面一覧」で MVP のストーリーを参照する行の `SCR` |
 | 2-4 MVP スライス | `docs/02-ux/mvp.md` | GATE-2 | なし |
 | 1-6 制約一覧 | `docs/01-planning/constraints.md` | GATE-1 | なし |
+| 1-4 企画書 | `docs/01-planning/concept.md` | GATE-1 | なし |
+| 2-1 ペルソナ | `docs/02-ux/personas.md` | GATE-2 | なし |
 
 - MVP のストーリー: `docs/02-ux/mvp.md` の「スライス」で、MVP が「含む」の行の `US`
 - GATE-2 と GATE-1 は、同じ spec のコミットで読む

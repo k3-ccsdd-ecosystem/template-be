@@ -10,9 +10,9 @@
 
 共通の進め方とパスの書き方は [段階に共通の進め方](./README.md) にある。
 
-## 1. 小項目の対応表
+## 1. 小項目の対応表と書く範囲
 
-小項目ごとに、何を入力に何を作るかと、作る手段と機械チェックを示す。段階 2 は、新規開発と既存システムの更改のどちらでも全小項目を行う。
+小項目ごとに、何を入力に何を作るかと、作る手段と機械チェック、書く範囲を示す。段階 2 は、新規開発と既存システムの更改のどちらでも全小項目を行う。
 
 ### 入力と成果物
 
@@ -33,7 +33,7 @@
 | 2-1 | `spec/02-ux/personas.md` | `ccsdd-ux-design` | ux-designer | 必須節、表、全ペルソナにジャーニー、`PER` の形式・重複・参照 |
 | 2-2 | `spec/02-ux/stories/US-n.feature` | `ccsdd-ux-design` | ux-designer | Gherkin の構文、ID タグ、ファイル名、When と Then、全ストーリーがペルソナを参照 |
 | 2-3 | `spec/02-ux/screens.md` | `ccsdd-ux-design` | ux-designer | 必須節、表、全ストーリーに画面、全画面がストーリーを参照 |
-| 2-4 | `spec/02-ux/mvp.md` | `ccsdd-ux-design` | ux-designer | 必須節、優先度と MVP の値、全ストーリーが分類済み |
+| 2-4 | `spec/02-ux/mvp.md` | `ccsdd-ux-design` | ux-designer | 必須節、優先度と MVP の値、全ストーリーが分類済み、MVP スライスの関係する制約がそのストーリーにある |
 | 2-5 | `common/gate.md` | `ccsdd-gate` | reviewer | 段階 2 の完了条件のすべて。CI では判定記録も |
 
 ### 書く範囲
@@ -81,7 +81,9 @@ bash .ccsdd/scripts/run-stage.sh 2 2-4
 bash .ccsdd/scripts/run-stage.sh 2 2-5
 ```
 
-- 2-3 以降で既存のストーリーを直す必要が出たら、同じ作業ブランチで `.feature` を直し、直した理由をコミットメッセージに書く
+- 2-3・2-4 の起動で既存のストーリーを直す必要が出たら、その小項目の skill（`ccsdd-ux-design`）が、同じ作業ブランチで `.feature` を直す
+  - 直した `.feature` も、2-2 の小項目の機械チェックに合格させる
+  - 直した `.feature` は、その小項目の成果物と同じコミットに含め、直した理由をコミットメッセージと報告に書く
 - 2-5 は判定の小項目（[段階に共通の進め方](./README.md) の「判定の小項目」）
 
 ## 3. 判定と引き渡し物
@@ -94,5 +96,6 @@ bash .ccsdd/scripts/run-stage.sh 2 2-5
 | 画面遷移 | `docs/02-ux/screens.md` | 3-2 入力の固定 |
 | MVP スライス | `docs/02-ux/mvp.md` | 3-2 入力の固定 |
 | 制約一覧（段階 1） | `docs/01-planning/constraints.md` | 3-2 入力の固定 |
+| ペルソナ、ジャーニー | `docs/02-ux/personas.md` | 3-2 入力の固定 |
 
 - 段階 3 の fe リポジトリは、これらをコピーせずに入力記録で固定して参照する（[段階に共通の進め方](./README.md) の「入力の固定と前段階の成果物の変更」）

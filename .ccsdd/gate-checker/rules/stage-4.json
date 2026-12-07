@@ -64,7 +64,8 @@
         {
           "section": "エラー規約",
           "columns": ["状況", "ステータス", "出所"],
-          "nonEmpty": ["状況", "ステータス", "出所"]
+          "nonEmpty": ["状況", "ステータス", "出所"],
+          "coverage": { "column": "ステータス", "values": ["500"] }
         }
       ]
     },
@@ -80,6 +81,7 @@
         { "key": "lint の結果", "oneOf": ["合格", "不合格"] },
         { "key": "lint の結果", "oneOf": ["合格"], "gateOnly": true },
         { "key": "対象コミット", "pattern": "^[0-9a-f]{40}$" },
+        { "key": "lint の警告" },
         { "key": "モックサーバの結果", "oneOf": ["合格", "不合格"] },
         { "key": "モックサーバの結果", "oneOf": ["合格"], "gateOnly": true }
       ],
@@ -100,7 +102,8 @@
       "path": "docs/04-api/openapi.yaml",
       "template": "be/04-api/openapi.yaml",
       "idKind": "API",
-      "refKinds": ["DRQ"]
+      "refKinds": ["DRQ"],
+      "requiredResponses": ["500"]
     }
   ],
   "definitions": [
