@@ -108,7 +108,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 | `LICENSE` | 雛形のライセンス（MIT） | 製品リポジトリでは消す |
 
 - `.ccsdd/`、`.claude/`、`core.lock` は core から配る。CI が手の変更を検出する（「CI と ruleset」）。直したい点は core へ Issue か PR を出す（D5）
-- `src/` の骨組みは、アプリの組み立て（`app.ts`）、起動（`server.ts`）、設定値（`config.ts`）、データベースとマイグレーション（`db.ts`）、ヘルスチェック（`routes/health.ts`）
+- `src/` の骨組みは、アプリの組み立て（`app.ts`。未定義の経路の 404 と想定外のエラーの 500 を含む）、エラー応答の本文（`errors.ts`）、起動（`server.ts`）、設定値（`config.ts`）、データベースとマイグレーション（`db.ts`）、ヘルスチェック（`routes/health.ts`）。エラー応答の本文の形は、製品のエラー規約に合わせて段階 5 で直す（`CLAUDE.md` の「書き方」）
 - `.gitignore` で、依存とビルドの出力、データベースのファイル（`data/`）、入力の取り出し先（`.ccsdd/inputs/`）、実行記録（`.ccsdd/runs/`）、秘密情報（`.env` 系）をコミットから外す
 - 各ディレクトリの `.gitkeep` は、空のディレクトリを git に残すための空ファイル
 
@@ -145,7 +145,7 @@ PR の種類（[`gates.md`](./.ccsdd/docs/gates.md) の「PR ごとの検査」�
 - `stage-issues`: ラベル `stage-<n>` の開いている Issue が 0 件であることを確かめる。段階 4 には実装の Issue が無く、0 件で合格になる
 - `pr-body`: Issue（`issue-<番号>` の番号）を `gh issue view` で読み、Issue のラベル `stage-<n>` の段階で `gate-check --pr-body --issue` を実行する。workflow `pr-body` にあり、PR の本文を編集したときも動く（TB22）
 - `code-check`: `npm ci` の後に `npm run lint`、`npm run typecheck`、`npm test`、`npm run build` を実行する
-- `contract`: `npm run contract` を実行する。`docs/04-api/openapi.yaml` があれば、Redocly CLI の lint（recommended の規則）と、モックサーバの起動を確かめ、どちらかが不合格なら不合格になる。無ければ検証せずに合格になる（TB12、TB23）
+- `contract`: `npm run contract` を実行する。`docs/04-api/openapi.yaml` があれば、Redocly CLI の lint（recommended の規則）と、モックサーバの起動を確かめ、どちらかが不合格なら不合格になる。lint の警告は不合格にせず、要約の行に出す。無ければ検証せずに合格になる（TB12、TB23、TB28）
 - `be-start`: ローカルでの起動の形（`npm ci` → `npm start`）で、`PORT=3000`、`CORS_ORIGIN=http://localhost:5173` として起動し、`GET /health` が応答し、その送り元に `access-control-allow-origin` を返すことを確かめる
 - `close-issues`: 実装の PR（`issue-<n>` → `stage-<n>`）のマージで、本文の closing keywords（`Closes #<番号>` など）の Issue を閉じる。GitHub は既定のブランチ以外へのマージでは closing keywords で Issue を閉じない（TB15）
 - 判定の PR（`stage-<n>` → main）は、判定者が判定記録の「人の判定」を書くまで `gate-check` が不合格になる。書いて CI が合格したら、判定者がマージする
