@@ -162,6 +162,7 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 | `artifacts[].blocks` | 節ごとに要るコードブロック |
 | `tables[].kinds` | 列ごとに、値に含まれるべき ID の種類（例: 「出所」に `US` か `US-AC`） |
 | `tables[].kindsOrValues` | 列ごとに、`kinds` の ID の代わりに書いてよい値（セル全体が一致すること。例: 「core の既定」） |
+| `tables[].kindsOrPatterns` | 列ごとに、`kinds` の ID の代わりに、値に含まれていればよい形（正規表現。セルの一部に一致すればよい。例: 画面仕様の「状態ごとの見え方」の「出所」の `人の指示（#[1-9][0-9]*）`） |
 | `tables[].none` | 表を置かず、節の本文をこれらの語のどれかで始めてよい（[gates.md](./gates.md) の「表を置かない節」） |
 | `tables[].perSubsection`、`blocks[].perSubsection` | `section` の直下の各節に、それぞれ表・コードブロックがあること |
 | `json[]` | JSON の成果物 |

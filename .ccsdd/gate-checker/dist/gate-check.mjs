@@ -7693,9 +7693,15 @@ function checkTableIn(doc, file, t, section, ctx) {
       if (v === "") continue;
       const instead = t.kindsOrValues?.[column] ?? [];
       if (instead.includes(v)) continue;
+      const patterns = t.kindsOrPatterns?.[column] ?? [];
+      if (patterns.some((p) => new RegExp(p, "u").test(v))) continue;
       const found = ctx.ids.tokens(file, [v]).some((tk) => tk.kind && kinds.includes(tk.kind));
       if (!found) {
-        const or = instead.length > 0 ? `（または「${instead.join("」か「")}」）` : "";
+        const alternatives = [
+          ...instead.map((w) => `「${w}」`),
+          ...patterns.map((p) => `正規表現 ${p} に合う値`)
+        ];
+        const or = alternatives.length > 0 ? `（または${alternatives.join("か")}）` : "";
         err(
           "table.cell.kind",
           `節「${name}」の表の列「${column}」に ${kinds.join(" / ")} の ID がありません${or}`,
@@ -18414,7 +18420,18 @@ function validateStageKeys(rules, problems) {
     if (a.path === void 0 === (a.files === void 0)) {
       problems.push(`成果物 ${a.id} に path か files のどちらか一方が必要です`);
     }
-    for (const t of a.tables ?? []) kinds.push(...Object.values(t.kinds ?? {}).flat());
+    for (const t of a.tables ?? []) {
+      kinds.push(...Object.values(t.kinds ?? {}).flat());
+      for (const p of Object.values(t.kindsOrPatterns ?? {}).flat()) {
+        try {
+          new RegExp(p, "u");
+        } catch {
+          problems.push(
+            `成果物 ${a.id} の節 ${t.section} の kindsOrPatterns が正規表現として読めません: ${p}`
+          );
+        }
+      }
+    }
   }
   for (const i of rules.inputs ?? []) {
     if (typeof i.path !== "string" || typeof i.subitem !== "string" || !Array.isArray(i.required)) {
