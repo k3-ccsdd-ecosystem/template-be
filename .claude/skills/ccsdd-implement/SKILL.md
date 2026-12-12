@@ -38,7 +38,7 @@ Issue の依頼内容の範囲だけを変える。他の画面・操作、成�
    - 番号があれば `gh issue view <番号> --json number,title,body,state,labels`。ラベルが `stage-<n>` でないか、Issue が閉じていれば、作業せず報告する
    - 番号が無ければ `gh issue list --label stage-<n> --state open --json number,title` と `gh pr list --state open --json number,headRefName` で、`issue-<番号>` の PR が無い最も小さい番号を選ぶ。無ければ作業せず報告する
    - `gh issue view <番号> --json number,title,body` を実行し、標準出力の JSON をそのまま Write で `.ccsdd/runs/issue-<番号>.json` に書く（9 のレビューと 11 の検査に使う）。リダイレクト（`>`）でファイルに書かない（`commands.md`）
-   - `gh issue view <番号> --json comments --jq '.comments[].body'` でコメントを読み、行頭が `雛形の骨組みの取り込み:` の行があれば、最も新しい行を下の「骨組みの取り込み」に使う（L216）
+   - `gh issue view <番号> --json comments --jq '.comments[].body'` でコメントをすべて読む。行頭が `雛形の骨組みの取り込み:` の行があれば、最も新しい行を下の「骨組みの取り込み」に使う（L216）。ほかのコメント（再び開いたときの直すこと。例: 後の小項目の不合格、構成規約の決まりの変更）は、コードを読んでまだ直っていない事項だけを 5 の実装計画に入れる（L229）。CI が Issue を閉じたときのコメント（`#<番号> が … にマージされたため閉じる`）は読まない
 3. base を決める: `git rev-parse --verify --quiet origin/stage-<n>` が成功すれば `stage-<n>`、失敗すれば `main`（段階の判定の後に再び開かれた Issue）
 4. 実装ブランチを用意する
    - `gh pr list --head issue-<番号> --state open --json number,url,baseRefName` に PR があるか、`git rev-parse --verify --quiet origin/issue-<番号>` が成功すれば、`git switch issue-<番号>` と `git pull --ff-only origin issue-<番号>` を実行し、そのブランチで直す
@@ -73,7 +73,7 @@ Issue のコメントの `雛形の骨組みの取り込み: <パス> <パス> �
 3. `git fetch <URL> main` で雛形の main を取得する。パスごとに `git ls-tree --name-only FETCH_HEAD -- <パス>` で雛形にあるかを確かめ、無ければ取り込まずに報告する
 4. パスごとに取り込む。`git restore` は使わない（配布する settings の許可に無い）
    - 製品に無いファイル（`git ls-files -- <パス>` が何も出さない）: `git checkout FETCH_HEAD -- <パス>` で雛形の版を写す
-   - 製品にあるファイル: `git diff HEAD FETCH_HEAD -- <パス>` で雛形の版との差を読む。差には、製品の実装が足した変更（雛形に無い行）と、雛形の変更の両方が出る。製品の実装が足した変更を消さずに、雛形の変更が求める処理（例: 未定義の経路と想定外のエラーのエラー応答）だけを組み込む
+   - 製品にあるファイル: `git diff HEAD FETCH_HEAD -- <パス>` で雛形の版との差を読むか、`git show FETCH_HEAD:<パス>` で雛形の版の全体を読む（どちらでもよい。L232）。差には、製品の実装が足した変更（雛形に無い行）と、雛形の変更の両方が出る。製品の実装が足した変更を消さずに、雛形の変更が求める処理（例: 未定義の経路と想定外のエラーのエラー応答）だけを組み込む
 5. 写した試験が合格するように、製品のコードを直す（手順 6・7）。取り込みで変えたファイルも 8 で `git add` する
 6. PR の本文の実装計画に、取り込んだパスと、写したか組み込んだかを書く
 

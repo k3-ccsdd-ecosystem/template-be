@@ -8841,7 +8841,7 @@ function checkTokens(root, rule) {
       findings.push({
         code: "file.missing",
         severity: "error",
-        message: `暗い配色のファイル ${darkFile} がありません（${dark.when.file} の「${dark.when.key.equals}」が「${dark.when.equals}」）`,
+        message: `ダークモードのファイル ${darkFile} がありません（${dark.when.file} の「${dark.when.key.equals}」が「${dark.when.equals}」）`,
         file: darkFile
       });
       continue;

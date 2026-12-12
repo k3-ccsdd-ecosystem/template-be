@@ -192,7 +192,7 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 - `tokens[]` の項目
   - `files`（必須のファイル）、`listedIn`（この表の列に書いたパスのファイルも検査する。`file`、`section`、`column`）、`template`、`darkTemplate`
   - `required`（必須の名前 `name`（例: `color.background`）と型 `type`）、`contrast`（配色の組。`foreground`、`background`、比の基準 `min`。基準以上で合格）
-  - `dark`（暗い配色のファイル。`suffix`（`.dtcg.json` を置き換える名前の末尾）、`when`（`rowsFrom` と同じ形のセルと、要るときの値 `equals`）、`required`（必須の名前））
+  - `dark`（ダークモードのファイル。`suffix`（`.dtcg.json` を置き換える名前の末尾）、`when`（`rowsFrom` と同じ形のセルと、要るときの値 `equals`）、`required`（必須の名前））
   - 検査: JSON の構文、トークンとグループの名前、型（トークンか親のグループの `$type`。参照なら参照先の型）と値の形、参照（`{グループ.トークン}` と、同じファイルの `$ref` の JSON Pointer）の解決と循環、必須の名前と型、配色の組のコントラスト比（WCAG 2.2 の相対輝度。丸めない）
   - 比を計算できる色空間は `srgb`、`srgb-linear`、`hsl`、`hwb`。ほかの色空間と alpha が 1 未満の色は、理由を書いて不合格にする。グループの `$extends` には対応せず、不合格にする
 - `openapi[]` の項目: `path`、`idKind`（操作の `x-ccsdd-id` の ID の種類。全操作にちょうど 1 つ）、`refKinds`（`x-ccsdd-refs` に 1 つ以上要る ID の種類）、`requiredResponses`（全操作の `responses` に要るステータス。例: `"500"`）。`x-ccsdd-id` を定義、`x-ccsdd-refs` を参照として読み、操作が定義の範囲になる（`consistency[]` で使う）
