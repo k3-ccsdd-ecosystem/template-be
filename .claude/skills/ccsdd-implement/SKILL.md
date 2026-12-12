@@ -20,7 +20,7 @@ metadata:
 
 ## 書く範囲（共通）
 
-Issue の依頼内容の範囲だけを変える。他の画面・操作、成果物（`docs/`）、依存とビルド・試験の設定（`package.json`、`package-lock.json`、`tsconfig*.json`、`biome.json`、`vite.config.*`、`vitest.config.*`、`playwright.config.*`）、構成規約が雛形の部品とするファイル（構成規約の「雛形と core が持つファイル」と、モックの状態の選択、見本、部品の型ごとのスタイルなどの部品）、CI を変えない。範囲の外の変更が要るときは、変えずに報告する。
+Issue の依頼内容の範囲だけを変える。他の画面・操作、成果物（`docs/`）、依存とビルド・試験の設定（`package.json`、`package-lock.json`、`tsconfig*.json`、`biome.json`、`vite.config.*`、`vitest.config.*`、`playwright.config.*`）、構成規約が雛形の部品とするファイル（構成規約の「雛形と core が持つファイル」と、モックの状態の選択、見本、部品の型ごとのスタイルなどの部品）、CI を変えない。範囲の外の変更が要るときは、変えずに報告する。E2E のステップの定義（`e2e/steps/`）は 6-4 が書くため変えない。実装ブランチに 6-4 のコミット（`test: 6-4 E2E のステップの定義`）があっても、消さず、変えない（L224）。
 
 ## ターンの使い方
 
@@ -47,12 +47,12 @@ Issue の依頼内容の範囲だけを変える。他の画面・操作、成�
 6. 構成規約に従ってコードと単体試験を書く（小項目ごとの手順）
 7. `npm run lint`、`npm run typecheck`、`npm test`、`npm run build` を 1 つずつ実行し、すべて合格させる。不合格なら Issue の範囲の中で直す。設定や依存を変えないと合格しないときは、変えずに報告して止める
 8. 変えたファイルだけを `git add` し、`feat: <Issue の題の ID> <要約>` でコミットする
-9. AI レビュー: reviewer エージェントに、変えたファイルのパス（`git diff --name-only origin/<base>...HEAD`）、`.ccsdd/runs/issue-<番号>.json`、「実装ループのコードを reviewer のコードの観点でレビューする」ことだけを伝える。作成者の意図と期待する結論は渡さない。所見のうち Issue の範囲の中のものを直し、7 を合格させてから `fix: <ID> <要約>` でコミットする
+9. AI レビュー: reviewer エージェントに、変えたファイルのパス（`git diff --name-only origin/<base>...HEAD` のうち、6-4 が書いた `e2e/steps/` を除くもの）、`.ccsdd/runs/issue-<番号>.json`、「実装ループのコードを reviewer のコードの観点でレビューする」ことだけを伝える。作成者の意図と期待する結論は渡さない。所見のうち Issue の範囲の中のものを直し、7 を合格させてから `fix: <ID> <要約>` でコミットする
 10. `git push -u origin issue-<番号>`
-11. PR の本文を、テンプレートの構成で `.ccsdd/runs/pr-body-issue-<番号>.md` に書く（実装計画、確かめたこと（7 のコマンドと結果）、AI レビューの所見と対応、入力に無く決めた事項と変更を依頼した Issue（無ければ「なし」）、マージの前に確かめること、Issue の `Refs:` の ID をすべて並べた `Refs:`、`Closes #<番号>`）。「マージの前に確かめること」はテンプレートの文のまま書き、記入欄に段階番号（`<n>`）、小項目 ID（3-7、5-4、6-3）、Issue 番号を埋める。`node .ccsdd/gate-checker/dist/gate-check.mjs --stage <n> --pr-body .ccsdd/runs/pr-body-issue-<番号>.md --issue .ccsdd/runs/issue-<番号>.json` の終了コード 0 を確かめる。不合格なら本文を直して再実行する
+11. PR の本文を、テンプレートの構成で `.ccsdd/runs/pr-body-issue-<番号>.md` に書く（実装計画、確かめたこと（7 のコマンドと結果）、AI レビューの所見と対応、入力に無く決めた事項と変更を依頼した Issue（無ければ「なし」）、マージの前に確かめること、Issue の `Refs:` の ID をすべて並べた `Refs:`、`Closes #<番号>`）。「マージの前に確かめること」はテンプレートの文のまま書き、記入欄に段階番号（`<n>`）、小項目 ID（3-7、5-4、6-3）、Issue 番号を埋める。「E2E のステップの定義」は、3-7 で `git show origin/main:gates/gate-6.md` が成功する（段階 6 の判定記録がリモートの main にある）ときだけ 6-4 の起動の文にし、それ以外は「該当なし」にする（L223）。`node .ccsdd/gate-checker/dist/gate-check.mjs --stage <n> --pr-body .ccsdd/runs/pr-body-issue-<番号>.md --issue .ccsdd/runs/issue-<番号>.json` の終了コード 0 を確かめる。不合格なら本文を直して再実行する
 12. PR を作る: 4 で PR があれば作らない（push で PR が更新される）。無ければ `gh pr create --base <base> --head issue-<番号> --title "<Issue の題>" --body-file .ccsdd/runs/pr-body-issue-<番号>.md`
 13. `gh pr checks issue-<番号>` で CI の状況を確かめる（実行中ならそのまま報告する）
-14. 報告する: PR の URL、7 の結果、AI レビューの主な所見と対応、CI の状況、範囲の外で要る変更、暫定で決めたことと理由、人に頼むこと（CI の合格を確かめて PR をマージする。マージの後に次の Issue を起動する）
+14. 報告する: PR の URL、7 の結果、AI レビューの主な所見と対応、CI の状況、範囲の外で要る変更、暫定で決めたことと理由、人に頼むこと（11 で「E2E のステップの定義」を 6-4 の起動の文にしたときは、まず `bash .ccsdd/scripts/run-stage.sh 6 6-4 "ブランチ: issue-<番号>"` を起動する。CI の合格を確かめて PR をマージする。マージの後に次の Issue を起動する）
 
 ## 入力に無い事項を決めたとき
 
@@ -140,7 +140,7 @@ Issue のコメントの `雛形の骨組みの取り込み: <パス> <パス> �
 
 ## セルフレビューの観点
 
-- Issue の範囲の外のファイル（他の画面・操作、`docs/`、依存とビルド・試験の設定、雛形の部品、CI）を変えていない
+- Issue の範囲の外のファイル（他の画面・操作、`docs/`、依存とビルド・試験の設定、雛形の部品、CI、E2E のステップの定義）を変えていない。6-4 のコミットの `e2e/steps/` は範囲の外の変更に数えない
 - 構成規約の置き場・層・命名・試験の書き方に従っている
 - 受け入れ条件（3-7）・操作（5-4）・API の呼び出しと通信のエラーの表示（6-3）ごとに試験があり、試験名に ID がある。5-4 の試験名には `API-<n>` を付けず、試験は構成規約の単体試験の置き場にある
 - 入力に無く決めた事項ごとに、PR の本文の記載と、変更を依頼した Issue（core と雛形の配布物なら報告）がある

@@ -23,8 +23,12 @@
 # 引数が対話の入口なら（skill の SKILL.md の metadata.ccsdd-dialog-entries に宣言した「<小項目 ID>:<入口の語>」と、
 # 小項目 ID とその後の引数全体が一致するとき）、claude を起動せずに、対話で入力する入口の行を表示して止まる。
 # 小項目の機械チェックと結果 JSON の記録は行わない（L205、L206）。
+# 成果物を書かない起動の引数（skill の SKILL.md の metadata.ccsdd-unchecked-args に宣言した
+# 「<小項目 ID>:<小項目 ID の後の引数の最初の語>」と一致するとき。例: 6-4:ブランチ:）では、小項目の機械チェックを
+# 行わず「機械チェック: 対象外」と表示する（L226）。
 # 終了コード:
-#   0   claude が成功し、小項目の機械チェックが合格（判定の小項目と skill 名での起動は claude の成功だけ）
+#   0   claude が成功し、小項目の機械チェックが合格（判定の小項目、skill 名での起動、機械チェックを行わない引数の
+#       起動は claude の成功だけ）
 #   2   引数の誤り、または機械チェックを実行できない
 #   3   引数が対話の入口のため、claude を起動せずに止まった（入口の行を表示する）
 #   4   claude は成功したが、小項目の機械チェックが不合格
@@ -39,7 +43,7 @@ die() {
 }
 
 usage() {
-  sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -95,6 +99,19 @@ if [ -n "$entries" ] && [[ "$args" == *" "* ]]; then
   done
 fi
 
+# 機械チェックを行わない引数（L226）: 小項目 ID と、その後の引数の最初の語が、skill の宣言と一致するとき
+unchecked=""
+unchecked_decl="$(grep -E -m 1 '^[[:space:]]*ccsdd-unchecked-args:' ".claude/skills/$skill/SKILL.md" | sed -E 's/^[^:]*:[[:space:]]*"?([^"]*)"?.*$/\1/' || true)"
+if [ -n "$subitem" ] && [ -n "$unchecked_decl" ] && [ -n "$extra" ]; then
+  first_word="${extra%% *}"
+  for decl in $unchecked_decl; do
+    if [ "${decl%%:*}" = "$subitem" ] && [ "${decl#*:}" = "$first_word" ]; then
+      unchecked="$first_word"
+      break
+    fi
+  done
+fi
+
 # 上限のターン数: CCSDD_MAX_TURNS、無ければ skill の metadata.ccsdd-max-turns、無ければ 50（L30）
 skill_turns="$(grep -E -m 1 '^[[:space:]]*ccsdd-max-turns:' ".claude/skills/$skill/SKILL.md" | sed -E 's/^[^:]*:[[:space:]]*"?([^"[:space:]]*)"?.*$/\1/' || true)"
 if [ -n "${CCSDD_MAX_TURNS:-}" ]; then
@@ -133,10 +150,10 @@ MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' claude -p "$prompt" \
 code=$?
 set -e
 
-node - "$out" "$code" "$stage" "$subitem" "$max_turns" <<'JS'
+node - "$out" "$code" "$stage" "$subitem" "$max_turns" "$unchecked" <<'JS'
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
-const [file, code, stage, subitem, maxTurns] = process.argv.slice(2);
+const [file, code, stage, subitem, maxTurns, unchecked] = process.argv.slice(2);
 const text = fs.readFileSync(file, "utf8");
 let r;
 try {
@@ -168,6 +185,10 @@ if (maxTurnsHit) process.exit(1);
 // 小項目の機械チェック（成果物の小項目だけ）
 if (!subitem) {
   console.log("機械チェック: 対象外（skill 名で起動）");
+  process.exit(0);
+}
+if (unchecked) {
+  console.log(`機械チェック: 対象外（引数「${unchecked}」の ${subitem} は成果物を書かない起動。L226）`);
   process.exit(0);
 }
 const rulesFile = `.ccsdd/gate-checker/rules/stage-${stage}.json`;
