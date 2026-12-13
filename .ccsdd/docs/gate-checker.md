@@ -167,7 +167,9 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 | `tables[].perSubsection`、`blocks[].perSubsection` | `section` の直下の各節に、それぞれ表・コードブロックがあること |
 | `json[]` | JSON の成果物 |
 | `tokens[]` | デザイントークン（Design Tokens Community Group の Format Module 2025.10 の JSON） |
-| `tables[].rowValues` | 列の値で選んだ行の、別の列の値の候補と、始めてはいけない語 |
+| `tables[].patterns` | 列ごとに、値が合うべき形（正規表現。どれか 1 つに合えばよい。例: 評価結果の修正点の「Issue」の `#<番号>` か Issue の URL） |
+| `tables[].rowValues` | 列の値で選んだ行の、別の列の値の候補と形、始めてはいけない語 |
+| `tables[].warnRows` | 列の値で選んだ行ごとに、別の列の値を添えて警告を出す（例: 評価結果の見送った修正点。L247） |
 | `tables[].rowsFrom` | 表の行の数を、別ファイルの表のセルの数とそろえる |
 | `tables[].paths` | 列の値（インラインコードで書いたものを含む）のパスが存在すること |
 | `fields[].inColumn` | フィールドの値が、同じ文書の節の表の列の値のどれかであること |
@@ -188,7 +190,8 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
   - `pathKeys`（値のパスの存在を検査するキー）
   - `keysMatch`（オブジェクトのキーの集合を、表の列の値とそろえる。`key`、`file`（`{id}` はファイル名の ID）、`section`、`column`）
   - `valuesMatch`（オブジェクトの各値のキーの集合を、表の列の値（`<名前>[].<項目>` は `<名前>`）とそろえる。`<名前>[].<項目>` を持つ名前の値は、各要素のキーの集合がその項目の集合と同じ配列であること。`key`、`file`、`section`、`column` は `keysMatch` と同じ）
-- `tables[].rowValues` の項目: `key`（対象の行。列 `column` の値が `equals` の行）、`column`（検査する列）、`oneOf`（値の候補）、`notStartsWith`（始めてはいけない語）
+- `tables[].rowValues` の項目: `key`（対象の行。列 `column` の値が `equals` の行）、`column`（検査する列）、`oneOf`（値の候補）、`notStartsWith`（始めてはいけない語）、`pattern`（値が合うべき形。正規表現）
+- `tables[].warnRows` の項目: `key`（対象の行。列 `column` の値が `equals` の行）、`columns`（警告に添える列）、`message`（警告の見出し）。指摘のコードは `table.row.warning`、重大度は警告
 - `tables[].rowsFrom` の項目: `file`、`section`、`key`（列 `column` の値が `equals` の行）、`column`（数を書いた列）。数が読めなければ検査しない
 - `tokens[]` の項目
   - `files`（必須のファイル）、`listedIn`（この表の列に書いたパスのファイルも検査する。`file`、`section`、`column`）、`template`、`darkTemplate`
