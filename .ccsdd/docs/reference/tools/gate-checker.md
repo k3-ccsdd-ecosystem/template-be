@@ -1,6 +1,6 @@
 # gate-checker リファレンス
 
-gate-checker の使い方、結果の形式、完了条件の規則の書き方を示す。完了条件の設計は [gates.md](./gates.md) が正で、この文書はその実装の説明。
+gate-checker の使い方、結果の形式、完了条件の規則の書き方を示す。完了条件の設計は [gates.md](../process/gates.md) が正で、この文書はその実装の説明。
 
 結論: gate-checker は、段階番号と対象のリポジトリを受け取り、`gate-checker/rules/stage-<n>.json` の規則で成果物を検査して、結果を `gates/gate-<n>.result.json` に書く。規則は宣言で書き、gate-checker のコードは段階に依存させない。
 
@@ -10,7 +10,7 @@ gate-checker の使い方、結果の形式、完了条件の規則の書き方�
 2. 結果の形式
 3. 規則の書き方
 
-パスの書き方は [段階に共通の進め方](./stages/README.md) の「パスの書き方」にある。
+パスの書き方は [段階に共通の進め方](../process/common.md) の「パスの書き方」にある。
 
 ## 1. 使い方
 
@@ -30,12 +30,12 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --stage 1 --root .
 | `--root <path>` | 対象リポジトリのルート（既定: カレントディレクトリ） |
 | `--rules-dir <dir>` | 規則のディレクトリ（既定: CLI の位置から見た `../rules`） |
 | `--record` | 判定記録も検査する（人の判定の記入後に CI で使う） |
-| `--record-state` | 判定記録の状態を 1 語で出す（[stages/README.md](./stages/README.md) の「判定記録が既にあるとき」）。検査はしない |
-| `--subitem <ID>` | 小項目の機械チェック（[gates.md](./gates.md) の「全段階に共通の検査」の「小項目の機械チェック」）を行う |
+| `--record-state` | 判定記録の状態を 1 語で出す（[common.md](../process/common.md) の「判定記録が既にあるとき」）。検査はしない |
+| `--subitem <ID>` | 小項目の機械チェック（[gates.md](../process/gates.md) の「全段階に共通の検査」の「小項目の機械チェック」）を行う |
 | `--no-write` | 結果 JSON を書かない |
 | `--json` | 結果 JSON を標準出力に出す |
 | `--export-inputs <dir>` | 段階の入力記録の固定先を `<dir>` に取り出す。検査はしない |
-| `--pr-body <file>`、`--issue <file>` | 実装の PR の本文の検査（[gates.md](./gates.md) の「PR ごとの検査」の「実装の PR の本文の検査」）を行う。成果物は検査しない |
+| `--pr-body <file>`、`--issue <file>` | 実装の PR の本文の検査（[gates.md](../process/gates.md) の「PR ごとの検査」の「実装の PR の本文の検査」）を行う。成果物は検査しない |
 | `--pr-check` | PR ごとの成果物と判定記録の検査と、判定の後の成果物の変更の検査を行う（下の「PR ごとの検査」）。`--stage` は要らない |
 | `--base <rev>` | `--pr-check` の差分の起点。PR では base の先端（`refs/pull/<n>/merge` の checkout では `HEAD^1`）、main への push では push の前のコミット |
 | `--branch <name>` | `--pr-check` で、PR を出すブランチ（`stage-<n>` ならその段階も検査する） |
@@ -47,7 +47,7 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --stage 1 --root .
 - `--pr-body`、`--export-inputs`、`--record`、`--subitem` は同時に指定できない
 - `--pr-check` は `--base` が必須で、`--stage`、`--record`、`--subitem`、`--no-write`、`--export-inputs`、`--pr-body`、`--issue` と同時に指定できない。`--base`、`--branch`、`--main`、`--github` は `--pr-check` とだけ使う
 - `--subitem` では結果 JSON を書かない。各小項目の skill が自分の成果物を確かめるのに使う
-- `--record-state` は `--stage` と `--root` とだけ使う。`origin/main` と `HEAD` の `gates/gate-<n>.md` を比べ、`none`（どちらにも無い）、`merged`（`origin/main` にあり、`HEAD` と同じ）、`changed`（`HEAD` にあり、`origin/main` に無いか違う）、`removed`（`origin/main` にあり、`HEAD` に無い）のどれかを出す。取得はしない（L220）
+- `--record-state` は `--stage` と `--root` とだけ使う。`origin/main` と `HEAD` の `gates/gate-<n>.md` を比べ、`none`（どちらにも無い）、`merged`（`origin/main` にあり、`HEAD` と同じ）、`changed`（`HEAD` にあり、`origin/main` に無いか違う）、`removed`（`origin/main` にあり、`HEAD` に無い）のどれかを出す。取得はしない
 - `--issue` の `<file>` は、`gh issue view <番号> --json number,title,body` の出力
 
 ### 終了コード
@@ -64,7 +64,7 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --stage 1 --root .
 
 ### PR ごとの検査
 
-`--pr-check` は、[gates.md](./gates.md) の「PR ごとの検査」の成果物と判定記録の検査（L188）と、判定の後の成果物の変更の検査（L189）を行う。雛形の CI は、差分の起点、PR を出すブランチ、main への PR かを渡して呼ぶ。
+`--pr-check` は、[gates.md](../process/gates.md) の「PR ごとの検査」の成果物と判定記録の検査と、判定の後の成果物の変更の検査を行う。雛形の CI は、差分の起点、PR を出すブランチ、main への PR かを渡して呼ぶ。
 
 ```bash
 # PR（actions/checkout は refs/pull/<n>/merge を取り出し、HEAD^1 が base の先端。履歴が要るので fetch-depth: 0）
@@ -142,13 +142,13 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 - `consistency[]` の項目: `file` の節 `section` の表の各行で、`keyColumn` の ID の定義範囲に、`valueColumn` の `valueKind` の ID が書かれていること。`subitem` は、`--subitem` で絞るときの小項目
 - `coverage[]` の項目: `each`（対象の種類）に対し、`referencedIn` と `inSection`（どこかで参照されている）か、`contextReferences`（定義の範囲に別の種類の参照がある）。`severity` で警告にできる
 - `record` の項目: `artifacts[]` と同じ項目と、`decisionKey`、機械チェックの合格を前提とする判定の値、`handoff`（「引き渡し物」に要るパス。段階の文書の「判定と引き渡し物」の表と同じ並び。試験が表との一致を確かめる）
-- `record` の検査は、規則の項目のほかに次を確かめる（[gates.md](./gates.md) の「判定記録」）
+- `record` の検査は、規則の項目のほかに次を確かめる（[gates.md](../process/gates.md) の「判定記録」）
   - 「引き渡し物」の「パス」の列に `handoff` のパスがすべてある（`record.handoff.missing`。末尾の `/` と `` ` `` の有無は問わない）
   - 「対象」の「コミット」の列のコミットが HEAD の履歴にあり（`record.target.commit`）、そのコミットと作業ツリー（未追跡のファイルを含む）の間で `docs/<段階番号 2 桁>-<英名>/` に差が無い（`record.target.changed`）。`--root` が git の作業ツリーのトップでないとき（git の管理外、別のリポジトリの中のディレクトリ）と、コミットが 1 つも無いリポジトリでは確かめない
 
 ### 段階 3〜6 で足したキー
 
-[gates.md](./gates.md) の「段階 3〜6 に共通の検査」と段階 3〜6 の完了条件を、宣言で表すためのキー。
+[gates.md](../process/gates.md) の「段階 3〜6 に共通の検査」と段階 3〜6 の完了条件を、宣言で表すためのキー。
 
 | キー | 内容 |
 |---|---|
@@ -163,13 +163,13 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 | `tables[].kinds` | 列ごとに、値に含まれるべき ID の種類（例: 「出所」に `US` か `US-AC`） |
 | `tables[].kindsOrValues` | 列ごとに、`kinds` の ID の代わりに書いてよい値（セル全体が一致すること。例: 「core の既定」） |
 | `tables[].kindsOrPatterns` | 列ごとに、`kinds` の ID の代わりに、値に含まれていればよい形（正規表現。セルの一部に一致すればよい。例: 画面仕様の「状態ごとの見え方」の「出所」の `人の指示（#[1-9][0-9]*）`） |
-| `tables[].none` | 表を置かず、節の本文をこれらの語のどれかで始めてよい（[gates.md](./gates.md) の「表を置かない節」） |
+| `tables[].none` | 表を置かず、節の本文をこれらの語のどれかで始めてよい（[gates.md](../process/gates.md) の「表を置かない節」） |
 | `tables[].perSubsection`、`blocks[].perSubsection` | `section` の直下の各節に、それぞれ表・コードブロックがあること |
 | `json[]` | JSON の成果物 |
 | `tokens[]` | デザイントークン（Design Tokens Community Group の Format Module 2025.10 の JSON） |
 | `tables[].patterns` | 列ごとに、値が合うべき形（正規表現。どれか 1 つに合えばよい。例: 評価結果の修正点の「Issue」の `#<番号>` か Issue の URL） |
 | `tables[].rowValues` | 列の値で選んだ行の、別の列の値の候補と形、始めてはいけない語 |
-| `tables[].warnRows` | 列の値で選んだ行ごとに、別の列の値を添えて警告を出す（例: 評価結果の見送った修正点。L247） |
+| `tables[].warnRows` | 列の値で選んだ行ごとに、別の列の値を添えて警告を出す（例: 評価結果の見送った修正点） |
 | `tables[].rowsFrom` | 表の行の数を、別ファイルの表のセルの数とそろえる |
 | `tables[].paths` | 列の値（インラインコードで書いたものを含む）のパスが存在すること |
 | `fields[].inColumn` | フィールドの値が、同じ文書の節の表の列の値のどれかであること |
@@ -204,7 +204,7 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 
 ### 規則を変えるとき
 
-1. [gates.md](./gates.md) の完了条件を、設計 PR で直す
+1. [gates.md](../process/gates.md) の完了条件を、設計 PR で直す
 2. 規則と、対応するテンプレート（`templates/`）を、実装 PR で合わせて直す
 
 - テンプレートと規則のずれは `gate-checker/test/templates.test.ts` が検出する

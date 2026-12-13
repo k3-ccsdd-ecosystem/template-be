@@ -18634,7 +18634,7 @@ function idChecks(root, p, scopes, gate) {
   const format = scan.allTokens.filter((t) => t.kind === null).map((t) => ({
     code: "id.format",
     severity: "error",
-    message: `ID の形式が不正です: ${t.id}（形式は .ccsdd/docs/ids.md）`,
+    message: `ID の形式が不正です: ${t.id}（形式は .ccsdd/docs/reference/process/ids.md）`,
     file: t.file,
     line: t.line
   }));
@@ -19210,7 +19210,7 @@ function summaryMarkdown(result) {
   if (warned.length > 0) {
     lines.push(
       "",
-      `再判定が要る段階: ${warned.join(", ")}。この PR の失敗にはしない。段階に共通の進め方（.ccsdd/docs/stages/README.md）の「再判定」で再判定する`
+      `再判定が要る段階: ${warned.join(", ")}。この PR の失敗にはしない。段階に共通の進め方（.ccsdd/docs/reference/process/common.md）の「再判定」で再判定する`
     );
   }
   return `${lines.join("\n")}

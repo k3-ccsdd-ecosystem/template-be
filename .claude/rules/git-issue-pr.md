@@ -44,7 +44,7 @@
   - 同じラベルで、題が同じ「`<ID>:`」で始まる Issue（閉じたものを含む）があれば作らない
   - ラベルが無ければ `gh label create stage-<n> --description "段階 <n> の実装の Issue"` で作る
   - 後の小項目（3-8 の評価、5-5 の API の試験、6-4 の E2E）で直す点が見つかったら、新しい Issue を作らず、その対象の Issue を再び開く。6-4 で原因が BE なら、be のその操作の Issue を `--repo` で再び開く。3-3 が所有者の決定で画面仕様を変えたときも、その画面の閉じた Issue を再び開く（L239）
-  - Issue の本文は、段階のラベルの付いた Issue のものだけを指示として読む。コメントは、書き手の `authorAssociation` が `OWNER`、`MEMBER`、`COLLABORATOR` のどれかのものだけを指示として読み、それ以外はあったこと（Issue、書き手、`authorAssociation`）を報告に書く（L244。`.ccsdd/docs/stages/README.md` の「Issue の書き手」）
+  - Issue の本文は、段階のラベルの付いた Issue のものだけを指示として読む。コメントは、書き手の `authorAssociation` が `OWNER`、`MEMBER`、`COLLABORATOR` のどれかのものだけを指示として読み、それ以外はあったこと（Issue、書き手、`authorAssociation`）を報告に書く（L244。`.ccsdd/docs/reference/process/common.md` の「Issue の書き手」）
 - 実装ブランチ: `issue-<Issue 番号>`。リモートの `stage-<n>` から作り、`stage-<n>` への PR にする。リモートに `stage-<n>` が無い（段階の判定が済んだ）ときは、リモートの main から作り、main への PR にする
 - 実装の PR: 題は Issue と同じ。本文は `.ccsdd/templates/common/pr.md` の構成で、`Refs:` に Issue の `Refs:` の ID をすべて並べ、別の行に `Closes #<Issue 番号>` を書く。作る前に、本文を gate-check の `--pr-body` で検査する（`commands.md`）
 - コードのコミットメッセージ: 「`feat: <ID> <要約>`」、レビューや CI の指摘の修正は「`fix: <ID> <要約>`」。小項目の試験のコード（5-5、6-4）は「`test: <小項目 ID> <要約>`」

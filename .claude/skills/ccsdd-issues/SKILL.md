@@ -12,7 +12,7 @@ metadata:
 ## 入力
 
 - 引数: `$ARGUMENTS`。最初の語が小項目 ID。段階番号 n は小項目 ID の前半
-- 対応表と書く範囲: `.ccsdd/docs/stages/stage-<n を 2 桁>.md`。Issue の題・ラベル・本文の形: `.claude/rules/git-issue-pr.md` の「実装の Issue と実装の PR」
+- 対応表と書く範囲: `.ccsdd/docs/reference/process/stages/stage-<n を 2 桁>.md`。Issue の題・ラベル・本文の形: `.claude/rules/git-issue-pr.md` の「実装の Issue と実装の PR」
 - テンプレート: `.ccsdd/templates/common/issue.md` → Issue の本文（`.ccsdd/runs/issue-body-stage-<n>-<ID>.md`。fe は 3-5 と 6-2 で同じ `SCR-<n>` の Issue を作るため、名前に段階を入れる。コミットしない）
 - 守る規約: `.claude/rules/`（特に commands.md、ids.md、git-issue-pr.md、security.md）
 
