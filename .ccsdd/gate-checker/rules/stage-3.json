@@ -290,13 +290,33 @@
           "section": "修正点",
           "columns": ["修正点", "受け入れ条件", "画面", "Issue", "状態"],
           "nonEmpty": ["修正点", "受け入れ条件", "画面", "Issue", "状態"],
-          "allowedValues": { "状態": ["未解消", "解消"] },
+          "allowedValues": { "状態": ["未解消", "解消", "見送り"] },
+          "patterns": {
+            "Issue": [
+              "^#[1-9][0-9]*$",
+              "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/[1-9][0-9]*$"
+            ]
+          },
+          "rowValues": [
+            {
+              "key": { "column": "状態", "equals": "見送り" },
+              "column": "Issue",
+              "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/[1-9][0-9]*$"
+            }
+          ],
           "none": ["なし"]
         },
         {
           "section": "修正点",
-          "columns": ["修正点", "状態"],
-          "allowedValues": { "状態": ["解消"] },
+          "columns": ["修正点", "Issue", "状態"],
+          "allowedValues": { "状態": ["解消", "見送り"] },
+          "warnRows": [
+            {
+              "key": { "column": "状態", "equals": "見送り" },
+              "columns": ["修正点", "Issue"],
+              "message": "見送った修正点"
+            }
+          ],
           "gateOnly": true
         }
       ],

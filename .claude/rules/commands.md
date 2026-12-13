@@ -39,6 +39,7 @@
 | 画面仕様への変更を依頼する Issue の題と状態（3-3。本文を読まない） | `gh issue view <番号> --json number,title,state` |
 | Issue を作る | `gh issue create --title "<ID>: <要約>" --label stage-<n> --body-file .ccsdd/runs/issue-body-stage-<n>-<ID>.md` |
 | 変更を依頼する Issue を作る（実装ループ） | `gh issue create --title "<変える ID>: <要約>" --body-file .ccsdd/runs/issue-body-request-<実装の Issue 番号>-<変える ID>.md`（他リポジトリなら `--title` の前に `--repo <組織>/<リポジトリ>` を置く。段階のラベルを付けない） |
+| 受け入れ条件の変更を依頼する Issue を作る（3-8。spec のリポジトリ） | `gh issue create --repo <組織>/<リポジトリ> --title "US-<n>: <要約>" --body-file .ccsdd/runs/issue-body-request-3-8-<修正点の行の番号>.md`（段階のラベルを付けない） |
 | Issue を再び開く | `gh issue reopen <番号> --comment "<1 行のコメント>"` |
 | 他リポジトリの段階の Issue（6-4 の be） | `gh issue list --repo <組織>/<リポジトリ> --label stage-<n> --state all --limit 500 --json number,title,state` |
 | 他リポジトリの Issue を再び開く（6-4 の be） | `gh issue reopen --repo <組織>/<リポジトリ> <番号> --comment "<1 行のコメント>"` |
