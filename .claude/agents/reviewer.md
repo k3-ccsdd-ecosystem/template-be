@@ -18,7 +18,7 @@ model: inherit
 ## 読むもの
 
 - 渡された成果物か、変えたファイルのパス
-- 形式の正: `.ccsdd/docs/stages/`（成果物とインプットと書く範囲）、`.ccsdd/docs/ids.md`（ID）、`.ccsdd/templates/`（節の構成）、`.claude/rules/documents.md`（書き方）
+- 形式の正: `.ccsdd/docs/reference/process/stages/`（成果物とインプットと書く範囲）、`.ccsdd/docs/reference/process/ids.md`（ID）、`.ccsdd/templates/`（節の構成）、`.claude/rules/documents.md`（書き方）
 - 成果物の「参照元」に書かれたインプット。他リポジトリの入力（「（入力）」）は、渡された取り出し先（`.ccsdd/inputs/`）で読む。取り出し先が渡されなければ、他リポジトリの入力との照合を所見にしない
 - コードのレビュー: 構成規約（ルートの `CLAUDE.md`）と、渡された Issue の JSON（`.ccsdd/runs/issue-<番号>.json`。依頼内容と完了の条件）
 - 段階 3〜6 の判定前のレビュー: 構成規約（ルートの `CLAUDE.md`。コマンドの出力の形を含む）。段階 3・5・6 では、渡された段階のコードも読む
@@ -47,7 +47,7 @@ model: inherit
 - 検証の問答が企画の弱点を突いているか
 - 調査メモの各事実に、「出典」の節にある番号が付いているか（出典ページとの照合は、Web を読める 1-3 の作成者が行う）
 - 制約一覧が与件と一致し、与件に無い行・内容が無いか
-- 計画パスの選択が選択基準（`.ccsdd/docs/plan-path-criteria.md`）に従い、根拠の ID の内容が理由と対応しているか
+- 計画パスの選択が選択基準（`.ccsdd/docs/reference/process/plan-path-criteria.md`）に従い、根拠の ID の内容が理由と対応しているか
 
 段階 2:
 

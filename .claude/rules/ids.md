@@ -1,6 +1,6 @@
 # ID の書き方
 
-正は `.ccsdd/docs/ids.md`。ここには作業中に守る要点だけを書く。
+正は `.ccsdd/docs/reference/process/ids.md`。ここには作業中に守る要点だけを書く。
 
 - 形式は「接頭辞-連番」。連番は 1 から、ゼロ埋めしない（`CST-1`。`CST-01` は不可）。受け入れ条件は `US-<n>-AC<m>`、判定記録は `GATE-<段階番号>`
 - 接頭辞: `CST` 制約、`PER` ペルソナ、`US` ユーザーストーリー、`SCR` 画面、`DRQ` データ要求（fe）、`ENT` エンティティ（be）、`API`、`SEQ` シーケンス、`NFR` 非機能要件、`RES` リソース、`SLI`、`ALT` アラート、`THR` 脅威、`E2E` E2E 試験シナリオ（fe）、`TST` 実環境試験のシナリオ（infra）、`GATE` 判定記録
