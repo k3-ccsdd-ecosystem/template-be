@@ -13,14 +13,14 @@ metadata:
 
 - 引数: `$ARGUMENTS`。最初の語が小項目 ID、残りが補足。小項目 ID が無ければ、4-3 → 4-4 → 4-5 → 4-6 のうち成果物がまだ無い最初の小項目だけを行う
   - 4-5 の補足が `#<依頼の Issue 番号>` のときは、契約の変更を依頼する Issue の所有者の決定の反映（下の 4-5 の「所有者の決定の反映」）を行う
-- 対応表と書く範囲: `.ccsdd/docs/reference/process/stages/stage-04.md`。完了条件: `.ccsdd/docs/reference/process/gates.md` の「段階 3〜6 に共通の検査」と「段階 4 の完了条件」。ID: `.ccsdd/docs/reference/process/ids.md` の「定義と参照の書き方」の「OpenAPI（openapi.yaml）」
+- 対応表と書く範囲: `.ccsdd/docs/reference/process/stages/stage-04.md`。完了条件: `.ccsdd/docs/reference/process/gates.md` の「段階 3〜7 に共通の検査」と「段階 4 の完了条件」。ID: `.ccsdd/docs/reference/process/ids.md` の「定義と参照の書き方」の「OpenAPI（openapi.yaml）」
 - fe と spec の入力: 入力記録 `docs/04-api/inputs.md` の固定先。`git show <コミット>:<パス>` で読み、作業ツリーにコピーしない（`commands.md`）
 - 構成規約: ルートの `CLAUDE.md`（命名、契約の検証のコマンド）
 - 守る規約: `.claude/rules/`（特に documents.md、commands.md、ids.md、git-issue-pr.md）。書く範囲の共通の原則は documents.md の「書く範囲」
 
 ## 手順（共通）
 
-1. 作業ブランチを用意し、段階の開始を確かめる（`git-issue-pr.md` の「段階 3〜6 の作業ブランチ」）
+1. 作業ブランチを用意し、段階の開始を確かめる（`git-issue-pr.md` の「段階 3〜8 の作業ブランチ」）
 2. 入力記録の fe と spec のコミットが手元に無ければ、`git fetch https://github.com/<リポジトリ>.git <コミット>` で取得する
 3. 下の「小項目ごとの手順」を、指定された小項目についてだけ行う。成果物が既にあっても、現在のインプットから作り直して上書きする（`.claude/rules/documents.md` の「作り直し」）
 4. 「セルフレビューの観点」で見直し、直す

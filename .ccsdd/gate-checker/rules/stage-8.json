@@ -1,0 +1,315 @@
+{
+  "stage": 8,
+  "gate": "GATE-8",
+  "title": "構築完了",
+  "scan": ["docs/08-infra/**/*.md"],
+  "inputs": [
+    {
+      "path": "docs/07-nfr/inputs.md",
+      "subitem": "7-2",
+      "template": "common/inputs.md",
+      "required": [
+        "6-3 接続済み FE",
+        "5-7 実行環境要件",
+        "5-1 シーケンス図・データフロー",
+        "1-6 制約一覧",
+        "2-2 ストーリー群"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "architecture",
+      "title": "構成図とリソース一覧",
+      "subitem": "8-1",
+      "path": "docs/08-infra/architecture.md",
+      "template": "infra/08-infra/architecture.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "構成図", "リソース一覧", "非機能要件との対応"],
+      "blocks": [{ "section": "構成図", "language": "mermaid", "firstWord": "flowchart" }],
+      "tables": [
+        {
+          "section": "リソース一覧",
+          "columns": ["ID", "リソース", "種類", "モジュール", "出所"],
+          "nonEmpty": ["ID", "リソース", "種類", "モジュール", "出所"],
+          "patterns": { "モジュール": ["^`?modules/[^/\\s`]+/`?$"] }
+        },
+        {
+          "section": "リソース一覧",
+          "columns": ["モジュール"],
+          "dirs": { "column": "モジュール", "parent": "modules" },
+          "gateOnly": true
+        },
+        {
+          "section": "非機能要件との対応",
+          "columns": ["非機能要件", "対応", "説明"],
+          "nonEmpty": ["非機能要件", "対応", "説明"],
+          "kinds": { "対応": ["RES"] },
+          "kindsOrValues": { "対応": ["環境とデプロイ方式"] },
+          "kindsOrPatterns": { "対応": ["^段階 ([1-9]|1[0-2])（[^）]+）$"] }
+        }
+      ]
+    },
+    {
+      "id": "environments",
+      "title": "環境とデプロイ方式",
+      "subitem": "8-2",
+      "path": "docs/08-infra/environments.md",
+      "template": "infra/08-infra/environments.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "環境", "設定値の配置", "デプロイ方式", "疎通の確認"],
+      "tables": [
+        {
+          "section": "環境",
+          "columns": ["環境", "用途", "リージョン", "GitHub の environment", "承認者"],
+          "nonEmpty": ["環境", "用途", "リージョン", "GitHub の environment", "承認者"]
+        },
+        {
+          "section": "設定値の配置",
+          "columns": ["名前", "用途", "置き場", "秘密情報", "使う所"],
+          "nonEmpty": ["名前", "用途", "置き場", "秘密情報", "使う所"],
+          "allowedValues": { "秘密情報": ["はい", "いいえ"] }
+        },
+        {
+          "section": "デプロイ方式",
+          "columns": ["対象", "元のコミット", "ビルド", "置き先", "方式", "ロールバック"],
+          "nonEmpty": ["対象", "元のコミット", "ビルド", "置き先", "方式", "ロールバック"]
+        },
+        {
+          "section": "疎通の確認",
+          "columns": ["確認", "URL の出力", "パス", "期待する応答"],
+          "nonEmpty": ["確認", "URL の出力", "パス", "期待する応答"],
+          "coverage": { "column": "確認", "values": ["ヘルスチェック", "代表画面", "代表 API"] },
+          "rowValues": [
+            {
+              "key": { "column": "確認", "equals": "代表 API" },
+              "column": "パス",
+              "pattern": "(^|[^A-Za-z0-9-])API-[1-9][0-9]*($|[^0-9])"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "requests",
+      "title": "依頼の一覧",
+      "subitem": "8-3",
+      "path": "docs/08-infra/requests.md",
+      "template": "infra/08-infra/requests.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "依頼"],
+      "tables": [
+        {
+          "section": "依頼",
+          "columns": ["依頼先", "Issue", "内容", "根拠", "状態"],
+          "nonEmpty": ["依頼先", "Issue", "内容", "根拠", "状態"],
+          "none": ["なし"],
+          "allowedValues": { "状態": ["依頼中", "取り込み済み"] }
+        },
+        {
+          "section": "依頼",
+          "columns": ["状態"],
+          "allowedValues": { "状態": ["取り込み済み"] },
+          "gateOnly": true
+        }
+      ]
+    },
+    {
+      "id": "pipeline",
+      "title": "連携の確認記録",
+      "subitem": "8-5",
+      "path": "docs/08-infra/pipeline.md",
+      "template": "infra/08-infra/pipeline.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "確認"],
+      "tables": [
+        {
+          "section": "確認",
+          "columns": ["確認", "対象", "結果", "確かめたコマンド"],
+          "nonEmpty": ["確認", "対象", "結果", "確かめたコマンド"],
+          "allowedValues": { "結果": ["合格"] }
+        }
+      ]
+    },
+    {
+      "id": "deploy",
+      "title": "デプロイ手順",
+      "subitem": "8-7",
+      "path": "docs/08-infra/deploy.md",
+      "template": "infra/08-infra/deploy.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "デプロイ", "ロールバック"],
+      "tables": [
+        {
+          "section": "デプロイ",
+          "columns": ["対象", "元のコミット", "workflow", "読む出力", "確かめ方"],
+          "nonEmpty": ["対象", "元のコミット", "workflow", "読む出力", "確かめ方"],
+          "coverage": { "column": "対象", "values": ["fe", "be"] },
+          "rowValues": [
+            {
+              "key": { "column": "対象", "equals": "fe" },
+              "column": "元のコミット",
+              "input": "6-3 接続済み FE"
+            },
+            {
+              "key": { "column": "対象", "equals": "be" },
+              "column": "元のコミット",
+              "input": "5-7 実行環境要件"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "operation",
+      "title": "稼働記録",
+      "subitem": "8-8",
+      "path": "docs/08-infra/operation.md",
+      "template": "infra/08-infra/operation.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "apply", "デプロイ", "疎通"],
+      "tables": [
+        {
+          "section": "apply",
+          "columns": ["実行の URL", "コミット", "日時", "結果"],
+          "nonEmpty": ["実行の URL", "コミット", "日時", "結果"],
+          "patterns": {
+            "実行の URL": ["^https://github\\.com/[^/\\s]+/[^/\\s]+/actions/runs/[0-9]+(/\\S*)?$"],
+            "コミット": ["^[0-9a-f]{40}$"]
+          },
+          "allowedValues": { "結果": ["合格", "不合格"] }
+        },
+        {
+          "section": "apply",
+          "columns": ["結果"],
+          "allowedValues": { "結果": ["合格"] },
+          "gateOnly": true
+        },
+        {
+          "section": "デプロイ",
+          "columns": ["対象", "実行の URL", "コミット", "日時", "結果"],
+          "nonEmpty": ["対象", "実行の URL", "コミット", "日時", "結果"],
+          "patterns": {
+            "実行の URL": ["^https://github\\.com/[^/\\s]+/[^/\\s]+/actions/runs/[0-9]+(/\\S*)?$"],
+            "コミット": ["^[0-9a-f]{40}$"]
+          },
+          "allowedValues": { "結果": ["合格", "不合格"] },
+          "coverage": { "column": "対象", "values": ["fe", "be"] },
+          "rowValues": [
+            {
+              "key": { "column": "対象", "equals": "fe" },
+              "column": "コミット",
+              "input": "6-3 接続済み FE"
+            },
+            {
+              "key": { "column": "対象", "equals": "be" },
+              "column": "コミット",
+              "input": "5-7 実行環境要件"
+            }
+          ]
+        },
+        {
+          "section": "デプロイ",
+          "columns": ["結果"],
+          "allowedValues": { "結果": ["合格"] },
+          "gateOnly": true
+        },
+        {
+          "section": "疎通",
+          "columns": ["確認", "URL", "応答", "結果"],
+          "nonEmpty": ["確認", "URL", "応答", "結果"],
+          "allowedValues": { "結果": ["合格", "不合格"] },
+          "valuesFrom": {
+            "column": "確認",
+            "from": {
+              "file": "docs/08-infra/environments.md",
+              "section": "疎通の確認",
+              "column": "確認"
+            }
+          }
+        },
+        {
+          "section": "疎通",
+          "columns": ["結果"],
+          "allowedValues": { "結果": ["合格"] },
+          "gateOnly": true
+        }
+      ]
+    }
+  ],
+  "definitions": [
+    { "kind": "RES", "files": ["docs/08-infra/architecture.md"] },
+    { "kind": "NFR", "files": ["docs/07-nfr/requirements.md"] },
+    { "kind": "CST", "files": ["docs/01-planning/constraints.md"], "from": "inputs" },
+    {
+      "kind": "API",
+      "files": ["docs/04-api/openapi.yaml", "docs/05-backend/sequences.md"],
+      "from": "inputs"
+    },
+    { "kind": "GATE", "files": ["gates/gate-*.md"], "from": "inputs" }
+  ],
+  "coverage": [
+    {
+      "id": "res-diagram",
+      "title": "全リソースが構成図にある",
+      "each": "RES",
+      "referencedIn": ["docs/08-infra/architecture.md"],
+      "inSection": "構成図",
+      "inBlock": true
+    },
+    {
+      "id": "diagram-res",
+      "title": "構成図のリソースが一覧にある",
+      "each": "RES",
+      "referencedIn": ["docs/08-infra/architecture.md"],
+      "inSection": "構成図",
+      "inBlock": true,
+      "definedIn": { "file": "docs/08-infra/architecture.md", "section": "リソース一覧" }
+    },
+    {
+      "id": "nfr-architecture",
+      "title": "全非機能要件に対応",
+      "each": "NFR",
+      "referencedIn": ["docs/08-infra/architecture.md"],
+      "inSection": "非機能要件との対応",
+      "inColumn": "非機能要件"
+    }
+  ],
+  "record": {
+    "id": "gate-8",
+    "title": "判定記録",
+    "subitem": "8-9",
+    "path": "gates/gate-8.md",
+    "template": "common/gate.md",
+    "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
+    "fields": [
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定者" },
+      { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      { "key": "条件" },
+      { "key": "理由" }
+    ],
+    "tables": [
+      {
+        "section": "対象",
+        "columns": ["成果物", "パス", "コミット"],
+        "nonEmpty": ["成果物", "パス", "コミット"]
+      },
+      {
+        "section": "引き渡し物",
+        "columns": ["引き渡し物", "パス", "受け取る段階"],
+        "nonEmpty": ["引き渡し物", "パス", "受け取る段階"]
+      }
+    ],
+    "decisionKey": "判定",
+    "decisionsRequiringPass": ["Go", "条件付き Go"],
+    "handoff": [
+      "docs/08-infra/architecture.md",
+      "docs/08-infra/environments.md",
+      "docs/08-infra/deploy.md",
+      "docs/08-infra/operation.md",
+      "envs/",
+      "modules/"
+    ]
+  }
+}

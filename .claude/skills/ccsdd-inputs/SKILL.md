@@ -1,20 +1,20 @@
 ---
 name: ccsdd-inputs
-description: 段階 3・4・6 の中項目「準備」の入力の固定を行う。小項目 3-2（spec を固定）、4-2（fe と spec を固定）、6-1（be を固定）。前段階のリポジトリの判定記録を確かめ、入力の成果物のリポジトリ・パス・コミットを入力記録 docs/<段階>/inputs.md に固定する。理由（変更の理由が分かる URL。Issue か PR）を渡されたときは固定先を更新する。入力の固定、入力記録の作成・更新を頼まれたときに使う。
-argument-hint: "<小項目 ID: 3-2 | 4-2 | 6-1> <前段階のリポジトリ（組織/リポジトリ）> [更新の理由（変更の理由が分かる URL。Issue か PR）]"
+description: 段階 3・4・6・7 の中項目「準備」の入力の固定を行う。小項目 3-2（spec を固定）、4-2（fe と spec を固定）、6-1（be を固定）、7-2（fe と be と spec を固定）。前段階のリポジトリの判定記録を確かめ、入力の成果物のリポジトリ・パス・コミットを入力記録 docs/<段階>/inputs.md に固定する。理由（変更の理由が分かる URL。Issue か PR）を渡されたときは固定先を更新する。入力の固定、入力記録の作成・更新を頼まれたときに使う。
+argument-hint: "<小項目 ID: 3-2 | 4-2 | 6-1 | 7-2> <前段階のリポジトリ（組織/リポジトリ）> [更新の理由（変更の理由が分かる URL。Issue か PR）]"
 metadata:
-  ccsdd-stage: "3 4 6"
-  ccsdd-subitems: "3-2 4-2 6-1"
+  ccsdd-stage: "3 4 6 7"
+  ccsdd-subitems: "3-2 4-2 6-1 7-2"
 ---
 
-# 入力の固定（小項目 3-2、4-2、6-1）
+# 入力の固定（小項目 3-2、4-2、6-1、7-2）
 
 ## 入力
 
 - 引数: `$ARGUMENTS`。最初の語が小項目 ID、次の語が前段階のリポジトリ（`<組織>/<リポジトリ>`）、残りが固定先を更新する理由（変更の理由が分かる URL。変更を依頼した Issue があればその Issue、Issue の無い再判定（core への追従の後の再判定など）なら前段階の再判定の PR。L209）。段階番号 n は小項目 ID の前半。前段階のリポジトリが無ければ、作業せず報告で求める
-- 対応表と書く範囲: `.ccsdd/docs/reference/process/stages/stage-<n を 2 桁>.md`。入力記録の検査: `.ccsdd/docs/reference/process/gates.md` の「段階 3〜6 に共通の検査」の「入力記録」
-- テンプレート: `.ccsdd/templates/common/inputs.md` → 出力: 3-2 は `docs/03-ui/inputs.md`、4-2 は `docs/04-api/inputs.md`、6-1 は `docs/06-integration/inputs.md`
-- 題の段階名: 3 は「UI 設計・モック」、4 は「API 契約」、6 は「FE 接続・結合」
+- 対応表と書く範囲: `.ccsdd/docs/reference/process/stages/stage-<n を 2 桁>.md`。入力記録の検査: `.ccsdd/docs/reference/process/gates.md` の「段階 3〜7 に共通の検査」の「入力記録」
+- テンプレート: `.ccsdd/templates/common/inputs.md` → 出力: 3-2 は `docs/03-ui/inputs.md`、4-2 は `docs/04-api/inputs.md`、6-1 は `docs/06-integration/inputs.md`、7-2 は `docs/07-nfr/inputs.md`
+- 題の段階名: 3 は「UI 設計・モック」、4 は「API 契約」、6 は「FE 接続・結合」、7 は「非機能要件」
 - 守る規約: `.claude/rules/`（特に documents.md、commands.md、ids.md、git-issue-pr.md）
 
 ## 書く範囲
@@ -24,7 +24,7 @@ metadata:
 
 ## 手順
 
-1. 作業ブランチを用意する（`git-issue-pr.md` の「段階 3〜6 の作業ブランチ」の 1〜3）
+1. 作業ブランチを用意する（`git-issue-pr.md` の「段階 3〜8 の作業ブランチ」の 1〜3）
 2. 入力記録の有無と引数で、行うことを 1 つ決める
    - 入力記録が無い: 3 以降で作る
    - 入力記録があり、更新の理由がある: 3 以降で、前段階のリポジトリの行のコミットと参照する ID を新しくし、「更新履歴」に変わった入力ごとに 1 行足す（理由に渡された URL）。更新で入力の行が増えたとき（段階の必須の入力が増えた）は、増えた入力の行の旧コミットに「追加」と書く（L209）。増えた入力の行の理由には、渡された理由ではなく、製品に core の版を入れた追従の PR の URL を書く（L228）: `git log -1 --format=%H origin/main -- core.lock` でコミットを求め、`gh pr list --state merged --search <コミット> --json url --jq '.[0].url'` で PR の URL を引く。引けなければ `https://github.com/<組織>/<リポジトリ>/commit/<コミット>`（組織とリポジトリは `gh repo view --json nameWithOwner --jq .nameWithOwner`）を書く
@@ -84,10 +84,27 @@ metadata:
 - GATE-5 と GATE-4 は、同じ be のコミットで読む
 - 2-2 ストーリー群は固定し直さない（6-4 は段階 3 の入力記録の固定先を使う）
 
+### 7-2（fe と be と spec を固定する）
+
+- 書くこと: fe の GATE-6 の後の main のコミットで 6-3 の固定先、be の 5-7・5-1 の固定先（fe の段階 6 の入力記録が固定した be のコミット）、spec の 1-6・2-2 の固定先（fe の段階 3 の入力記録が固定した spec のコミット）、段階 7 で参照する ID
+- 前段階のリポジトリとして渡されるのは fe。3 の「前段階のリポジトリの main の最新のコミット」は fe のもの
+
+| 入力 | リポジトリ | パス | 判定記録 | 参照する ID |
+|---|---|---|---|---|
+| 6-3 接続済み FE | fe | `.` | GATE-6 | なし |
+| 5-7 実行環境要件 | be | `docs/05-backend/runtime-requirements.md` | GATE-5 | なし |
+| 5-1 シーケンス図・データフロー | be | `docs/05-backend/sequences.md` | GATE-5 | なし |
+| 1-6 制約一覧 | spec | `docs/01-planning/constraints.md` | GATE-1 | 「制約一覧」のすべての `CST` |
+| 2-2 ストーリー群 | spec | `docs/02-ux/stories/` | GATE-2 | なし |
+
+- be のリポジトリとコミットは、fe の固定先のコミットの段階 6 の入力記録（`git show <fe のコミット>:docs/06-integration/inputs.md`）の be の行と同じにする。spec のリポジトリとコミットは、同じ fe のコミットの段階 3 の入力記録（`git show <fe のコミット>:docs/03-ui/inputs.md`）の spec の行と同じにする。be と spec の main の最新を使わない
+- be と spec のコミットが手元に無ければ `git fetch https://github.com/<リポジトリ>.git <コミット>` で取得し、`gates/gate-5.md`（be）と `gates/gate-1.md`・`gates/gate-2.md`（spec）を 4 で確かめる。GATE-1 と GATE-2 は、同じ spec のコミットで読む
+- 更新では、fe の新しいコミットから 3 つとも決め直し、変わった入力ごとに「更新履歴」に行を足す（L276）。be か spec の変更は、fe が固定先を更新して段階 6 を再判定した後に受け取る
+
 ## セルフレビューの観点
 
 - 段階の必須の入力（`gates.md` の「入力記録」の表）がすべて行にあり、「入力」が「<小項目 ID> <成果物名>」の形
-- コミットが 40 桁で、同じリポジトリの行で同じ。4-2 の spec のコミットが段階 3 の入力記録と同じ
+- コミットが 40 桁で、同じリポジトリの行で同じ。4-2 の spec のコミットが段階 3 の入力記録と同じ。7-2 の be と spec のコミットが、fe の固定先のコミットの段階 6 と段階 3 の入力記録と同じ
 - パスの書き方（ディレクトリは末尾 `/`、リポジトリ全体は `.`）と判定記録が上の表どおり
 - 参照する ID が固定先の定義にあり、入力の内容の要約や転記が無い
 - 更新のとき、「更新履歴」に変わった入力ごとの行と理由（渡された URL）がある。増えた入力の行の旧コミットが「追加」で、理由が追従の PR かそのコミットの URL（渡された URL ではない。L228）

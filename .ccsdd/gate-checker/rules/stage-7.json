@@ -1,0 +1,117 @@
+{
+  "stage": 7,
+  "gate": "GATE-7",
+  "title": "非機能要件承認",
+  "scan": ["docs/07-nfr/**/*.md"],
+  "inputs": [
+    {
+      "path": "docs/07-nfr/inputs.md",
+      "subitem": "7-2",
+      "template": "common/inputs.md",
+      "required": [
+        "6-3 接続済み FE",
+        "5-7 実行環境要件",
+        "5-1 シーケンス図・データフロー",
+        "1-6 制約一覧",
+        "2-2 ストーリー群"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "requirements",
+      "title": "非機能要件書",
+      "subitem": "7-3",
+      "path": "docs/07-nfr/requirements.md",
+      "template": "infra/07-nfr/requirements.md",
+      "sourceSection": "参照元",
+      "sections": [
+        "参照元",
+        "非機能要件",
+        "性能",
+        "可用性",
+        "復旧",
+        "データ保護",
+        "セキュリティ基準",
+        "環境・デプロイ",
+        "運用制約",
+        "コスト上限",
+        "法規・契約"
+      ],
+      "tables": [
+        {
+          "section": "非機能要件",
+          "perSubsection": true,
+          "columns": ["ID", "要件", "出所"],
+          "nonEmpty": ["ID", "要件", "出所"],
+          "none": ["該当なし"],
+          "pending": ["未決定"],
+          "ears": ["要件"],
+          "kinds": { "出所": ["CST"] },
+          "kindsOrPatterns": {
+            "出所": [
+              "人の指示（[0-9]{4}-[0-9]{2}-[0-9]{2}）",
+              "（入力）5-7 実行環境要件",
+              "（入力）5-1 シーケンス図・データフロー",
+              "（入力）2-2 ストーリー群"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "definitions": [
+    { "kind": "NFR", "files": ["docs/07-nfr/requirements.md"] },
+    { "kind": "CST", "files": ["docs/01-planning/constraints.md"], "from": "inputs" },
+    { "kind": "GATE", "files": ["gates/gate-*.md"], "from": "inputs" }
+  ],
+  "scopes": {
+    "constraints": {
+      "file": "docs/07-nfr/inputs.md",
+      "section": "固定する参照先",
+      "column": "参照する ID",
+      "where": { "column": "入力", "equals": "1-6 制約一覧" },
+      "kind": "CST"
+    }
+  },
+  "coverage": [
+    {
+      "id": "cst-nfr",
+      "title": "全制約が非機能要件にある",
+      "each": "CST",
+      "scope": "constraints",
+      "referencedIn": ["docs/07-nfr/requirements.md"],
+      "inSection": "非機能要件"
+    }
+  ],
+  "record": {
+    "id": "gate-7",
+    "title": "判定記録",
+    "subitem": "7-4",
+    "path": "gates/gate-7.md",
+    "template": "common/gate.md",
+    "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
+    "fields": [
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定者" },
+      { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      { "key": "条件" },
+      { "key": "理由" }
+    ],
+    "tables": [
+      {
+        "section": "対象",
+        "columns": ["成果物", "パス", "コミット"],
+        "nonEmpty": ["成果物", "パス", "コミット"]
+      },
+      {
+        "section": "引き渡し物",
+        "columns": ["引き渡し物", "パス", "受け取る段階"],
+        "nonEmpty": ["引き渡し物", "パス", "受け取る段階"]
+      }
+    ],
+    "decisionKey": "判定",
+    "decisionsRequiringPass": ["Go", "条件付き Go"],
+    "handoff": ["docs/07-nfr/requirements.md", "docs/07-nfr/inputs.md"]
+  }
+}

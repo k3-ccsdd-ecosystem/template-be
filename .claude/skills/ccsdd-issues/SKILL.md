@@ -1,13 +1,13 @@
 ---
 name: ccsdd-issues
-description: 段階 3・5・6 の中項目「作成」の Issue の起票を行う。小項目 3-5 モック実装タスクの分解と Issue 起票（MVP の画面ごと、SCR-n、ラベル stage-3）、5-3 実装タスクの分解と Issue 起票（API の操作ごと、API-n、ラベル stage-5）、6-2 接続タスクの分解と Issue 起票（MVP の画面ごと、SCR-n、ラベル stage-6）。同じ ID の Issue があれば作らない。実装の Issue の起票を頼まれたときに使う。
-argument-hint: "<小項目 ID: 3-5 | 5-3 | 6-2>"
+description: 段階 3・5・6・8 の中項目「作成」の Issue の起票を行う。小項目 3-5 モック実装タスクの分解と Issue 起票（MVP の画面ごと、SCR-n、ラベル stage-3）、5-3 実装タスクの分解と Issue 起票（API の操作ごと、API-n、ラベル stage-5）、6-2 接続タスクの分解と Issue 起票（MVP の画面ごと、SCR-n、ラベル stage-6）、8-4 IaC の実装タスクの分解と Issue 起票（モジュールごと、RES-n、ラベル stage-8）。同じ ID の Issue があれば作らない。実装の Issue の起票を頼まれたときに使う。
+argument-hint: "<小項目 ID: 3-5 | 5-3 | 6-2 | 8-4>"
 metadata:
-  ccsdd-stage: "3 5 6"
-  ccsdd-subitems: "3-5 5-3 6-2"
+  ccsdd-stage: "3 5 6 8"
+  ccsdd-subitems: "3-5 5-3 6-2 8-4"
 ---
 
-# 実装の Issue の起票（小項目 3-5、5-3、6-2）
+# 実装の Issue の起票（小項目 3-5、5-3、6-2、8-4）
 
 ## 入力
 
@@ -28,6 +28,9 @@ metadata:
 - 6-2
   - 書くこと: 画面ごとの依頼内容（その画面のデータ要求を、`x-ccsdd-refs` でそのデータ要求を参照する操作で満たす）、参照（リポジトリ、パス、コミット）、完了の条件（API に接続した起動でその画面が API の応答を表示し、モックの起動ではモックデータで動く、コードの検査の合格）、`Refs:`（`SCR`、`DRQ`、`API`）
   - 書かないこと: 実装の方法の指定、他の画面の作業
+- 8-4
+  - 書くこと: モジュールごとの依頼内容、参照（構成図とリソース一覧、環境とデプロイ方式のリポジトリ・パス・コミット）、完了の条件（そのモジュールの `RES` のリソースを定義する、IaC の検査と plan の合格）、`Refs:`（そのモジュールの `RES` と、関係する `NFR`）
+  - 書かないこと: 実装の方法の指定、他のモジュールの作業、秘密の値、アカウント ID、ロールの ARN、バケット名
 
 ## 小項目ごとの対象
 
@@ -36,25 +39,29 @@ metadata:
 | 3-5 | MVP の画面（`docs/03-ui/screens/SCR-<n>.md` ごと） | `SCR-<n>: <画面名> のモック` | その `SCR`、画面仕様の「出所」の `US-<n>-AC<m>` と、その `US-<n>` | 画面仕様、コンポーネント一覧 |
 | 5-3 | openapi.yaml の操作（`x-ccsdd-id` ごと） | `API-<n>: <操作の summary>` | その `API`、その API を参照するシーケンスの `SEQ`、そのデータフローの `ENT` | openapi.yaml、シーケンス図・データフロー、永続化設計 |
 | 6-2 | MVP の画面（`docs/03-ui/screens/SCR-<n>.md` ごと） | `SCR-<n>: <画面名> の API への接続` | その `SCR`、データ要求一覧で「画面」がその画面の `DRQ`、`x-ccsdd-refs` にその `DRQ` を持つ操作の `API` | 画面仕様、データ要求一覧、モックデータ、openapi.yaml（段階 6 の入力記録の be の固定先） |
+| 8-4 | 構成図とリソース一覧の「モジュール」（`modules/<モジュール>/` ごと） | `RES-<n>: <モジュール> の IaC`（`RES-<n>` はそのモジュールの最も小さい `RES`） | そのモジュールの全 `RES`、構成図とリソース一覧の「出所」と「非機能要件との対応」でその `RES` に関係する `NFR` | 構成図とリソース一覧、環境とデプロイ方式 |
 
 - 依頼内容と完了の条件
   - 3-5: その画面を、コンポーネント一覧の分け方とモックデータで再現する動くモック。完了の条件は、その画面の受け入れ条件（`Refs:` の `US-<n>-AC<m>`）がモックで再現すること、コードの検査（lint、型検査、試験、ビルド）の合格
   - 5-3: その操作（メソッドとパス）を、シーケンスと永続化設計のとおりに実装する。完了の条件は、応答が openapi.yaml のステータス・スキーマ・エラー応答に合うこと、シーケンスの順序で処理すること、コードの検査の合格
   - 6-2: その画面のデータ要求を、`x-ccsdd-refs` でそのデータ要求を参照する操作で満たす。完了の条件は、API に接続した起動でその画面が API の応答を表示し、モックの起動ではモックデータで動くこと、コードの検査の合格
+  - 8-4: そのモジュールの `RES` のリソースを `modules/<モジュール>/` に定義し、環境（`envs/<環境>/`）から呼び出す。完了の条件は、そのモジュールの全 `RES` のリソースがコードにあること、IaC の検査（`terraform fmt`、backend なしの `init` と `validate`、tflint）と plan の合格
 - 対象をまたぐコード: 構成規約が求める、対象をまたぐコード（例: be の未定義の経路と想定外のエラーのエラー応答）は、番号の最も小さい ID の対象（例: `API-1`）の Issue の依頼内容と完了の条件に入れる。対象をまたぐコードだけの Issue は作らない
   - 5-3: 依頼内容に「未定義の経路と想定外のエラーを、エラー規約の形で返す処理（構成規約の置き場）」、完了の条件に「単体試験で、500 と 404 がエラー規約の形で返ることを確かめる」を足す
+  - 8-4: 依頼内容に「環境の骨組み（`envs/<環境>/` の backend、provider、版の制約、lock ファイル）と、デプロイの workflow が読む IaC の出力（構成規約の名前）」を足す
   - 構成規約を読み、ほかに対象をまたぐコードがあれば同じ Issue に入れる
-- 参照のリポジトリとコミット: fe・be の成果物は、このリポジトリ（`gh repo view --json nameWithOwner` の `nameWithOwner`）と push 済みの作業ブランチのコミット（`git rev-parse HEAD`）。他リポジトリの成果物は、入力記録の固定先のリポジトリとコミット
+- 8-4 の実装の PR は main に出す（`git-issue-pr.md` の「実装の Issue と実装の PR」）。Issue の本文の参照は、push 済みの `stage-8` のコミットを指す
+- 参照のリポジトリとコミット: fe・be・infra の成果物は、このリポジトリ（`gh repo view --json nameWithOwner` の `nameWithOwner`）と push 済みの作業ブランチのコミット（`git rev-parse HEAD`）。他リポジトリの成果物は、入力記録の固定先のリポジトリとコミット
 
 ## 手順
 
-1. 作業ブランチを用意し、段階の開始を確かめる（`git-issue-pr.md` の「段階 3〜6 の作業ブランチ」）
+1. 作業ブランチを用意し、段階の開始を確かめる（`git-issue-pr.md` の「段階 3〜8 の作業ブランチ」）
 2. `git status --porcelain` で未コミットの変更が無いことを確かめる。あれば作業せず報告する。`git rev-parse HEAD` と `git rev-parse origin/stage-<n>` が違えば、`git push -u origin stage-<n>` を実行する（参照が push 済みのコミットを指すため）
 3. 上の表の対象を、ID の連番の順に洗い出す
 4. ラベルを確かめる: `gh label list --search stage-<n> --json name` に `stage-<n>` が無ければ、`gh label create stage-<n> --description "段階 <n> の実装の Issue"` で作る
 5. 既存の Issue を確かめる: `gh issue list --label stage-<n> --state all --limit 500 --json number,title,state`。題が「`<ID>:`」で始まる Issue がある対象は作らない（閉じた Issue を含む）
 6. 残りの対象ごとに、テンプレートの構成で本文を `.ccsdd/runs/issue-body-stage-<n>-<ID>.md` に書き、`gh issue create --title "<題>" --label stage-<n> --body-file .ccsdd/runs/issue-body-stage-<n>-<ID>.md` を実行する。番号の最も小さい ID の対象の Issue が既にあって作らないときは、対象をまたぐコードを足さずに報告に書く
-7. 報告する: 作った Issue（番号、題、URL）、既にあったため作らなかった Issue（番号、題）、ラベルを作ったか、次に行うこと（実装ループ 3-7・5-4・6-3 を Issue ごとに起動する）
+7. 報告する: 作った Issue（番号、題、URL）、既にあったため作らなかった Issue（番号、題）、ラベルを作ったか、次に行うこと（実装ループ 3-7・5-4・6-3・8-6 を Issue ごとに起動する）
 
 ## セルフレビューの観点
 
