@@ -83,7 +83,7 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --pr-check --base "$BEFORE" --githu
 
 ### 固定先の取得と取り出し
 
-- 入力記録のある段階（3〜6）では、固定先のコミットが手元の git に無ければ `git fetch https://github.com/<リポジトリ>.git <コミット>` で取得する
+- 入力記録のある段階（3〜7）では、固定先のコミットが手元の git に無ければ `git fetch https://github.com/<リポジトリ>.git <コミット>` で取得する
 - 固定先の更新を検知するため、固定先のリポジトリの main も取得する
 - 取得元の URL の先頭は、環境変数 `CCSDD_INPUTS_BASE_URL` で差し替えられる。試験で使う
 - `--export-inputs <dir>` は、固定先を `<dir>/<入力記録の段階番号 2 桁>/<組織名を除いたリポジトリ名>/<パス>` に取り出す。書く前に、リポジトリごとの置き場（`<dir>/<段階番号 2 桁>/<リポジトリ名>`）を空にする
@@ -148,7 +148,7 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 
 ### 段階 3〜6 で足したキー
 
-[gates.md](../process/gates.md) の「段階 3〜6 に共通の検査」と段階 3〜6 の完了条件を、宣言で表すためのキー。
+[gates.md](../process/gates.md) の「段階 3〜7 に共通の検査」と段階 3〜6 の完了条件を、宣言で表すためのキー。
 
 | キー | 内容 |
 |---|---|
@@ -201,6 +201,31 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
   - 比を計算できる色空間は `srgb`、`srgb-linear`、`hsl`、`hwb`。ほかの色空間と alpha が 1 未満の色は、理由を書いて不合格にする。グループの `$extends` には対応せず、不合格にする
 - `openapi[]` の項目: `path`、`idKind`（操作の `x-ccsdd-id` の ID の種類。全操作にちょうど 1 つ）、`refKinds`（`x-ccsdd-refs` に 1 つ以上要る ID の種類）、`requiredResponses`（全操作の `responses` に要るステータス。例: `"500"`）。`x-ccsdd-id` を定義、`x-ccsdd-refs` を参照として読み、操作が定義の範囲になる（`consistency[]` で使う）
 - `gateOnly` を付けられるのは、`artifacts[]`、`tables[]`、`fields[]`、`coverage[]`、`consistency[]`
+
+### 段階 7 で足したキー
+
+[gates.md](../process/gates.md) の「段階 7 の完了条件」を、宣言で表すためのキー。
+
+| キー | 内容 |
+|---|---|
+| `tables[].ears` | 列ごとに、値が EARS の型（gates.md の「EARS の型」）に合うこと。合わない値は `table.cell.ears`（エラー）で、合わない理由を添える。空欄と記入欄の残りは、この検査では報告しない |
+| `tables[].pending` | `none` と同じく、表を置かず節の本文をこれらの語のどれかで始めてよい。`--subitem` では受け付け、判定では `table.pending`（エラー）にする（例: 非機能要件書の「未決定」） |
+
+- 表を置かない節の判定でだけの不合格を `pending` で表すのは、`gateOnly` の表の規則が表の無い節を検査しない（表の欠落は通常の検査が報告する）ため。`perSubsection` と合わせると、`none` と `pending` は直下の各節で見る
+
+### 段階 8 で足したキー
+
+[gates.md](../process/gates.md) の「段階 8 の完了条件」を、宣言で表すためのキー。
+
+| キー | 内容 |
+|---|---|
+| `tables[].valuesFrom` | 列 `column` の値として、別ファイルの表の列（`from` の `file`、`section`、`column`）の全値（前後の `` ` `` を外したもの）が現れること。無い値は `table.coverage.missing`（エラー） |
+| `tables[].dirs` | 列 `column` の値（`<parent>/<名前>/`。前後の `` ` `` は外す）と、リポジトリの `parent` の直下のディレクトリ（`.` で始まるものを除く）をそろえる。値のディレクトリが無ければ `table.dir.missing`、値に無いディレクトリは `table.dir.unlisted`（ともにエラー） |
+| `tables[].rowValues[].input` | 行の値（前後の `` ` `` を外したもの）が、入力記録の「入力」がこの名前の行のコミットと同じこと。違えば `table.cell.input`（エラー）。`inputs` の無い段階では使えない |
+| `coverage[].inBlock` | `referencedIn` の参照を、コードブロックの中に限る |
+| `coverage[].definedIn` | 逆向きの検査。`referencedIn`（`inSection`・`inColumn`・`inBlock` で絞る）にある `each` の参照のそれぞれが、`definedIn` の `file` の節 `section` で定義されていること。無ければ `id.coverage`（エラー）。`referencedIn` と合わせて使う |
+
+- `dirs` はリポジトリのディレクトリを読むため、成果物だけで合否を決める `--subitem` では、`gateOnly` を付けて判定でだけ行う（例: 段階 8 の「全モジュールが一覧にある」「一覧のモジュールがある」）
 
 ### 規則を変えるとき
 
