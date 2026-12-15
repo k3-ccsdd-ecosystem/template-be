@@ -1,0 +1,319 @@
+{
+  "stage": 9,
+  "gate": "GATE-9",
+  "title": "可観測性承認",
+  "scan": ["docs/09-observability/**/*.md"],
+  "inputs": [
+    {
+      "path": "docs/07-nfr/inputs.md",
+      "subitem": "7-2",
+      "template": "common/inputs.md",
+      "required": [
+        "6-3 接続済み FE",
+        "5-7 実行環境要件",
+        "5-1 シーケンス図・データフロー",
+        "1-6 制約一覧",
+        "2-2 ストーリー群"
+      ]
+    }
+  ],
+  "previous": {
+    "record": { "stage": 8, "decisions": ["Go", "条件付き Go"] },
+    "passing": [7, 8]
+  },
+  "scopes": {
+    "targets": {
+      "kind": "NFR",
+      "file": "docs/09-observability/sli.md",
+      "section": "目標値",
+      "column": "非機能要件",
+      "where": { "column": "区分", "equals": "目標値" }
+    }
+  },
+  "artifacts": [
+    {
+      "id": "operations",
+      "title": "運用設計書",
+      "subitem": "9-1",
+      "path": "docs/09-observability/operations.md",
+      "template": "infra/09-observability/operations.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "体制", "対応時間", "通知の受け方", "エスカレーション"],
+      "tables": [
+        {
+          "section": "体制",
+          "columns": ["役割", "担当", "出所"],
+          "nonEmpty": ["役割", "担当", "出所"],
+          "pending": ["未決定"]
+        },
+        {
+          "section": "対応時間",
+          "columns": ["時間帯", "対応", "出所"],
+          "nonEmpty": ["時間帯", "対応", "出所"],
+          "pending": ["未決定"]
+        },
+        {
+          "section": "通知の受け方",
+          "columns": ["通知先", "種類", "値の置き場", "受ける人"],
+          "nonEmpty": ["通知先", "種類", "値の置き場", "受ける人"],
+          "pending": ["未決定"]
+        },
+        {
+          "section": "エスカレーション",
+          "columns": ["条件", "連絡先", "手段"],
+          "nonEmpty": ["条件", "連絡先", "手段"],
+          "none": ["なし"],
+          "pending": ["未決定"]
+        }
+      ]
+    },
+    {
+      "id": "sli",
+      "title": "SLI 定義",
+      "subitem": "9-2",
+      "path": "docs/09-observability/sli.md",
+      "template": "infra/09-observability/sli.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "目標値", "SLI"],
+      "tables": [
+        {
+          "section": "目標値",
+          "columns": ["非機能要件", "区分", "説明"],
+          "nonEmpty": ["非機能要件", "区分", "説明"],
+          "patterns": {
+            "区分": ["^目標値$", "^段階 ([1-9]|1[0-2])（[^）]+）$", "^対象外（[^）]+）$"]
+          }
+        },
+        {
+          "section": "SLI",
+          "columns": ["ID", "SLI", "根拠", "計測元", "計測方法", "目標", "モジュール"],
+          "nonEmpty": ["ID", "SLI", "根拠", "計測元", "計測方法", "目標", "モジュール"],
+          "patterns": {
+            "計測方法": ["`[^`]+`"],
+            "モジュール": ["^`?observability/[^/\\s`]+/`?$", "^`?modules/[^/\\s`]+/`?$"]
+          }
+        },
+        {
+          "section": "SLI",
+          "columns": ["モジュール"],
+          "dirs": {
+            "column": "モジュール",
+            "parent": "observability",
+            "alsoListedIn": [
+              {
+                "file": "docs/09-observability/alerts.md",
+                "section": "アラート",
+                "column": "モジュール"
+              }
+            ]
+          },
+          "gateOnly": true
+        }
+      ]
+    },
+    {
+      "id": "alerts",
+      "title": "アラート一覧",
+      "subitem": "9-3",
+      "path": "docs/09-observability/alerts.md",
+      "template": "infra/09-observability/alerts.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "通知", "アラート"],
+      "tables": [
+        {
+          "section": "通知",
+          "columns": ["通知", "種類", "値の置き場", "受ける人"],
+          "nonEmpty": ["通知", "種類", "値の置き場", "受ける人"]
+        },
+        {
+          "section": "アラート",
+          "columns": [
+            "ID",
+            "アラート",
+            "SLI",
+            "条件",
+            "しきい値",
+            "評価の窓",
+            "通知",
+            "モジュール"
+          ],
+          "nonEmpty": [
+            "ID",
+            "アラート",
+            "SLI",
+            "条件",
+            "しきい値",
+            "評価の窓",
+            "通知",
+            "モジュール"
+          ],
+          "patterns": {
+            "SLI": ["^SLI-[1-9][0-9]*$"],
+            "モジュール": ["^`?observability/[^/\\s`]+/`?$"]
+          }
+        },
+        {
+          "section": "アラート",
+          "columns": ["モジュール"],
+          "dirs": { "column": "モジュール", "parent": "observability", "unlisted": false },
+          "gateOnly": true
+        }
+      ]
+    },
+    {
+      "id": "requests",
+      "title": "計装の依頼の一覧",
+      "subitem": "9-4",
+      "path": "docs/09-observability/requests.md",
+      "template": "infra/09-observability/requests.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "依頼"],
+      "tables": [
+        {
+          "section": "依頼",
+          "columns": ["依頼先", "Issue", "内容", "根拠", "状態"],
+          "nonEmpty": ["依頼先", "Issue", "内容", "根拠", "状態"],
+          "none": ["なし"],
+          "kinds": { "根拠": ["SLI"] },
+          "allowedValues": { "状態": ["依頼中", "取り込み済み"] }
+        },
+        {
+          "section": "依頼",
+          "columns": ["状態"],
+          "allowedValues": { "状態": ["取り込み済み"] },
+          "gateOnly": true
+        }
+      ]
+    },
+    {
+      "id": "runbook",
+      "title": "Runbook",
+      "subitem": "9-7",
+      "path": "docs/09-observability/runbook.md",
+      "template": "infra/09-observability/runbook.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "初動"],
+      "headings": [{ "section": "初動", "pattern": "^初動: ALT-[1-9][0-9]*(\\s|$)" }]
+    },
+    {
+      "id": "alert-tests",
+      "title": "発報試験結果",
+      "subitem": "9-7",
+      "path": "docs/09-observability/alert-tests.md",
+      "template": "infra/09-observability/alert-tests.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "試験"],
+      "tables": [
+        {
+          "section": "試験",
+          "columns": ["アラート", "方法", "発報の操作", "通知の受信", "戻した確認", "結果"],
+          "nonEmpty": ["アラート", "方法", "発報の操作", "通知の受信", "戻した確認", "結果"],
+          "kinds": { "アラート": ["ALT"] },
+          "allowedValues": {
+            "方法": ["BE の停止", "しきい値の一時変更"],
+            "結果": ["合格", "不合格", "未実施"]
+          }
+        },
+        {
+          "section": "試験",
+          "columns": ["結果"],
+          "allowedValues": { "結果": ["合格"] },
+          "gateOnly": true
+        }
+      ]
+    }
+  ],
+  "definitions": [
+    { "kind": "SLI", "files": ["docs/09-observability/sli.md"] },
+    { "kind": "ALT", "files": ["docs/09-observability/alerts.md"] },
+    { "kind": "NFR", "files": ["docs/07-nfr/requirements.md"] },
+    { "kind": "RES", "files": ["docs/08-infra/architecture.md"] },
+    { "kind": "CST", "files": ["docs/01-planning/constraints.md"], "from": "inputs" },
+    {
+      "kind": "API",
+      "files": ["docs/04-api/openapi.yaml", "docs/05-backend/sequences.md"],
+      "from": "inputs"
+    },
+    { "kind": "GATE", "files": ["gates/gate-*.md"], "from": "inputs" }
+  ],
+  "coverage": [
+    {
+      "id": "nfr-category",
+      "title": "全非機能要件に区分",
+      "each": "NFR",
+      "referencedIn": ["docs/09-observability/sli.md"],
+      "inSection": "目標値",
+      "inColumn": "非機能要件"
+    },
+    {
+      "id": "target-sli",
+      "title": "全目標値に SLI",
+      "each": "NFR",
+      "scope": "targets",
+      "referencedIn": ["docs/09-observability/sli.md"],
+      "inSection": "SLI",
+      "inColumn": "根拠"
+    },
+    {
+      "id": "sli-alert",
+      "title": "全 SLI にアラート",
+      "each": "SLI",
+      "referencedIn": ["docs/09-observability/alerts.md"],
+      "inSection": "アラート",
+      "inColumn": "SLI"
+    },
+    {
+      "id": "alert-runbook",
+      "title": "全アラートに Runbook",
+      "each": "ALT",
+      "referencedIn": ["docs/09-observability/runbook.md"],
+      "inSection": "初動",
+      "inHeading": "^初動: (ALT-[1-9][0-9]*)(?:\\s|$)"
+    },
+    {
+      "id": "alert-test",
+      "title": "全アラートに発報試験",
+      "each": "ALT",
+      "referencedIn": ["docs/09-observability/alert-tests.md"],
+      "inSection": "試験",
+      "inColumn": "アラート"
+    }
+  ],
+  "record": {
+    "id": "gate-9",
+    "title": "判定記録",
+    "subitem": "9-8",
+    "path": "gates/gate-9.md",
+    "template": "common/gate.md",
+    "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
+    "fields": [
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定者", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$" },
+      { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      { "key": "条件" },
+      { "key": "理由" }
+    ],
+    "tables": [
+      {
+        "section": "対象",
+        "columns": ["成果物", "パス", "コミット"],
+        "nonEmpty": ["成果物", "パス", "コミット"]
+      },
+      {
+        "section": "引き渡し物",
+        "columns": ["引き渡し物", "パス", "受け取る段階"],
+        "nonEmpty": ["引き渡し物", "パス", "受け取る段階"]
+      }
+    ],
+    "decisionKey": "判定",
+    "decisionsRequiringPass": ["Go", "条件付き Go"],
+    "handoff": [
+      "docs/09-observability/operations.md",
+      "docs/09-observability/sli.md",
+      "docs/09-observability/alerts.md",
+      "docs/09-observability/runbook.md",
+      "docs/09-observability/alert-tests.md",
+      "observability/"
+    ]
+  }
+}

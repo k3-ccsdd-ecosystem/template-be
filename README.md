@@ -254,6 +254,7 @@ core を更新したとき、または雛形の CI が呼ぶ actions の部品�
 - 3: 骨組みのファイル（「ディレクトリとファイル」で変更のしかたが「骨組み」のファイル）は、製品に無くても写さない。例外は 2 つ
   - 実装ループがまだ骨組みを変えていない製品（`stage-5` のラベルの Issue が 1 件も無い）では、骨組みのファイルを雛形の版で置き換える
   - 雛形が持つファイルが、製品に無い骨組みのファイルを import するとき（例: `scripts/mock-server.ts` が `src/config.ts` を import する）は、その骨組みのファイルだけを写す。その試験のファイルは写さない
+- 3: 段階 9 の計装の依頼を取り込んだ製品（`package.json` の `dependencies` に `newrelic` がある）では、写すと `newrelic` が依存から消える。写す前に版を控え、写した後に `npm install --save-exact newrelic@<控えた版>` で入れ直し、`package.json` と `package-lock.json` を 4 のコミットに含める（`CLAUDE.md` の「計装」）
 - 5: 作業ブランチで雛形が持つファイル（`scripts/`、`test/contract.ts` など）が変わっていると、`git merge` が競合する。雛形の版（main の側）で解決する（`git checkout --theirs -- <パス>` → `git add <パス>` → `git commit --no-edit`）
 - `core-lock` は `core.lock` の版の sync-core で照合する。`.github/workflows/` は、core を雛形と同じ版以降に配り直してから写す
 - 製品の README は写さない。手順の写しを持つ製品は、追従の PR のマージの後に、README を「製品リポジトリの作り方」の 5 の形に直す PR を別に出す（追従の PR は配布物と雛形から写すファイルだけを変える）

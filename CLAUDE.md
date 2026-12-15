@@ -13,6 +13,7 @@
 | lint と整形 | Biome |
 | OpenAPI の lint | Redocly CLI |
 | モックサーバ | @scalar/mock-server |
+| APM エージェント | newrelic 14（段階 9 の計装の依頼を受けて入れる。「計装」） |
 
 - 使うライブラリは上の表のものだけにする。足すときは雛形（template-be）へ Issue を出す
 
@@ -114,7 +115,22 @@
 - ヘルスチェック: `GET /health`。`curl -s http://localhost:3000/health` で、200 と `{"status":"ok"}` が返る
 - fe は http://localhost:5173 で起動し、BE の URL を設定値 `VITE_API_BASE_URL`（既定 `http://localhost:3000`）で受け取る
 
-## 8. 雛形と core が持つファイル
+## 8. 計装
+
+New Relic の APM エージェントで BE を計測するための決まり。infra の段階 9 の計装の依頼の Issue（9-4）を受けた実装ループが入れる。依頼を受けていない製品は入れない。
+
+| 受け持つリポジトリ | 持つこと |
+|---|---|
+| be | エージェント（`newrelic` 14）を実行時の依存（`dependencies`）に、版を固定して入れる（`npm install --save-exact newrelic@14`）。トランザクション名を付けるミドルウェア。ログに業務データを含めない。ライセンスキーが無い環境で、今と同じに起動して試験が合格する |
+| infra | エージェントの読み込み（起動の引数 `--import newrelic/esm-loader.mjs`）、環境変数（`NEW_RELIC_LICENSE_KEY`、`NEW_RELIC_APP_NAME`、ログの転送の設定） |
+
+- トランザクション名: `src/app.ts` で、ルートの登録より前にミドルウェアを登録し、`newrelic.setTransactionName` で、要求に当たったルートのパターン（例: `/todos/:id`）とメソッドから名前を付ける。実際のパス（ID などの値を含む）を名前に使わない
+- ログ: ログ（`console` の出力）に、業務データ（例: ToDo の本文）と、要求と応答の本文を含めない
+- ライセンスキーが無い環境（手元、CI の BE の起動と試験）: `npm start`、`npm test`、`npm run build` は、`NEW_RELIC_*` の環境変数が無くても、計装を入れる前と同じに動いて合格する。ミドルウェアの単体試験は `newrelic` をモック（`vi.mock`）して、付けた名前を確かめる
+- エージェントの読み込みと環境変数は infra が持つ。`package.json` の `start` と `dev`、`src/config.ts` に足さず、エージェントの設定ファイル（`newrelic.js` など）を置かない
+- 依存の追加: 実装ループは `package.json` と `package-lock.json` を変えず、依存を導入しない（core の L95）。所有者が、実装ループを起動する前に、上のコマンドの結果（この 2 つのファイル）を main への PR で入れる。この 2 つは雛形が持つファイルで、core への追従で雛形の版に置き換わるため、追従では `newrelic` を入れ直す（README の「core への追従」の 3 の注記）
+
+## 9. 雛形と core が持つファイル
 
 依存とビルド・試験・lint の設定、契約の検証とモックサーバのコマンドは雛形が持ち、AI 設定と工程の資材は core が配る。変更は雛形（template-be）か core へ Issue で依頼する。
 

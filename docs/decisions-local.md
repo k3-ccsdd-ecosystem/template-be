@@ -26,6 +26,7 @@ template-be v0.1 の構築で、管理リポジトリの決定事項（D 系）�
 | TB4 | モックサーバは Prism でなく @scalar/mock-server にする | D29 | Prism の依存の脆弱性が解消したとき |
 | TB5 | API の試験は、応答を openapi.yaml のステータスとスキーマに照らす `contractErrors`（`test/contract.ts`。ajv）を使う | — | 段階 5 の縦断の後 |
 | TB6 | 依存は版を固定して入れ、`package-lock.json` をコミットする | D13 | 依存の定期更新時 |
+| TB32 | 計装の APM エージェント `newrelic` 14 は雛形の依存に入れず、段階 9 の計装の依頼を受けた製品で、所有者が実装ループの前に main への PR で入れる。core への追従では、雛形の `package.json` を写した後に入れ直す | L95、L333、L342 | 段階 9 の縦断の後 |
 
 - TB1: 版は作成時の各ツールの最新の安定版。TypeScript と Vitest は template-fe と同じ版（template-fe の TF1）。Hono を Node.js で動かすのは、Hono の公式ドキュメントの Node.js の手順と同じ @hono/node-server の `serve`。TypeScript は Node.js の型の除去（Node.js 24 で Stable）で動かし、tsx などの実行のための依存を足さない。`npm run build` は tsc で `dist/` に出力する
 - TB2: Node.js と npm のほかに要るものを置かない（L97）。`node:sqlite` は依存の導入もネイティブのビルドも要らない（better-sqlite3 はネイティブのアドオン、PGlite は 0.x の WASM の依存を足す）。Node.js 24 の安定度は 1.2（Release candidate）で、警告を出さずに動く。既定をメモリにして、E2E を起動ごとに空のデータベースで始める
@@ -33,6 +34,7 @@ template-be v0.1 の構築で、管理リポジトリの決定事項（D 系）�
 - TB4: Prism 5.16.0（最新）は、依存の postman-collection（最新の 5.3.1 も同じ）が faker 5.5.3・lodash 4.17.21・uuid 8.3.2 を固定し、`npm audit` が 8 件（high 7、moderate 1）になる。overrides で faker を上げると、postman-collection が読み込みで落ちる。@scalar/mock-server は MIT で、Hono の上に作られ、openapi.yaml の `examples` の値を返す。CLI が無いため、`scripts/mock.ts` が @hono/node-server で起動する。0.x のため版を固定する
 - TB5: 応答と契約の照合は雛形が持つ（core の `docs/spec/functions.md` の F9-3）。依存の導入は AI に許可しない（L95）。ajv・ajv-formats・yaml は @scalar/mock-server の依存と同じ版で、依存の木を増やさない。スキーマの参照は `#/components/schemas/` を解決する
 - TB6: 雛形から作った製品リポジトリで、CI と手元が同じ版で動く
+- TB32: L342 は雛形に計装の決まり（構成規約）だけを足し、依存は依頼を受けた製品が入れる。一方、実装ループは `package.json` と `package-lock.json` を編集できず、依存を導入しない（L95）ため、依存の追加だけを所有者の操作にする。`package.json` は雛形に合わせるファイルで、追従の 3 で雛形の版に置き換わるため、入れ直さないと infra の起動の引数 `--import newrelic/esm-loader.mjs` で BE が起動しなくなる
 
 ## 2. 骨組みと書き方
 
