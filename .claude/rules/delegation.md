@@ -21,7 +21,7 @@
 
 ## サブエージェントへの委譲
 
-- 工程担当: planner（段階 1）、ux-designer（段階 2）、ui-designer（段階 3）、api-designer（段階 4）、be-developer（段階 5）、fe-developer（段階 6）、infra-designer（段階 7、段階 8 の設計）、infra-developer（段階 8 の作成と確認）
+- 工程担当: planner（段階 1）、ux-designer（段階 2）、ui-designer（段階 3）、api-designer（段階 4）、be-developer（段階 5）、fe-developer（段階 6）、infra-designer（段階 7、段階 8・9 の設計）、infra-developer（段階 8・9 の作成と確認）
 - 品質: reviewer（成果物のレビューと、実装ループのコードのレビュー）。レビューを頼むときは成果物か変えたファイルのパスと観点だけを渡し、作成者の結論や期待する答えを渡さない
 
 ## ヘッドレス実行

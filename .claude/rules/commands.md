@@ -22,7 +22,7 @@
 | 段階全体の機械チェック | `node .ccsdd/gate-checker/dist/gate-check.mjs --stage <n> --no-write` |
 | PR と CI | `gh pr view stage-<n>`、`gh pr checks stage-<n>` |
 
-段階 3〜8 では、加えて次のコマンドを使う（fe・be の settings の allow にある。infra の settings の allow には、段階のラベルと Issue を再び開くコマンドがあり、`npm run build`・`npm run contract`・`npm run generate:api`・`npm run e2e` が無い。段階 7 と 8 はそれらの npm のコマンドを使わない）:
+段階 3〜9 では、加えて次のコマンドを使う（fe・be の settings の allow にある。infra の settings の allow には、段階のラベルと Issue を再び開くコマンドがあり、`npm run build`・`npm run contract`・`npm run generate:api`・`npm run e2e` が無い。段階 7〜9 はそれらの npm のコマンドを使わない）:
 
 | すること | コマンド |
 |---|---|
@@ -75,6 +75,17 @@
 - 手元では plan を実行しない。plan は PR の CI（job `plan`）が plan 用のロールで行い、要約を PR に出す（L292）
 - 次の操作は所有者が行い、Claude は実行しない（settings の deny にある）: `terraform apply`・`destroy`・`import`・`state`・`output`・`show`・`console` など state を書き換える・値を表示するコマンド、`terraform init -migrate-state`、`gh secret set`、`gh variable set`・`delete`、`gh workflow run`、`gh run rerun`、保留中のデプロイの承認、`gh api` の書き込み、`aws`
 - `*.tfvars`、`*.tfplan`、`.terraform/`、`backend.hcl` を読まない（settings の Read の deny）。秘密の値と、アカウント ID、ロールの ARN、バケット名を成果物・Issue・PR・報告に書かない（`security.md`）
+
+段階 9（infra）では、段階 8 の表のコマンドに加えて次の形を使う（infra の settings の allow にある。段階 9 で足す許可は無い。L341）:
+
+| すること | コマンド |
+|---|---|
+| 監視のモジュールの静的検査（CI の `terraform-check` と同じ単位） | モジュールごとに `tflint --chdir=observability/<モジュール> --config=../../.tflint.hcl` |
+| 発報試験の apply の実行（9-7） | `gh run list --workflow apply.yml --branch main --limit 100 --json databaseId,headSha,conclusion,createdAt,url,event`、`gh run view <番号> --json jobs,conclusion,headSha,createdAt,url` |
+| 試験のしきい値の変数が無いこと（9-7） | `gh variable list` |
+
+- 段階 9 でも、変数の設定（`gh variable set`・`delete`）、workflow の起動（`gh workflow run`）、保留中のデプロイの承認、`aws` は所有者が行い、Claude は実行しない（settings の deny にある。発報試験の操作と BE の停止を含む）
+- New Relic の画面の URL、アカウント ID、ライセンスキーと User キーの値、通知先のメールアドレスを、成果物・Issue・PR・報告に書かない（`security.md`）
 
 - 固定先のファイルは `git show` で読むだけにし、作業ツリーにコピーしない。取り出し先（`.ccsdd/inputs/`）は gate-check と雛形のコマンドが書き、AI は編集しない
 - 依存の導入（`npm ci`、`npm install`）と、ビルド・試験の設定の変更は行わない。依存が足りないときは報告する

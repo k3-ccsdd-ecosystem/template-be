@@ -242,6 +242,20 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 - `generated[]` の指摘（すべてエラー）: 生成物が無い（`generated.missing`）、先頭の 20 行に `生成元:` の行が無い（`generated.source.missing`）、生成元が入力記録の行と違う（`generated.source.mismatch`）。入力記録に `input` の行が無ければ検査しない（入力記録の検査が報告する）
 - 判定記録の「判定者」の GitHub アカウントの形（[gates.md](../process/gates.md) の「判定記録」）は、`record.fields` の `pattern` で表す。合わなければ `field.invalid`
 
+### 段階 9 で足したキー
+
+[gates.md](../process/gates.md) の「段階 9 の完了条件」を、宣言で表すためのキー。
+
+| キー | 内容 |
+|---|---|
+| `previous` | 同じリポジトリの前の段階の検査（判定でだけ行う。検査の ID は `previous`）。`record`（`stage`、`decisions`）は、判定記録 `gates/gate-<stage>.md` があり判定が `decisions` のどれかであること。無ければ `previous.record.missing`、違えば `previous.record.decision`。`passing`（段階番号の配列）は、各段階の完了条件の検査（判定記録を含む。PR ごとの検査と同じ形）が合格であること。不合格なら `previous.failed`（すべてエラー）。この段階より前の段階だけを書ける |
+| `tables[].dirs.alsoListedIn` | `dirs` の「各ディレクトリが値にある」の検査で、別ファイルの表の列（`file`、`section`、`column` の配列）の値も一覧とみなす（例: 監視のモジュールは SLI 定義かアラート一覧にあればよい） |
+| `tables[].dirs.unlisted` | `false` なら、`dirs` の「各ディレクトリが値にある」の検査をせず、値のディレクトリがあることだけを見る（既定は `true`） |
+| `artifacts[].headings` | 節 `section` の直下に、見出しが `pattern`（正規表現）に合う節が 1 つ以上あること。無ければ `section.heading.missing`（エラー） |
+| `coverage[].inHeading` | `referencedIn` の参照を、この正規表現に合う見出しの行に限る。最初の捕捉グループがその ID であること（例: Runbook の `初動: ALT-<n>`） |
+
+- `previous` は前の段階の検査をすべて動かすため、`--subitem` では行わない
+
 ### 規則を変えるとき
 
 1. [gates.md](../process/gates.md) の完了条件を、設計 PR で直す

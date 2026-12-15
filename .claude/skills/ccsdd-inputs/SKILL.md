@@ -24,7 +24,7 @@ metadata:
 
 ## 手順
 
-1. 作業ブランチを用意する（`git-issue-pr.md` の「段階 3〜8 の作業ブランチ」の 1〜3）
+1. 作業ブランチを用意する（`git-issue-pr.md` の「段階 3〜9 の作業ブランチ」の 1〜3）
 2. 入力記録の有無と引数で、行うことを 1 つ決める
    - 入力記録が無い: 3 以降で作る
    - 入力記録があり、更新の理由がある: 3 以降で、前段階のリポジトリの行のコミットと参照する ID を新しくし、「更新履歴」に変わった入力ごとに 1 行足す（理由に渡された URL）。更新で入力の行が増えたとき（段階の必須の入力が増えた）は、増えた入力の行の旧コミットに「追加」と書く（L209）。増えた入力の行の理由には、渡された理由ではなく、製品に core の版を入れた追従の PR の URL を書く（L228）: `git log -1 --format=%H origin/main -- core.lock` でコミットを求め、`gh pr list --state merged --search <コミット> --json url --jq '.[0].url'` で PR の URL を引く。引けなければ `https://github.com/<組織>/<リポジトリ>/commit/<コミット>`（組織とリポジトリは `gh repo view --json nameWithOwner --jq .nameWithOwner`）を書く
