@@ -145,17 +145,19 @@
 
 ### 計装の分担
 
-計装に要る変更を、be、fe、infra に分ける。
+計装に要る変更を、be、fe、infra に分ける。計装の依存（be の APM エージェント `newrelic`、fe のブラウザエージェント `@newrelic/browser-agent`）は、ほかの依存と同じく雛形 template-be・template-fe の `package.json` と lock ファイルが持ち、製品は雛形への追従で受け取る。9-4 の依頼を受けた be と fe の実装ループが書くのはコードだけ。
 
 | リポジトリ | 持つこと |
 |---|---|
-| be | APM エージェント（`newrelic`）を実行時の依存に入れる。ルートのパターンでトランザクション名を付けるミドルウェア。ログに業務データ（例: ToDo の本文）を含めない。ライセンスキーが無い環境（手元、CI の BE の起動と試験）で、今と同じに起動して試験が合格する |
-| fe | ブラウザエージェント（`@newrelic/browser-agent`）を入口のファイルの先頭で、ビルド時の値から初期化する。値が無いビルド（手元、E2E）では初期化しない。値の名前は template-fe の構成規約 |
+| be | ルートのパターンでトランザクション名を付けるミドルウェア。ログに業務データ（例: ToDo の本文）を含めない。ライセンスキーが無い環境（手元、CI の BE の起動と試験）で、今と同じに起動して試験が合格する |
+| fe | ブラウザエージェントを入口のファイルの先頭で、ビルド時の値から初期化する。値が無いビルド（手元、E2E）では初期化しない。値の名前は template-fe の構成規約 |
 | infra | BE の起動の形（systemd のユニットの起動の引数 `--import newrelic/esm-loader.mjs`、環境変数 `NEW_RELIC_APP_NAME`、ログの転送の設定）、ライセンスキーの読み方、Infrastructure エージェント、ブラウザのアプリ（`newrelic_browser_application`）と、その値をデプロイの workflow が fe のビルドに渡すこと |
 
-- ライセンスキーは、所有者が SSM Parameter Store の SecureString に置く。BE のホストは、ユニットの起動の前にインスタンスのロールでそのパラメータを読み、root だけが読める `/run` の下のファイルに書いて、ユニットに環境変数 `NEW_RELIC_LICENSE_KEY` で渡す。Terraform はパラメータを作らず、値を読むデータソースを使わない（state に値を入れない）。インスタンスのロールに、そのパラメータだけを読む権限を足す
+- 依存は be と fe の settings が編集を拒否し（`package.json` と `package-lock.json`）、rule `commands.md` が導入を禁じるため、製品の実装ループでは入れられない。core への追従は雛形の `package.json` で製品のものを上書きする
+- ライセンスキーは、所有者が SSM Parameter Store の SecureString（パラメータ名は template-infra の構成規約）に置く。BE のホストは、ユニットの起動の前にインスタンスのロールでそのパラメータを読み、root だけが読める `/run` の下のファイルに書いて、ユニットに環境変数 `NEW_RELIC_LICENSE_KEY` で渡す。Terraform はパラメータを作らず、値を読むデータソースを使わない（state に値を入れない）。インスタンスのロールに、そのパラメータだけを読む権限を足す
 - infra の起動の形の変更（`--import`）は、be の取り込みがデプロイされた後に apply する。先に apply すると、BE がパッケージを持たず起動しない。9-5 は、この変更を含む Issue の完了の条件に「8-8 の稼働記録のデプロイの be のコミットが、計装の取り込みを含む」を書く
-- ブラウザの値は、IaC の出力（名前は template-infra の構成規約）からデプロイの workflow が読み、fe のビルドの環境変数に渡す。New Relic のアカウント ID を値に含めずに初期化できるかは実装で確かめる。含めないと初期化できなければ、アカウント ID が公開の配信物に入るため、所有者の判断を仰いでから進める
+- ブラウザの値は、IaC の出力 `browser_application_id`・`browser_license_key`（ブラウザ用のライセンスキー）からデプロイの workflow が読み、fe のビルドの環境変数 `VITE_NEW_RELIC_APPLICATION_ID`・`VITE_NEW_RELIC_LICENSE_KEY` に渡す。出力が無いときは値を渡さず、fe は初期化しない
+- ブラウザエージェントは `loader_config` を使わずに初期化する。New Relic のアカウント ID と `trustKey` を、出力にもビルドの値にも入れない。アカウント ID は公開の配信物に入ると秘匿できない。省いて失うのは AJAX の分散トレーシングのヘッダーだけ
 
 ### 9-4 の依頼の受け取り
 
@@ -179,7 +181,8 @@
 - 段階 8 の決まり（[stage-08.md](./stage-08.md) の「plan と apply」）のとおり。Claude は手元で plan せず、apply しない。apply は main へのマージの後に、所有者が承認した job だけが行う
 - New Relic の provider の認証は、workflow が環境変数 `NEW_RELIC_API_KEY`・`NEW_RELIC_ACCOUNT_ID`・`NEW_RELIC_REGION` で渡す。Terraform のコードと値のファイルに書かない
 - User キーは、所有者が SSM Parameter Store の SecureString（AWS 管理の鍵）に置き、GitHub の secret に置かない。plan と apply の job は、OIDC で引き受けたロールでそのパラメータを読み、値をマスクして `NEW_RELIC_API_KEY` に入れてから Terraform を動かす
-- パラメータ名、アカウント ID、リージョンは、GitHub の変数 `NEW_RELIC_API_KEY_PARAMETER`、`NEW_RELIC_ACCOUNT_ID`、`NEW_RELIC_REGION` で渡す。アカウント ID も実行のログでマスクする
+- パラメータ名とリージョンは GitHub の変数 `NEW_RELIC_API_KEY_PARAMETER`、`NEW_RELIC_REGION` で、アカウント ID は GitHub の secret `NEW_RELIC_ACCOUNT_ID` で渡す。変数は実行のログで自動では伏せられず、step の見出しに値が出るため、アカウント ID を変数に置かない
+- plan 用のロールがパラメータを読めないときの権限は、製品が `bootstrap/` に置く別のファイルで足す。雛形の `bootstrap/` のファイルは変えない（手順は template-infra の README）
 - 通知先のメールアドレスは、`sensitive` の変数 `alert_email` にし、CI では secret `ALERT_EMAIL` から `TF_VAR_alert_email` で渡す
 - 試験のしきい値は、変数 `alert_test_thresholds`（`ALT` の ID からしきい値への map。既定は空）で、CI では GitHub の変数 `ALERT_TEST_THRESHOLDS` から渡す。各アラート条件は、この map に自分の ID があればそのしきい値を使う
 - 最初の監視の実装の PR の plan が New Relic の認証で失敗したら、所有者の設定の問題のため、9-6 の skill はコードを直さずに、確かめた事実を報告して止まる
