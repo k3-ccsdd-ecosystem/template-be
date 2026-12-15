@@ -56,7 +56,7 @@ var require_identity = __commonJS({
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
     var isMap2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
     var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
-    var isScalar2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
+    var isScalar3 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
     var isSeq2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
     function isCollection(node) {
       if (node && typeof node === "object")
@@ -78,7 +78,7 @@ var require_identity = __commonJS({
         }
       return false;
     }
-    var hasAnchor = (node) => (isScalar2(node) || isCollection(node)) && !!node.anchor;
+    var hasAnchor = (node) => (isScalar3(node) || isCollection(node)) && !!node.anchor;
     exports.ALIAS = ALIAS2;
     exports.DOC = DOC;
     exports.MAP = MAP;
@@ -93,7 +93,7 @@ var require_identity = __commonJS({
     exports.isMap = isMap2;
     exports.isNode = isNode;
     exports.isPair = isPair;
-    exports.isScalar = isScalar2;
+    exports.isScalar = isScalar3;
     exports.isSeq = isSeq2;
   }
 });
@@ -744,7 +744,7 @@ var require_Scalar = __commonJS({
     var Node = require_Node();
     var toJS = require_toJS();
     var isScalarValue = (value) => !value || typeof value !== "function" && typeof value !== "object";
-    var Scalar = class extends Node.NodeBase {
+    var Scalar2 = class extends Node.NodeBase {
       constructor(value) {
         super(identity.SCALAR);
         this.value = value;
@@ -756,12 +756,12 @@ var require_Scalar = __commonJS({
         return String(this.value);
       }
     };
-    Scalar.BLOCK_FOLDED = "BLOCK_FOLDED";
-    Scalar.BLOCK_LITERAL = "BLOCK_LITERAL";
-    Scalar.PLAIN = "PLAIN";
-    Scalar.QUOTE_DOUBLE = "QUOTE_DOUBLE";
-    Scalar.QUOTE_SINGLE = "QUOTE_SINGLE";
-    exports.Scalar = Scalar;
+    Scalar2.BLOCK_FOLDED = "BLOCK_FOLDED";
+    Scalar2.BLOCK_LITERAL = "BLOCK_LITERAL";
+    Scalar2.PLAIN = "PLAIN";
+    Scalar2.QUOTE_DOUBLE = "QUOTE_DOUBLE";
+    Scalar2.QUOTE_SINGLE = "QUOTE_SINGLE";
+    exports.Scalar = Scalar2;
     exports.isScalarValue = isScalarValue;
   }
 });
@@ -772,7 +772,7 @@ var require_createNode = __commonJS({
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var defaultTagPrefix = "tag:yaml.org,2002:";
     function findTagObject(value, tagName, tags) {
       if (tagName) {
@@ -817,7 +817,7 @@ var require_createNode = __commonJS({
           value = value.toJSON();
         }
         if (!value || typeof value !== "object") {
-          const node2 = new Scalar.Scalar(value);
+          const node2 = new Scalar2.Scalar(value);
           if (ref)
             ref.node = node2;
           return node2;
@@ -828,7 +828,7 @@ var require_createNode = __commonJS({
         onTagObj(tagObj);
         delete ctx.onTagObj;
       }
-      const node = tagObj?.createNode ? tagObj.createNode(ctx.schema, value, ctx) : typeof tagObj?.nodeClass?.from === "function" ? tagObj.nodeClass.from(ctx.schema, value, ctx) : new Scalar.Scalar(value);
+      const node = tagObj?.createNode ? tagObj.createNode(ctx.schema, value, ctx) : typeof tagObj?.nodeClass?.from === "function" ? tagObj.nodeClass.from(ctx.schema, value, ctx) : new Scalar2.Scalar(value);
       if (tagName)
         node.tag = tagName;
       else if (!tagObj.default)
@@ -1141,7 +1141,7 @@ ${indent}${text.slice(fold + 1, end2)}`;
 var require_stringifyString = __commonJS({
   "node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
     "use strict";
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var foldFlowLines = require_foldFlowLines();
     var getFoldOptions = (ctx, isBlock) => ({
       indentAtStart: isBlock ? ctx.indent.length : ctx.indentAtStart,
@@ -1284,7 +1284,7 @@ ${indent}`) + "'";
         return quotedString(value, ctx);
       }
       const indent = ctx.indent || (ctx.forceBlockIndent || containsDocumentMarker(value) ? "  " : "");
-      const literal = blockQuote === "literal" ? true : blockQuote === "folded" || type === Scalar.Scalar.BLOCK_FOLDED ? false : type === Scalar.Scalar.BLOCK_LITERAL ? true : !lineLengthOverLimit(value, lineWidth, indent.length);
+      const literal = blockQuote === "literal" ? true : blockQuote === "folded" || type === Scalar2.Scalar.BLOCK_FOLDED ? false : type === Scalar2.Scalar.BLOCK_LITERAL ? true : !lineLengthOverLimit(value, lineWidth, indent.length);
       if (!value)
         return literal ? "|\n" : ">\n";
       let chomp;
@@ -1339,7 +1339,7 @@ ${indent}`) + "'";
         const foldedValue = value.replace(/\n+/g, "\n$&").replace(/(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?/g, "$1$2").replace(/\n+/g, `$&${indent}`);
         let literalFallback = false;
         const foldOptions = getFoldOptions(ctx, true);
-        if (blockQuote !== "folded" && type !== Scalar.Scalar.BLOCK_FOLDED) {
+        if (blockQuote !== "folded" && type !== Scalar2.Scalar.BLOCK_FOLDED) {
           foldOptions.onOverflow = () => {
             literalFallback = true;
           };
@@ -1362,7 +1362,7 @@ ${indent}${start}${value}${end}`;
       if (/^[\n\t ,[\]{}#&*!|>'"%@`]|^[?-]$|^[?-][ \t]|[\n:][ \t]|[ \t]\n|[\n\t ]#|[\n\t :]$/.test(value)) {
         return implicitKey || inFlow || !value.includes("\n") ? quotedString(value, ctx) : blockString(item, ctx, onComment, onChompKeep);
       }
-      if (!implicitKey && !inFlow && type !== Scalar.Scalar.PLAIN && value.includes("\n")) {
+      if (!implicitKey && !inFlow && type !== Scalar2.Scalar.PLAIN && value.includes("\n")) {
         return blockString(item, ctx, onComment, onChompKeep);
       }
       if (containsDocumentMarker(value)) {
@@ -1387,20 +1387,20 @@ ${indent}`);
       const { implicitKey, inFlow } = ctx;
       const ss = typeof item.value === "string" ? item : Object.assign({}, item, { value: String(item.value) });
       let { type } = item;
-      if (type !== Scalar.Scalar.QUOTE_DOUBLE) {
+      if (type !== Scalar2.Scalar.QUOTE_DOUBLE) {
         if (/[\x00-\x08\x0b-\x1f\x7f-\x9f\u{D800}-\u{DFFF}]/u.test(ss.value))
-          type = Scalar.Scalar.QUOTE_DOUBLE;
+          type = Scalar2.Scalar.QUOTE_DOUBLE;
       }
       const _stringify = (_type) => {
         switch (_type) {
-          case Scalar.Scalar.BLOCK_FOLDED:
-          case Scalar.Scalar.BLOCK_LITERAL:
+          case Scalar2.Scalar.BLOCK_FOLDED:
+          case Scalar2.Scalar.BLOCK_LITERAL:
             return implicitKey || inFlow ? quotedString(ss.value, ctx) : blockString(ss, ctx, onComment, onChompKeep);
-          case Scalar.Scalar.QUOTE_DOUBLE:
+          case Scalar2.Scalar.QUOTE_DOUBLE:
             return doubleQuotedString(ss.value, ctx);
-          case Scalar.Scalar.QUOTE_SINGLE:
+          case Scalar2.Scalar.QUOTE_SINGLE:
             return singleQuotedString(ss.value, ctx);
-          case Scalar.Scalar.PLAIN:
+          case Scalar2.Scalar.PLAIN:
             return plainString(ss, ctx, onComment, onChompKeep);
           default:
             return null;
@@ -1549,7 +1549,7 @@ var require_stringifyPair = __commonJS({
   "node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var stringify = require_stringify();
     var stringifyComment = require_stringifyComment();
     function stringifyPair({ key, value }, ctx, onComment, onChompKeep) {
@@ -1564,7 +1564,7 @@ var require_stringifyPair = __commonJS({
           throw new Error(msg);
         }
       }
-      let explicitKey = !simpleKeys && (!key || keyComment && value == null && !ctx.inFlow || identity.isCollection(key) || (identity.isScalar(key) ? key.type === Scalar.Scalar.BLOCK_FOLDED || key.type === Scalar.Scalar.BLOCK_LITERAL : typeof key === "object"));
+      let explicitKey = !simpleKeys && (!key || keyComment && value == null && !ctx.inFlow || identity.isCollection(key) || (identity.isScalar(key) ? key.type === Scalar2.Scalar.BLOCK_FOLDED || key.type === Scalar2.Scalar.BLOCK_LITERAL : typeof key === "object"));
       ctx = Object.assign({}, ctx, {
         allNullValues: false,
         implicitKey: !explicitKey && (simpleKeys || !allNullValues),
@@ -1704,19 +1704,19 @@ var require_merge = __commonJS({
   "node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var MERGE_KEY = "<<";
     var merge = {
       identify: (value) => value === MERGE_KEY || typeof value === "symbol" && value.description === MERGE_KEY,
       default: "key",
       tag: "tag:yaml.org,2002:merge",
       test: /^<<$/,
-      resolve: () => Object.assign(new Scalar.Scalar(Symbol(MERGE_KEY)), {
+      resolve: () => Object.assign(new Scalar2.Scalar(Symbol(MERGE_KEY)), {
         addToJSMap: addMergeToJSMap
       }),
       stringify: () => MERGE_KEY
     };
-    var isMergeKey = (ctx, key) => (merge.identify(key) || identity.isScalar(key) && (!key.type || key.type === Scalar.Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
+    var isMergeKey = (ctx, key) => (merge.identify(key) || identity.isScalar(key) && (!key.type || key.type === Scalar2.Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
     function addMergeToJSMap(ctx, map, value) {
       const source = resolveAliasValue(ctx, value);
       if (identity.isSeq(source))
@@ -1875,13 +1875,13 @@ var require_stringifyCollection = __commonJS({
       const stringify2 = flow ? stringifyFlowCollection : stringifyBlockCollection;
       return stringify2(collection, ctx, options);
     }
-    function stringifyBlockCollection({ comment, items }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
+    function stringifyBlockCollection({ comment, items: items2 }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
       const { indent, options: { commentString } } = ctx;
       const itemCtx = Object.assign({}, ctx, { indent: itemIndent, type: null });
       let chompKeep = false;
       const lines = [];
-      for (let i = 0; i < items.length; ++i) {
-        const item = items[i];
+      for (let i = 0; i < items2.length; ++i) {
+        const item = items2[i];
         let comment2 = null;
         if (identity.isNode(item)) {
           if (!chompKeep && item.spaceBefore)
@@ -1924,7 +1924,7 @@ ${indent}${line}` : "\n";
         onChompKeep();
       return str;
     }
-    function stringifyFlowCollection({ items }, ctx, { flowChars, itemIndent }) {
+    function stringifyFlowCollection({ items: items2 }, ctx, { flowChars, itemIndent }) {
       const { indent, indentStep, flowCollectionPadding: fcPadding, options: { commentString } } = ctx;
       itemIndent += indentStep;
       const itemCtx = Object.assign({}, ctx, {
@@ -1935,8 +1935,8 @@ ${indent}${line}` : "\n";
       let reqNewline = false;
       let linesAtValue = 0;
       const lines = [];
-      for (let i = 0; i < items.length; ++i) {
-        const item = items[i];
+      for (let i = 0; i < items2.length; ++i) {
+        const item = items2[i];
         let comment = null;
         if (identity.isNode(item)) {
           if (item.spaceBefore)
@@ -1967,7 +1967,7 @@ ${indent}${line}` : "\n";
           reqNewline = true;
         let str = stringify.stringify(item, itemCtx, () => comment = null);
         reqNewline || (reqNewline = lines.length > linesAtValue || str.includes("\n"));
-        if (i < items.length - 1) {
+        if (i < items2.length - 1) {
           str += ",";
         } else if (ctx.options.trailingComma) {
           if (ctx.options.lineWidth > 0) {
@@ -2023,10 +2023,10 @@ var require_YAMLMap = __commonJS({
     var Collection = require_Collection();
     var identity = require_identity();
     var Pair = require_Pair();
-    var Scalar = require_Scalar();
-    function findPair(items, key) {
+    var Scalar2 = require_Scalar();
+    function findPair(items2, key) {
       const k = identity.isScalar(key) ? key.value : key;
-      for (const it of items) {
+      for (const it of items2) {
         if (identity.isPair(it)) {
           if (it.key === key || it.key === k)
             return it;
@@ -2090,7 +2090,7 @@ var require_YAMLMap = __commonJS({
         if (prev) {
           if (!overwrite)
             throw new Error(`Key ${_pair.key} already set`);
-          if (identity.isScalar(prev.value) && Scalar.isScalarValue(_pair.value))
+          if (identity.isScalar(prev.value) && Scalar2.isScalarValue(_pair.value))
             prev.value.value = _pair.value;
           else
             prev.value = _pair.value;
@@ -2188,7 +2188,7 @@ var require_YAMLSeq = __commonJS({
     var stringifyCollection = require_stringifyCollection();
     var Collection = require_Collection();
     var identity = require_identity();
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var toJS = require_toJS();
     var YAMLSeq = class extends Collection.Collection {
       static get tagName() {
@@ -2245,7 +2245,7 @@ var require_YAMLSeq = __commonJS({
         if (typeof idx !== "number")
           throw new Error(`Expected a valid index, not ${key}.`);
         const prev = this.items[idx];
-        if (identity.isScalar(prev) && Scalar.isScalarValue(value))
+        if (identity.isScalar(prev) && Scalar2.isScalarValue(value))
           prev.value = value;
         else
           this.items[idx] = value;
@@ -2341,14 +2341,14 @@ var require_string = __commonJS({
 var require_null = __commonJS({
   "node_modules/yaml/dist/schema/common/null.js"(exports) {
     "use strict";
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var nullTag = {
       identify: (value) => value == null,
-      createNode: () => new Scalar.Scalar(null),
+      createNode: () => new Scalar2.Scalar(null),
       default: true,
       tag: "tag:yaml.org,2002:null",
       test: /^(?:~|[Nn]ull|NULL)?$/,
-      resolve: () => new Scalar.Scalar(null),
+      resolve: () => new Scalar2.Scalar(null),
       stringify: ({ source }, ctx) => typeof source === "string" && nullTag.test.test(source) ? source : ctx.options.nullStr
     };
     exports.nullTag = nullTag;
@@ -2359,13 +2359,13 @@ var require_null = __commonJS({
 var require_bool = __commonJS({
   "node_modules/yaml/dist/schema/core/bool.js"(exports) {
     "use strict";
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var boolTag = {
       identify: (value) => typeof value === "boolean",
       default: true,
       tag: "tag:yaml.org,2002:bool",
       test: /^(?:[Tt]rue|TRUE|[Ff]alse|FALSE)$/,
-      resolve: (str) => new Scalar.Scalar(str[0] === "t" || str[0] === "T"),
+      resolve: (str) => new Scalar2.Scalar(str[0] === "t" || str[0] === "T"),
       stringify({ source, value }, ctx) {
         if (source && boolTag.test.test(source)) {
           const sv = source[0] === "t" || source[0] === "T";
@@ -2410,7 +2410,7 @@ var require_stringifyNumber = __commonJS({
 var require_float = __commonJS({
   "node_modules/yaml/dist/schema/core/float.js"(exports) {
     "use strict";
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
     var floatNaN = {
       identify: (value) => typeof value === "number",
@@ -2438,7 +2438,7 @@ var require_float = __commonJS({
       tag: "tag:yaml.org,2002:float",
       test: /^[-+]?(?:\.[0-9]+|[0-9]+\.[0-9]*)$/,
       resolve(str) {
-        const node = new Scalar.Scalar(parseFloat(str));
+        const node = new Scalar2.Scalar(parseFloat(str));
         const dot = str.indexOf(".");
         if (dot !== -1 && str[str.length - 1] === "0")
           node.minFractionDigits = str.length - dot - 1;
@@ -2529,7 +2529,7 @@ var require_schema = __commonJS({
 var require_schema2 = __commonJS({
   "node_modules/yaml/dist/schema/json/schema.js"(exports) {
     "use strict";
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var map = require_map();
     var seq = require_seq();
     function intIdentify(value) {
@@ -2546,7 +2546,7 @@ var require_schema2 = __commonJS({
       },
       {
         identify: (value) => value == null,
-        createNode: () => new Scalar.Scalar(null),
+        createNode: () => new Scalar2.Scalar(null),
         default: true,
         tag: "tag:yaml.org,2002:null",
         test: /^null$/,
@@ -2597,7 +2597,7 @@ var require_binary = __commonJS({
   "node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
     "use strict";
     var node_buffer = __require("buffer");
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var stringifyString = require_stringifyString();
     var binary = {
       identify: (value) => value instanceof Uint8Array,
@@ -2641,15 +2641,15 @@ var require_binary = __commonJS({
         } else {
           throw new Error("This environment does not support writing binary tags; either Buffer or btoa is required");
         }
-        type ?? (type = Scalar.Scalar.BLOCK_LITERAL);
-        if (type !== Scalar.Scalar.QUOTE_DOUBLE) {
+        type ?? (type = Scalar2.Scalar.BLOCK_LITERAL);
+        if (type !== Scalar2.Scalar.QUOTE_DOUBLE) {
           const lineWidth = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth);
           const n = Math.ceil(str.length / lineWidth);
           const lines = new Array(n);
           for (let i = 0, o = 0; i < n; ++i, o += lineWidth) {
             lines[i] = str.substr(o, lineWidth);
           }
-          str = lines.join(type === Scalar.Scalar.BLOCK_LITERAL ? "\n" : " ");
+          str = lines.join(type === Scalar2.Scalar.BLOCK_LITERAL ? "\n" : " ");
         }
         return stringifyString.stringifyString({ comment, type, value: str }, ctx, onComment, onChompKeep);
       }
@@ -2664,7 +2664,7 @@ var require_pairs = __commonJS({
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var YAMLSeq = require_YAMLSeq();
     function resolvePairs(seq, onError) {
       if (identity.isSeq(seq)) {
@@ -2675,7 +2675,7 @@ var require_pairs = __commonJS({
           else if (identity.isMap(item)) {
             if (item.items.length > 1)
               onError("Each pair must have its own sequence indicator");
-            const pair = item.items[0] || new Pair.Pair(new Scalar.Scalar(null));
+            const pair = item.items[0] || new Pair.Pair(new Scalar2.Scalar(null));
             if (item.commentBefore)
               pair.key.commentBefore = pair.key.commentBefore ? `${item.commentBefore}
 ${pair.key.commentBefore}` : item.commentBefore;
@@ -2818,7 +2818,7 @@ var require_omap = __commonJS({
 var require_bool2 = __commonJS({
   "node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
     "use strict";
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     function boolStringify({ value, source }, ctx) {
       const boolObj = value ? trueTag : falseTag;
       if (source && boolObj.test.test(source))
@@ -2830,7 +2830,7 @@ var require_bool2 = __commonJS({
       default: true,
       tag: "tag:yaml.org,2002:bool",
       test: /^(?:Y|y|[Yy]es|YES|[Tt]rue|TRUE|[Oo]n|ON)$/,
-      resolve: () => new Scalar.Scalar(true),
+      resolve: () => new Scalar2.Scalar(true),
       stringify: boolStringify
     };
     var falseTag = {
@@ -2838,7 +2838,7 @@ var require_bool2 = __commonJS({
       default: true,
       tag: "tag:yaml.org,2002:bool",
       test: /^(?:N|n|[Nn]o|NO|[Ff]alse|FALSE|[Oo]ff|OFF)$/,
-      resolve: () => new Scalar.Scalar(false),
+      resolve: () => new Scalar2.Scalar(false),
       stringify: boolStringify
     };
     exports.falseTag = falseTag;
@@ -2850,7 +2850,7 @@ var require_bool2 = __commonJS({
 var require_float2 = __commonJS({
   "node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
     "use strict";
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
     var floatNaN = {
       identify: (value) => typeof value === "number",
@@ -2878,7 +2878,7 @@ var require_float2 = __commonJS({
       tag: "tag:yaml.org,2002:float",
       test: /^[-+]?(?:[0-9][0-9_]*)?\.[0-9_]*$/,
       resolve(str) {
-        const node = new Scalar.Scalar(parseFloat(str.replace(/_/g, "")));
+        const node = new Scalar2.Scalar(parseFloat(str.replace(/_/g, "")));
         const dot = str.indexOf(".");
         if (dot !== -1) {
           const f = str.substring(dot + 1).replace(/_/g, "");
@@ -3974,12 +3974,12 @@ var require_util_map_includes = __commonJS({
   "node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
     "use strict";
     var identity = require_identity();
-    function mapIncludes(ctx, items, search) {
+    function mapIncludes(ctx, items2, search) {
       const { uniqueKeys } = ctx.options;
       if (uniqueKeys === false)
         return false;
       const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a, b) => a === b || identity.isScalar(a) && identity.isScalar(b) && a.value === b.value;
-      return items.some((pair) => isEqual(pair.key, search));
+      return items2.some((pair) => isEqual(pair.key, search));
     }
     exports.mapIncludes = mapIncludes;
   }
@@ -4386,7 +4386,7 @@ var require_compose_collection = __commonJS({
   "node_modules/yaml/dist/compose/compose-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var YAMLMap = require_YAMLMap();
     var YAMLSeq = require_YAMLSeq();
     var resolveBlockMap = require_resolve_block_map();
@@ -4435,7 +4435,7 @@ var require_compose_collection = __commonJS({
       }
       const coll = resolveCollection(CN, ctx, token, onError, tagName, tag);
       const res = tag.resolve?.(coll, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg), ctx.options) ?? coll;
-      const node = identity.isNode(res) ? res : new Scalar.Scalar(res);
+      const node = identity.isNode(res) ? res : new Scalar2.Scalar(res);
       node.range = coll.range;
       node.tag = tagName;
       if (tag?.format)
@@ -4450,13 +4450,13 @@ var require_compose_collection = __commonJS({
 var require_resolve_block_scalar = __commonJS({
   "node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
     "use strict";
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     function resolveBlockScalar(ctx, scalar, onError) {
       const start = scalar.offset;
       const header = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
       if (!header)
         return { value: "", type: null, comment: "", range: [start, start, start] };
-      const type = header.mode === ">" ? Scalar.Scalar.BLOCK_FOLDED : Scalar.Scalar.BLOCK_LITERAL;
+      const type = header.mode === ">" ? Scalar2.Scalar.BLOCK_FOLDED : Scalar2.Scalar.BLOCK_LITERAL;
       const lines = scalar.source ? splitLines(scalar.source) : [];
       let chompStart = lines.length;
       for (let i = lines.length - 1; i >= 0; --i) {
@@ -4518,7 +4518,7 @@ var require_resolve_block_scalar = __commonJS({
           onError(offset - content.length - (crlf ? 2 : 1), "BAD_INDENT", message);
           indent = "";
         }
-        if (type === Scalar.Scalar.BLOCK_LITERAL) {
+        if (type === Scalar2.Scalar.BLOCK_LITERAL) {
           value += sep + indent.slice(trimIndent) + content;
           sep = "\n";
         } else if (indent.length > trimIndent || content[0] === "	") {
@@ -4633,7 +4633,7 @@ var require_resolve_block_scalar = __commonJS({
 var require_resolve_flow_scalar = __commonJS({
   "node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
     "use strict";
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var resolveEnd = require_resolve_end();
     function resolveFlowScalar(scalar, strict, onError) {
       const { offset, type, source, end } = scalar;
@@ -4642,15 +4642,15 @@ var require_resolve_flow_scalar = __commonJS({
       const _onError = (rel, code, msg) => onError(offset + rel, code, msg);
       switch (type) {
         case "scalar":
-          _type = Scalar.Scalar.PLAIN;
+          _type = Scalar2.Scalar.PLAIN;
           value = plainValue(source, _onError);
           break;
         case "single-quoted-scalar":
-          _type = Scalar.Scalar.QUOTE_SINGLE;
+          _type = Scalar2.Scalar.QUOTE_SINGLE;
           value = singleQuotedValue(source, _onError);
           break;
         case "double-quoted-scalar":
-          _type = Scalar.Scalar.QUOTE_DOUBLE;
+          _type = Scalar2.Scalar.QUOTE_DOUBLE;
           value = doubleQuotedValue(source, _onError);
           break;
         /* istanbul ignore next should not happen */
@@ -4855,7 +4855,7 @@ var require_compose_scalar = __commonJS({
   "node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
     function composeScalar(ctx, token, tagToken, onError) {
@@ -4873,11 +4873,11 @@ var require_compose_scalar = __commonJS({
       let scalar;
       try {
         const res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
-        scalar = identity.isScalar(res) ? res : new Scalar.Scalar(res);
+        scalar = identity.isScalar(res) ? res : new Scalar2.Scalar(res);
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
         onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg);
-        scalar = new Scalar.Scalar(value);
+        scalar = new Scalar2.Scalar(value);
       }
       scalar.range = range;
       scalar.source = value;
@@ -5638,7 +5638,7 @@ var require_cst = __commonJS({
     var FLOW_END = "";
     var SCALAR = "";
     var isCollection = (token) => !!token && "items" in token;
-    var isScalar2 = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
+    var isScalar3 = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
     function prettyToken(token) {
       switch (token) {
         case BOM:
@@ -5722,7 +5722,7 @@ var require_cst = __commonJS({
     exports.FLOW_END = FLOW_END;
     exports.SCALAR = SCALAR;
     exports.isCollection = isCollection;
-    exports.isScalar = isScalar2;
+    exports.isScalar = isScalar3;
     exports.prettyToken = prettyToken;
     exports.tokenType = tokenType;
   }
@@ -7252,7 +7252,7 @@ var require_public_api = __commonJS({
         return docs;
       return Object.assign([], { empty: true }, composer$1.streamInfo());
     }
-    function parseDocument2(source, options = {}) {
+    function parseDocument3(source, options = {}) {
       const { lineCounter: lineCounter2, prettyErrors } = parseOptions(options);
       const parser$1 = new parser.Parser(lineCounter2?.addNewLine);
       const composer$1 = new composer.Composer(options);
@@ -7278,7 +7278,7 @@ var require_public_api = __commonJS({
       } else if (options === void 0 && reviver && typeof reviver === "object") {
         options = reviver;
       }
-      const doc = parseDocument2(src, options);
+      const doc = parseDocument3(src, options);
       if (!doc)
         return null;
       doc.warnings.forEach((warning) => log.warn(doc.options.logLevel, warning));
@@ -7314,7 +7314,7 @@ var require_public_api = __commonJS({
     }
     exports.parse = parse3;
     exports.parseAllDocuments = parseAllDocuments;
-    exports.parseDocument = parseDocument2;
+    exports.parseDocument = parseDocument3;
     exports.stringify = stringify;
   }
 });
@@ -7330,7 +7330,7 @@ var require_dist = __commonJS({
     var Alias = require_Alias();
     var identity = require_identity();
     var Pair = require_Pair();
-    var Scalar = require_Scalar();
+    var Scalar2 = require_Scalar();
     var YAMLMap = require_YAMLMap();
     var YAMLSeq = require_YAMLSeq();
     var cst = require_cst();
@@ -7355,7 +7355,7 @@ var require_dist = __commonJS({
     exports.isScalar = identity.isScalar;
     exports.isSeq = identity.isSeq;
     exports.Pair = Pair.Pair;
-    exports.Scalar = Scalar.Scalar;
+    exports.Scalar = Scalar2.Scalar;
     exports.YAMLMap = YAMLMap.YAMLMap;
     exports.YAMLSeq = YAMLSeq.YAMLSeq;
     exports.CST = cst;
@@ -7648,16 +7648,26 @@ function readCell(root, ref) {
   const row = table.rows.find((r) => unquoteCell(r.cells[ki] ?? "") === ref.key.equals);
   return row ? unquoteCell(row.cells[vi] ?? "") : void 0;
 }
-function readColumn(root, ref) {
-  if (!exists(root, ref.file)) return void 0;
-  const doc = parseMarkdown(readText(root, ref.file));
-  const section = findSection(doc, ref.section);
-  if (!section) return void 0;
-  const table = parseTables(doc, section).find((t) => t.header.includes(ref.column));
+function tableWith(doc, section, columns) {
+  const s = findSection(doc, section);
+  return s ? parseTables(doc, s).find((t) => columns.every((c) => t.header.includes(c))) : void 0;
+}
+function columnIn(doc, section, column) {
+  const table = tableWith(doc, section, [column]);
   if (!table) return void 0;
-  const ci = table.header.indexOf(ref.column);
+  const ci = table.header.indexOf(column);
   return table.rows.map((r) => unquoteCell(r.cells[ci] ?? ""));
 }
+function readColumn(root, ref) {
+  if (!exists(root, ref.file)) return void 0;
+  return columnIn(parseMarkdown(readText(root, ref.file)), ref.section, ref.column);
+}
+function docOf(doc, file, root) {
+  if (file === void 0) return doc;
+  if (root === void 0 || !exists(root, file)) return void 0;
+  return parseMarkdown(readText(root, file));
+}
+var DATETIME = /^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$/;
 var hasPlaceholder = (v) => /\{\{[^{}]*\}\}/.test(v);
 function isRequired(root, rule) {
   const w = rule.requiredWhen;
@@ -7671,7 +7681,23 @@ function isRequired(root, rule) {
     const value = findFields(parseMarkdown(readText(root, w.file)), w.key)[0]?.value;
     return value === w.equals ? { required: true } : { required: false, reason: `${w.file} の「${w.key}」が「${w.equals}」ではない` };
   }
+  if (rule.afterGate) return { required: false, reason: "判定の後に作る成果物で、ファイルが無い" };
   return { required: rule.required ?? true };
+}
+var NO_PREVIOUS = "—（初回）";
+function previousCommit(root, file, input) {
+  if (!exists(root, file)) return void 0;
+  const doc = parseMarkdown(readText(root, file));
+  const table = tableWith(doc, "更新履歴", ["入力", "旧コミット"]);
+  if (!table) return void 0;
+  const ii = table.header.indexOf("入力");
+  const oi = table.header.indexOf("旧コミット");
+  const row = table.rows.findLast(
+    (r) => unquoteCell(r.cells[ii] ?? "").split(/[、,，\s]+/).includes(input)
+  );
+  if (!row) return void 0;
+  const old = unquoteCell(row.cells[oi] ?? "");
+  return /^[0-9a-f]{40}$/.test(old) ? old : NO_PREVIOUS;
 }
 function checkTable(doc, file, t, ctx = DEFAULT_CONTEXT) {
   if (t.gateOnly && !ctx.gate) return [];
@@ -7690,7 +7716,20 @@ function checkTableIn(doc, file, t, section, ctx) {
   if (!table) {
     if (t.gateOnly) return findings;
     const first = firstContentLine(doc, section)?.replace(/^[-*]\s+/, "");
-    if (t.none && first !== void 0 && t.none.some((w) => first.startsWith(w))) return findings;
+    if (t.none && first !== void 0 && t.none.some((w) => first.startsWith(w))) {
+      if (t.noneKinds && ctx.ids) {
+        const body = doc.lines.slice(section.startLine - 1, section.endLine);
+        const found = ctx.ids.tokens(file, body).some((tk) => tk.kind !== null && (t.noneKinds ?? []).includes(tk.kind));
+        if (!found) {
+          err(
+            "table.none.kind",
+            `節「${name}」の本文に ${t.noneKinds.join(" / ")} の ID がありません（表を置かないときは理由に書く）`,
+            section.heading.line
+          );
+        }
+      }
+      return findings;
+    }
     const pending = first === void 0 ? void 0 : t.pending?.find((w) => first.startsWith(w));
     if (pending !== void 0) {
       if (ctx.gate) {
@@ -7762,6 +7801,14 @@ function checkTableIn(doc, file, t, section, ctx) {
     for (const row of table.rows) {
       const v = row.cells[i] ?? "";
       if (v === "" || patterns.some((p) => new RegExp(p, "u").test(v))) continue;
+      if (t.gateOnly) {
+        err(
+          "table.cell.gate",
+          `節「${name}」の表の列「${column}」が「${v}」です（判定には形式 ${patterns.join(" / ")} が必要）`,
+          row.line
+        );
+        continue;
+      }
       err(
         "table.cell.invalid",
         `節「${name}」の表の列「${column}」の値「${v}」が形式 ${patterns.join(" / ")} のどれにも合いません`,
@@ -7846,25 +7893,71 @@ function checkTableIn(doc, file, t, section, ctx) {
       const v = row.cells[vi] ?? "";
       if (v === "") continue;
       const at = `節「${name}」の表の「${r.key.equals}」の行の列「${r.column}」`;
+      const invalid = (message) => r.severity === "warning" ? findings.push({
+        code: "table.cell.warning",
+        severity: "warning",
+        message,
+        file,
+        line: row.line
+      }) : err("table.cell.invalid", message, row.line);
       if (r.oneOf && !r.oneOf.includes(v)) {
-        err(
-          "table.cell.invalid",
-          `${at}の値「${v}」は ${r.oneOf.join(" / ")} のいずれでもありません`,
-          row.line
-        );
+        invalid(`${at}の値「${v}」は ${r.oneOf.join(" / ")} のいずれでもありません`);
       }
       const banned = r.notStartsWith?.find((w) => v.startsWith(w));
       if (banned !== void 0) {
-        err("table.cell.invalid", `${at}を「${banned}」にできません`, row.line);
+        invalid(`${at}を「${banned}」にできません`);
       }
       if (r.pattern !== void 0 && !new RegExp(r.pattern, "u").test(v)) {
-        err("table.cell.invalid", `${at}の値「${v}」が形式 ${r.pattern} に合いません`, row.line);
+        invalid(`${at}の値「${v}」が形式 ${r.pattern} に合いません`);
+      }
+      const plain = unquoteCell(v);
+      const exempt = (r.exempt ?? []).includes(plain);
+      const refs = !exempt && !hasPlaceholder(plain);
+      if (refs && r.inColumn) {
+        const ref = r.inColumn;
+        const d = docOf(doc, ref.file, ctx.root);
+        const values = d ? columnIn(d, ref.section, ref.column) : void 0;
+        if (values !== void 0 && !values.includes(plain)) {
+          err(
+            "table.cell.unknown",
+            `${at}の値「${plain}」が、${ref.file ? `${ref.file} の` : ""}節「${ref.section}」の列「${ref.column}」にありません`,
+            row.line
+          );
+        }
+      }
+      if (refs && r.dir !== void 0 && ctx.root !== void 0) {
+        const dir = posix.normalize(r.dir.replaceAll("{value}", plain)).replace(/\/$/, "");
+        if (!isDirectory(ctx.root, dir)) {
+          err(
+            "table.dir.missing",
+            `${at}の値「${plain}」のディレクトリ ${dir}/ がありません`,
+            row.line
+          );
+        }
+      }
+      if (refs && r.history && ctx.root !== void 0) {
+        const want = previousCommit(ctx.root, r.history.file, r.history.input);
+        if (want !== void 0 && plain !== want) {
+          err(
+            "table.cell.history",
+            `${at}の値「${plain}」が、${r.history.file} の「更新履歴」の ${r.history.input} の最後の行の旧コミット（${want}）と違います`,
+            row.line
+          );
+        }
       }
       const pinned = r.input === void 0 ? void 0 : ctx.inputCommits?.get(r.input);
       if (pinned !== void 0 && unquoteCell(v) !== pinned) {
         err(
           "table.cell.input",
           `${at}の値「${v}」が、入力記録の「${r.input}」のコミット ${pinned} と違います`,
+          row.line
+        );
+      }
+      const same = r.sameAs && ctx.root !== void 0 && !exempt ? readCell(ctx.root, r.sameAs) : void 0;
+      if (r.sameAs && same !== void 0 && !hasPlaceholder(same) && unquoteCell(v) !== same) {
+        err(
+          "table.cell.mismatch",
+          `${at}の値「${v}」が、${r.sameAs.file} の節「${r.sameAs.section}」の「${r.sameAs.key.equals}」の${r.sameAs.column}「${same}」と違います`,
           row.line
         );
       }
@@ -7878,11 +7971,11 @@ function checkTableIn(doc, file, t, section, ctx) {
     }
     for (const row of table.rows) {
       if (unquoteCell(row.cells[ki] ?? "") !== w.key.equals) continue;
-      const shown = w.columns.map((c) => `${c}「${row.cells[col(c)] ?? ""}」`).join("、");
+      const shown2 = w.columns.map((c) => `${c}「${row.cells[col(c)] ?? ""}」`).join("、");
       findings.push({
         code: "table.row.warning",
         severity: "warning",
-        message: `${w.message}（節「${name}」の表の「${w.key.equals}」の行）: ${shown}`,
+        message: `${w.message}（節「${name}」の表の「${w.key.equals}」の行）: ${shown2}`,
         file,
         line: row.line
       });
@@ -7934,6 +8027,9 @@ function checkTableIn(doc, file, t, section, ctx) {
       }
     }
   }
+  if (t.lookup) {
+    findings.push(...checkLookup(doc, file, name, table, t.lookup, ctx, t.gateOnly === true));
+  }
   if (t.dirs) {
     const { column, parent } = t.dirs;
     const i = col(column);
@@ -7968,6 +8064,198 @@ function checkTableIn(doc, file, t, section, ctx) {
       for (const d of t.dirs.unlisted === false ? [] : listDirectories(root, parent)) {
         if (listed.has(`${parent}/${d}`)) continue;
         err("table.dir.unlisted", `${parent}/${d}/ が、${where}にありません`, table.line);
+      }
+    }
+  }
+  findings.push(...checkRelations(doc, file, name, table, t, ctx));
+  return findings;
+}
+function checkRelations(doc, file, name, table, t, ctx) {
+  const findings = [];
+  const err = (code, message, line) => findings.push({ code, severity: "error", message, file, line });
+  const col = (column) => table.header.indexOf(column);
+  const missingColumn = (column) => err("table.column.missing", `節「${name}」の表に列「${column}」がありません`, table.line);
+  const value = (cells, i) => unquoteCell(cells[i] ?? "");
+  const skip = (v) => v === "" || hasPlaceholder(v);
+  if (t.inBlock) {
+    const s = findSection(doc, t.inBlock.section);
+    const blocks = s ? blocksIn(doc, s) : [];
+    const text = blocks.map((b) => doc.lines.slice(b.line, b.endLine - 1).join("\n")).join("\n");
+    for (const column of blocks.length > 0 ? t.inBlock.columns : []) {
+      const i = col(column);
+      if (i < 0) {
+        missingColumn(column);
+        continue;
+      }
+      for (const row of table.rows) {
+        const v = value(row.cells, i);
+        if (skip(v) || text.includes(v)) continue;
+        err(
+          "table.block.missing",
+          `節「${name}」の表の列「${column}」の「${v}」が、節「${t.inBlock.section}」のコードブロックにありません`,
+          row.line
+        );
+      }
+    }
+  }
+  for (const m of t.memberOf ?? []) {
+    const i = col(m.column);
+    if (i < 0) {
+      missingColumn(m.column);
+      continue;
+    }
+    const lists = m.from.map((ref) => {
+      const d = docOf(doc, ref.file, ctx.root);
+      return d ? columnIn(d, ref.section, ref.column) : void 0;
+    });
+    if (lists.every((l) => l === void 0)) continue;
+    const known = new Set(lists.flatMap((l) => l ?? []));
+    const where = m.from.map((r) => `${r.file ? `${r.file} の` : ""}節「${r.section}」の列「${r.column}」`).join("か");
+    for (const row of table.rows) {
+      const v = value(row.cells, i);
+      if (skip(v) || known.has(v)) continue;
+      err(
+        "table.cell.unknown",
+        `節「${name}」の表の列「${m.column}」の「${v}」が、${where}にありません`,
+        row.line
+      );
+    }
+  }
+  if (t.uniqueRows) {
+    const idx = t.uniqueRows.map(col);
+    const absent = t.uniqueRows.filter((_, k) => (idx[k] ?? -1) < 0);
+    for (const c of absent) missingColumn(c);
+    const seen = /* @__PURE__ */ new Set();
+    for (const row of absent.length > 0 ? [] : table.rows) {
+      const parts = idx.map((i) => value(row.cells, i));
+      if (parts.some(skip)) continue;
+      const key = parts.join("\0");
+      if (!seen.has(key)) {
+        seen.add(key);
+        continue;
+      }
+      const shown2 = t.uniqueRows.map((c, k) => `${c}「${parts[k]}」`).join("、");
+      err("table.row.duplicate", `節「${name}」の表で、${shown2}の行が重なっています`, row.line);
+    }
+  }
+  if (t.expectedRows) {
+    const [ca, cb] = t.expectedRows.columns;
+    const ia = col(ca);
+    const ib = col(cb);
+    if (ia < 0 || ib < 0) missingColumn(ia < 0 ? ca : cb);
+    else {
+      const have = new Set(
+        table.rows.map((r) => `${value(r.cells, ia)}\0${value(r.cells, ib)}`)
+      );
+      for (const f of t.expectedRows.from) {
+        const other = tableWith(doc, f.section, f.by ? [f.column, f.by] : [f.column]);
+        if (!other) continue;
+        const ci = other.header.indexOf(f.column);
+        const bi = f.by ? other.header.indexOf(f.by) : -1;
+        for (const r of other.rows) {
+          const target = value(r.cells, ci);
+          const want = f.values[f.by ? value(r.cells, bi) : "*"];
+          if (skip(target) || !want) continue;
+          for (const w of want) {
+            if (have.has(`${target}\0${w}`)) continue;
+            err(
+              "table.row.missing",
+              `節「${name}」の表に、${ca}「${target}」・${cb}「${w}」の行がありません（節「${f.section}」の行）`,
+              table.line
+            );
+          }
+        }
+      }
+    }
+  }
+  for (const rr of t.refRows ?? []) {
+    const ci = col(rr.column);
+    if (ci < 0) {
+      missingColumn(rr.column);
+      continue;
+    }
+    const ids = ctx.ids;
+    const d = docOf(doc, rr.file, ctx.root);
+    const other = d ? tableWith(d, rr.section, [rr.key]) : void 0;
+    if (!ids || !other) continue;
+    const ki = other.header.indexOf(rr.key);
+    const where = `${rr.file ? `${rr.file} の` : ""}節「${rr.section}」`;
+    for (const row of table.rows) {
+      for (const tk of ids.tokens(file, [row.cells[ci] ?? ""])) {
+        if (tk.kind !== rr.idKind) continue;
+        const hit = other.rows.find((r) => value(r.cells, ki) === tk.id);
+        if (!hit) continue;
+        for (const [mine, theirs] of Object.entries(rr.same)) {
+          const mi = col(mine);
+          const ti = other.header.indexOf(theirs);
+          if (mi < 0) {
+            missingColumn(mine);
+            continue;
+          }
+          if (ti < 0) continue;
+          const a = value(row.cells, mi);
+          const b = value(hit.cells, ti);
+          if (skip(a) || skip(b) || a === b) continue;
+          err(
+            "table.cell.mismatch",
+            `節「${name}」の表の ${tk.id} の行の列「${mine}」の「${a}」が、${where}の ${tk.id} の列「${theirs}」の「${b}」と違います`,
+            row.line
+          );
+        }
+      }
+    }
+  }
+  return findings;
+}
+function checkLookup(doc, file, name, table, l, ctx, gateOnly) {
+  const findings = [];
+  const err = (code, message, line) => findings.push({ code, severity: "error", message, file, line });
+  const ci = table.header.indexOf(l.column);
+  if (ci < 0) {
+    err("table.column.missing", `節「${name}」の表に列「${l.column}」がありません`, table.line);
+    return findings;
+  }
+  const target = findSection(doc, l.section);
+  const other = target ? parseTables(doc, target).find((tb) => tb.header.includes(l.key)) : void 0;
+  if (!other) return findings;
+  const ki = other.header.indexOf(l.key);
+  const after = l.after;
+  const latest = after ? (columnIn(doc, after.section, after.of) ?? []).filter((v) => DATETIME.test(v)).sort().at(-1) : void 0;
+  for (const row of table.rows) {
+    const v = unquoteCell(row.cells[ci] ?? "");
+    if (v === "" || hasPlaceholder(v) || (l.skip ?? []).includes(v)) continue;
+    const hit = other.rows.find((r) => unquoteCell(r.cells[ki] ?? "") === v);
+    if (!hit) {
+      if (gateOnly) continue;
+      err(
+        "table.lookup.missing",
+        `節「${name}」の表の列「${l.column}」の「${v}」が、節「${l.section}」の表の列「${l.key}」にありません`,
+        row.line
+      );
+      continue;
+    }
+    if (after && latest !== void 0) {
+      const ai = other.header.indexOf(after.column);
+      const when = ai < 0 ? "" : unquoteCell(hit.cells[ai] ?? "");
+      if (DATETIME.test(when) && when <= latest) {
+        err(
+          "table.cell.order",
+          `節「${name}」の表の「${v}」の、節「${l.section}」の${after.column}「${when}」が、節「${after.section}」の${after.of}の最後（${latest}）より後ではありません`,
+          row.line
+        );
+      }
+    }
+    for (const [column, input] of Object.entries(l.inputs ?? {})) {
+      const oi = other.header.indexOf(column);
+      const pinned = ctx.inputCommits?.get(input);
+      if (oi < 0 || pinned === void 0) continue;
+      const got = unquoteCell(hit.cells[oi] ?? "");
+      if (got !== pinned) {
+        err(
+          "table.cell.input",
+          `節「${name}」の表の「${v}」の行の、節「${l.section}」の列「${column}」の値「${got}」が、入力記録の「${input}」のコミット ${pinned} と違います`,
+          row.line
+        );
       }
     }
   }
@@ -8051,6 +8339,23 @@ function checkHeadings(doc, file, h) {
     }
   ];
 }
+function checkCompanion(root, doc, file, c) {
+  let paths = [c.path];
+  if (c.column !== void 0) {
+    const section = findSection(doc, c.section ?? "");
+    const column = c.column;
+    const table = section ? parseTables(doc, section).find((t) => t.header.includes(column)) : void 0;
+    if (!table) return [];
+    const ci = table.header.indexOf(column);
+    paths = table.rows.map((r) => unquoteCell(r.cells[ci] ?? "")).filter((v) => v !== "" && !hasPlaceholder(v)).map((v) => c.path.replaceAll("{id}", v));
+  }
+  return [...new Set(paths)].filter((p) => !exists(root, posix.normalize(p))).map((p) => ({
+    code: "file.companion.missing",
+    severity: "error",
+    message: `${p} がありません`,
+    file
+  }));
+}
 var looksLikePath = (p) => p !== "" && !/\s/.test(p) && !/^[a-z][a-z0-9+.-]*:/i.test(p) && (p.includes("/") || /\.(md|feature|json|ya?ml)$/.test(p));
 function sourcePaths(doc, file, sectionName) {
   const section = findSection(doc, sectionName);
@@ -8114,6 +8419,7 @@ function checkFile(root, file, rule, ctx) {
   for (const f of rule.fields ?? []) findings.push(...checkField(doc, file, f, ctx));
   for (const b of rule.blocks ?? []) findings.push(...checkBlock(doc, file, b));
   for (const h of rule.headings ?? []) findings.push(...checkHeadings(doc, file, h));
+  for (const c of rule.companions ?? []) findings.push(...checkCompanion(root, doc, file, c));
   if (rule.sourceSection) {
     for (const p of sourcePaths(doc, file, rule.sourceSection)) {
       if (!pathResolves(root, p.path)) {
@@ -8418,8 +8724,253 @@ function formatText(result, written) {
 import { existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync2, writeFileSync as writeFileSync2 } from "node:fs";
 import { join as join3 } from "node:path";
 
-// gate-checker/src/json.ts
+// gate-checker/src/countermeasures.ts
+var import_yaml = __toESM(require_dist(), 1);
 import { posix as posix2 } from "node:path";
+function rowsOf(root, file, section, columns) {
+  if (!exists(root, file)) return void 0;
+  const table = tableWith(parseMarkdown(readText(root, file)), section, columns);
+  if (!table) return void 0;
+  return table.rows.map((r) => ({
+    cells: new Map(columns.map((c) => [c, unquoteCell(r.cells[table.header.indexOf(c)] ?? "")])),
+    line: r.line
+  }));
+}
+var get = (row, column) => row.cells.get(column) ?? "";
+var isPlaceholder = (v) => /\{\{[^{}]*\}\}/.test(v);
+var asDir = (v) => posix2.normalize(v).replace(/\/$/, "");
+function choices(root, rule) {
+  const o = rule.options;
+  const d = rule.decisions;
+  const options = rowsOf(root, o.file, o.section, [o.threat, o.option, o.place]);
+  const decisions = rowsOf(root, d.file, d.section, [d.threat, d.decision, d.option]);
+  if (!options || !decisions) return void 0;
+  return decisions.filter((r) => get(r, d.decision) === rule.decisions.chosen).map((r) => {
+    const threat = get(r, d.threat);
+    const option = get(r, d.option);
+    const hit = options.find((x) => get(x, o.threat) === threat && get(x, o.option) === option);
+    return { threat, option, place: hit ? get(hit, o.place) : void 0, line: r.line };
+  });
+}
+function checkChoice(root, rule) {
+  const findings = [];
+  const d = rule.decisions;
+  for (const c of choices(root, rule) ?? []) {
+    if (c.threat === "" || c.option === "" || isPlaceholder(c.option)) continue;
+    const at = `${d.section}の ${c.threat} の${d.option}「${c.option}」`;
+    if (c.place === void 0) {
+      findings.push({
+        code: "choice.missing",
+        severity: "error",
+        message: `${at}が、${rule.options.file} の節「${rule.options.section}」の ${c.threat} の${rule.options.option}にありません`,
+        file: d.file,
+        line: c.line
+      });
+    } else if (rule.choice.unselectable.includes(c.place)) {
+      findings.push({
+        code: "choice.unselectable",
+        severity: "error",
+        message: `${at}は${rule.options.place}が「${c.place}」のため、${d.decision}「${d.chosen}」で選べません（追加しないなら別の判断にする）`,
+        file: d.file,
+        line: c.line
+      });
+    }
+  }
+  return finalize({
+    id: "countermeasures:choice",
+    title: `${rule.choice.subitem} 選んだ案が対策一覧にある`,
+    subitem: rule.choice.subitem,
+    target: d.file,
+    status: "pass",
+    findings
+  });
+}
+function checkReport(root, rule, r) {
+  const findings = [];
+  const linkColumns = Object.keys(r.links);
+  const rows = rowsOf(root, r.file, r.section, [r.threat, r.decision, ...linkColumns]);
+  const placeOf = new Map((choices(root, rule) ?? []).map((c) => [c.threat, c.place]));
+  for (const row of rows ?? []) {
+    if (get(row, r.decision) !== rule.decisions.chosen) continue;
+    const threat = get(row, r.threat);
+    const place = placeOf.get(threat);
+    if (place === void 0 || r.exempt.includes(place)) continue;
+    for (const [column, pattern] of Object.entries(r.links)) {
+      const v = get(row, column);
+      if (isPlaceholder(v) || new RegExp(pattern, "u").test(v)) continue;
+      findings.push({
+        code: "choice.link",
+        severity: "error",
+        message: `節「${r.section}」の ${threat} の行の列「${column}」の値「${v}」が形式 ${pattern} に合いません（置き場が「${place}」の対策）`,
+        file: r.file,
+        line: row.line
+      });
+    }
+  }
+  return finalize({
+    id: "countermeasures:report",
+    title: `${r.subitem} 対策の Issue と PR`,
+    subitem: r.subitem,
+    target: r.file,
+    status: "pass",
+    findings
+  });
+}
+function checkModules(root, rule, m) {
+  const findings = [];
+  const places = [
+    ...(choices(root, rule) ?? []).flatMap(
+      (c) => c.place === void 0 ? [] : [{ value: c.place, from: rule.decisions.file }]
+    ),
+    ...m.places.flatMap(
+      (ref) => (readColumn(root, ref) ?? []).map((value) => ({ value, from: ref.file }))
+    )
+  ].filter((p) => p.value !== "" && !isPlaceholder(p.value));
+  const listed = /* @__PURE__ */ new Set();
+  for (const p of places) {
+    const dir = asDir(p.value);
+    const parent = m.dirs.find(
+      (d) => dir.startsWith(`${d}/`) && !dir.slice(d.length + 1).includes("/")
+    );
+    if (parent === void 0) continue;
+    listed.add(dir);
+    if (!isDirectory(root, dir)) {
+      findings.push({
+        code: "module.missing",
+        severity: "error",
+        message: `置き場 ${dir}/（${p.from}）がリポジトリにありません`,
+        file: p.from
+      });
+    }
+  }
+  for (const d of listDirectories(root, m.unlisted)) {
+    if (listed.has(`${m.unlisted}/${d}`)) continue;
+    findings.push({
+      code: "module.unlisted",
+      severity: "error",
+      message: `${m.unlisted}/${d}/ が、選んだ案の置き場にも ${m.places.map((r) => `${r.file} の節「${r.section}」の列「${r.column}」`).join("、")}にもありません`
+    });
+  }
+  if (m.resource) {
+    const { in: ref, type } = m.resource;
+    const re = new RegExp(`resource\\s+"${type}"`);
+    for (const value of new Set(readColumn(root, ref) ?? [])) {
+      if (value === "" || isPlaceholder(value)) continue;
+      const path = asDir(value);
+      const files = isDirectory(root, path) ? globFiles(root, [`${path}/**/*.tf`]) : exists(root, path) ? [path] : [];
+      if (files.some((f) => re.test(readText(root, f)))) continue;
+      findings.push({
+        code: "module.resource",
+        severity: "error",
+        message: `${ref.file} の節「${ref.section}」の${ref.column} ${value} に ${type} のリソースがありません${files.length === 0 ? "（ファイルかディレクトリがありません）" : ""}`,
+        file: ref.file
+      });
+    }
+  }
+  return finalize({
+    id: "countermeasures:modules",
+    title: `${m.subitem} 対策のモジュール`,
+    subitem: m.subitem,
+    target: m.unlisted,
+    status: "pass",
+    findings
+  });
+}
+function checkCountermeasures(root, rule, gate) {
+  const out = [checkChoice(root, rule)];
+  if (rule.report) out.push(checkReport(root, rule, rule.report));
+  if (rule.modules && gate) out.push(checkModules(root, rule, rule.modules));
+  return out;
+}
+var IGNORE_KINDS = ["misconfigurations", "vulnerabilities"];
+var dateText = (v) => typeof v === "string" ? v : v instanceof Date ? v.toISOString().slice(0, 10) : void 0;
+function checkIgnoreFile(root, rule, classifier) {
+  const findings = [];
+  const err = (code, message) => findings.push({ code, severity: "error", message, file: rule.path });
+  const result = {
+    id: `ignore:${rule.id}`,
+    title: `${rule.subitem} ${rule.title}`,
+    subitem: rule.subitem,
+    target: rule.path,
+    status: "pass",
+    findings
+  };
+  if (!exists(root, rule.path)) {
+    result.status = "skip";
+    result.reason = "除外のファイルが無い";
+    return result;
+  }
+  let data;
+  const doc = (0, import_yaml.parseDocument)(readText(root, rule.path));
+  try {
+    if (doc.errors.length > 0) throw doc.errors[0];
+    data = doc.toJS();
+  } catch (e) {
+    err("ignore.format", `YAML として読めません: ${e instanceof Error ? e.message : String(e)}`);
+    return finalize(result);
+  }
+  if (data !== null && (typeof data !== "object" || Array.isArray(data))) {
+    err("ignore.format", "トップレベルが、指摘の種類をキーにした対応ではありません");
+    return finalize(result);
+  }
+  const d = rule.decision;
+  const decisions = rowsOf(root, d.file, d.section, [d.key, d.column]);
+  const expiry = readCell(root, rule.expiry);
+  for (const [kind, entries] of Object.entries(data ?? {})) {
+    if (!IGNORE_KINDS.includes(kind)) {
+      err(
+        "ignore.format",
+        `指摘の種類「${kind}」は ${IGNORE_KINDS.join(" / ")} のどれでもありません`
+      );
+      continue;
+    }
+    if (!Array.isArray(entries)) {
+      err("ignore.format", `${kind} が指摘の並びではありません`);
+      continue;
+    }
+    entries.forEach((entry, n) => {
+      const at = `${kind} の ${n + 1} 番目の指摘`;
+      const e = entry ?? {};
+      if (typeof e.id !== "string" || e.id === "") err("ignore.format", `${at}に id がありません`);
+      const statement = typeof e.statement === "string" ? e.statement : "";
+      const first = classifier.tokens(rule.path, [statement])[0];
+      const id = first && first.kind === rule.idKind && statement.startsWith(first.id) ? first.id : void 0;
+      if (id === void 0) {
+        err(
+          "ignore.statement",
+          `${at}（${String(e.id ?? "")}）の statement が ${rule.idKind} の ID で始まっていません`
+        );
+      } else if (decisions) {
+        const row = decisions.find((r) => get(r, d.key) === id);
+        const value = row ? get(row, d.column) : void 0;
+        if (value === void 0 || !d.allowed.includes(value)) {
+          err(
+            "ignore.decision",
+            `${at}（${String(e.id ?? "")}）の ${id} の、${d.file} の${d.column}が「${value ?? "（行なし）"}」です（${d.allowed.join(" か ")} が必要）`
+          );
+        }
+      }
+      const expiredNode = doc.getIn([kind, n, "expired_at"], true);
+      if ((0, import_yaml.isScalar)(expiredNode) && expiredNode.type !== import_yaml.Scalar.PLAIN) {
+        err(
+          "ignore.format",
+          `${at}（${String(e.id ?? "")}）の expired_at が引用符で囲まれています（引用符なしの YYYY-MM-DD で書く）`
+        );
+      }
+      const expired = dateText(e.expired_at);
+      if (expiry !== void 0 && !isPlaceholder(expiry) && expired !== expiry) {
+        err(
+          "ignore.expiry",
+          `${at}（${String(e.id ?? "")}）の expired_at「${expired ?? ""}」が、${rule.expiry.file} の「${rule.expiry.key.equals}」の${rule.expiry.column}「${expiry}」と違います`
+        );
+      }
+    });
+  }
+  return finalize(result);
+}
+
+// gate-checker/src/json.ts
+import { posix as posix3 } from "node:path";
 function errorLine(text, message) {
   const line = /line (\d+)/.exec(message);
   if (line?.[1]) return Number(line[1]);
@@ -8487,7 +9038,7 @@ function checkJson(root, rule, inputNames) {
           if (inputNames !== void 0 && !isInputName(rest, inputNames)) {
             err("source.input.unknown", `「${key}」の ${v} が入力記録の「入力」にありません`);
           }
-        } else if (!pathResolves(root, posix2.normalize(v))) {
+        } else if (!pathResolves(root, posix3.normalize(v))) {
           err("path.unresolved", `「${key}」のパス ${v} が存在しません`);
         }
       }
@@ -8546,7 +9097,7 @@ function checkJson(root, rule, inputNames) {
         for (const message of compareKeys(Object.keys(v), shape.keys, at, where)) {
           err("json.values.mismatch", message);
         }
-        for (const [list, items] of shape.rows) {
+        for (const [list, items2] of shape.rows) {
           const rows = v[list];
           if (rows === void 0) continue;
           if (!Array.isArray(rows)) {
@@ -8562,7 +9113,7 @@ function checkJson(root, rule, inputNames) {
               err("json.values.type", `${rowAt}がオブジェクトではありません`);
               return;
             }
-            for (const message of compareKeys(Object.keys(row), items, rowAt, where)) {
+            for (const message of compareKeys(Object.keys(row), items2, rowAt, where)) {
               err("json.values.mismatch", message);
             }
           });
@@ -9137,12 +9688,12 @@ var AstNode = class {
   }
   // biome-ignore lint/suspicious/noExplicitAny: keys and values are heterogeneous AST entries
   add(type, obj) {
-    let items = this.subItems.get(type);
-    if (items === void 0) {
-      items = [];
-      this.subItems.set(type, items);
+    let items2 = this.subItems.get(type);
+    if (items2 === void 0) {
+      items2 = [];
+      this.subItems.set(type, items2);
     }
-    items.push(obj);
+    items2.push(obj);
   }
   getSingle(ruleType) {
     return (this.subItems.get(ruleType) || [])[0];
@@ -17737,10 +18288,10 @@ var GherkinClassicTokenMatcher = class {
   getTags(line) {
     const uncommentedLine = line.trimmedLineText.split(/\s#/g, 2)[0];
     let column = line.indent + 1;
-    const items = uncommentedLine.split("@");
+    const items2 = uncommentedLine.split("@");
     const tags = [];
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i].trimRight();
+    for (let i = 0; i < items2.length; i++) {
+      const item = items2[i].trimRight();
       if (item.length === 0) {
         continue;
       }
@@ -17749,7 +18300,7 @@ var GherkinClassicTokenMatcher = class {
       }
       const span = { column, text: `@${item}` };
       tags.push(span);
-      column += countSymbols(items[i]) + 1;
+      column += countSymbols(items2[i]) + 1;
     }
     return tags;
   }
@@ -17763,13 +18314,13 @@ var GherkinClassicTokenMatcher = class {
     }
     return false;
   }
-  setTokenMatched(token, matchedType, text, keyword, indent, keywordType, items) {
+  setTokenMatched(token, matchedType, text, keyword, indent, keywordType, items2) {
     token.matchedType = matchedType;
     token.matchedText = text;
     token.matchedKeyword = keyword;
     token.matchedKeywordType = keywordType;
     token.matchedIndent = typeof indent === "number" ? indent : token.line == null ? 0 : token.line.indent;
-    token.matchedItems = items || [];
+    token.matchedItems = items2 || [];
     token.location.column = token.matchedIndent + 1;
     token.matchedGherkinDialect = this.dialectName;
   }
@@ -18032,7 +18583,7 @@ var isDefinitionToken = (t, defs) => defs.some((d) => d.file === t.file && d.lin
 
 // gate-checker/src/inputs.ts
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join as join2, posix as posix3 } from "node:path";
+import { dirname, join as join2, posix as posix4 } from "node:path";
 var PINS = "固定する参照先";
 var HISTORY = "更新履歴";
 var PIN_COLUMNS = ["入力", "リポジトリ", "パス", "コミット", "判定記録", "参照する ID"];
@@ -18075,7 +18626,7 @@ function readInputRows(root, path) {
 function normalizePath(p) {
   if (p === "." || p === "./") return ".";
   if (p === "" || /^[/:]/.test(p) || /^[A-Za-z]:/.test(p) || p.includes("\\")) return null;
-  const n = posix3.normalize(p);
+  const n = posix4.normalize(p);
   if (n === ".." || n.startsWith("../")) return null;
   return n.endsWith("/") && n !== "/" ? n.slice(0, -1) : n;
 }
@@ -18374,13 +18925,13 @@ function exportInputs(root, rules, outDir) {
 }
 
 // gate-checker/src/openapi.ts
-var import_yaml = __toESM(require_dist(), 1);
+var import_yaml2 = __toESM(require_dist(), 1);
 var METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 var ID_KEY = "x-ccsdd-id";
 var REFS_KEY = "x-ccsdd-refs";
 function parseOpenApi(file, text, ids) {
-  const lc = new import_yaml.LineCounter();
-  const doc = (0, import_yaml.parseDocument)(text, { lineCounter: lc, uniqueKeys: true, prettyErrors: false });
+  const lc = new import_yaml2.LineCounter();
+  const doc = (0, import_yaml2.parseDocument)(text, { lineCounter: lc, uniqueKeys: true, prettyErrors: false });
   const lineOf = (offset) => lc.linePos(offset).line;
   const errors = doc.errors.map((e) => ({ message: e.message, line: lineOf(e.pos[0]) }));
   const operations = [];
@@ -18389,8 +18940,8 @@ function parseOpenApi(file, text, ids) {
   const idsIn = (node) => {
     const scalars = [];
     const walk = (n) => {
-      if ((0, import_yaml.isScalar)(n)) scalars.push(n);
-      else if ((0, import_yaml.isSeq)(n)) for (const item of n.items) walk(item);
+      if ((0, import_yaml2.isScalar)(n)) scalars.push(n);
+      else if ((0, import_yaml2.isSeq)(n)) for (const item of n.items) walk(item);
     };
     walk(node);
     const found = [];
@@ -18403,15 +18954,15 @@ function parseOpenApi(file, text, ids) {
     }
     return found;
   };
-  const paths = (0, import_yaml.isMap)(doc.contents) ? doc.contents.get("paths", true) : void 0;
-  if ((0, import_yaml.isMap)(paths)) {
+  const paths = (0, import_yaml2.isMap)(doc.contents) ? doc.contents.get("paths", true) : void 0;
+  if ((0, import_yaml2.isMap)(paths)) {
     for (const pathPair of paths.items) {
       const pathItem = pathPair.value;
-      if (!(0, import_yaml.isMap)(pathItem)) continue;
+      if (!(0, import_yaml2.isMap)(pathItem)) continue;
       for (const opPair of pathItem.items) {
-        const method = (0, import_yaml.isScalar)(opPair.key) ? String(opPair.key.value) : "";
+        const method = (0, import_yaml2.isScalar)(opPair.key) ? String(opPair.key.value) : "";
         const op = opPair.value;
-        if (!METHODS.includes(method) || !(0, import_yaml.isMap)(op)) continue;
+        if (!METHODS.includes(method) || !(0, import_yaml2.isMap)(op)) continue;
         const keyRange = opPair.key?.range;
         const start = keyRange ? lineOf(keyRange[0]) : op.range ? lineOf(op.range[0]) : 1;
         const end = op.range ? lineOf(Math.max(op.range[0], op.range[1] - 1)) : start;
@@ -18420,9 +18971,9 @@ function parseOpenApi(file, text, ids) {
         const opIds = op.has(ID_KEY) ? idsIn(idNode) : null;
         const opRefs = op.has(REFS_KEY) ? idsIn(refsNode) : null;
         tokens.push(...opIds ?? [], ...opRefs ?? []);
-        const pathName = (0, import_yaml.isScalar)(pathPair.key) ? String(pathPair.key.value) : "?";
+        const pathName = (0, import_yaml2.isScalar)(pathPair.key) ? String(pathPair.key.value) : "?";
         const responsesNode = op.get("responses", true);
-        const responses = (0, import_yaml.isMap)(responsesNode) ? responsesNode.items.flatMap((p) => (0, import_yaml.isScalar)(p.key) ? [String(p.key.value)] : []) : [];
+        const responses = (0, import_yaml2.isMap)(responsesNode) ? responsesNode.items.flatMap((p) => (0, import_yaml2.isScalar)(p.key) ? [String(p.key.value)] : []) : [];
         operations.push({
           label: `${method.toUpperCase()} ${pathName}`,
           line: start,
@@ -18495,6 +19046,291 @@ function checkOpenApi(rule, text, ids) {
           op.line
         );
       }
+    }
+  }
+  return finalize(result);
+}
+
+// gate-checker/src/release.ts
+var import_yaml3 = __toESM(require_dist(), 1);
+var isPlaceholder2 = (v) => /\{\{[^{}]*\}\}/.test(v);
+var items = (v) => v.replace(/`/g, "").split(/[、,，\s]+/).filter((x) => x !== "");
+var sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+var shown = (s) => [...s].sort().join("、") || "なし";
+function cellIn(doc, ref) {
+  const table = tableWith(doc, ref.section, [ref.key.column, ref.column]);
+  if (!table) return void 0;
+  const ki = table.header.indexOf(ref.key.column);
+  const vi = table.header.indexOf(ref.column);
+  const row = table.rows.find((r) => unquoteCell(r.cells[ki] ?? "") === ref.key.equals);
+  return row ? unquoteCell(row.cells[vi] ?? "") : void 0;
+}
+var isObject2 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+function readWorkflow(text) {
+  let data;
+  try {
+    data = (0, import_yaml3.parse)(text);
+  } catch (e) {
+    return { error: String(e instanceof Error ? e.message : e).split("\n")[0] ?? "" };
+  }
+  if (!isObject2(data)) return { error: "YAML の最上位がマップではありません" };
+  const on = data.on;
+  const dispatch = on === "workflow_dispatch" || Array.isArray(on) && on.includes("workflow_dispatch") || isObject2(on) && "workflow_dispatch" in on;
+  const wd = isObject2(on) ? on.workflow_dispatch : void 0;
+  const inputs = new Set(isObject2(wd) && isObject2(wd.inputs) ? Object.keys(wd.inputs) : []);
+  const jobs = isObject2(data.jobs) ? data.jobs : {};
+  const environmentJobs = new Set(
+    Object.entries(jobs).filter(([, j]) => isObject2(j) && j.environment !== void 0 && j.environment !== null).map(([name]) => name)
+  );
+  return { dispatch, inputs, jobs: new Set(Object.keys(jobs)), environmentJobs };
+}
+function checkWorkflow(root, rule) {
+  const findings = [];
+  const result = {
+    id: `workflow:${rule.id}`,
+    title: `${rule.subitem} ${rule.title}`,
+    subitem: rule.subitem,
+    target: rule.file,
+    status: "pass",
+    findings
+  };
+  const c = rule.columns;
+  const table = exists(root, rule.file) ? tableWith(parseMarkdown(readText(root, rule.file)), rule.section, [
+    c.operation,
+    c.workflow,
+    c.inputs,
+    c.job
+  ]) : void 0;
+  if (!table) {
+    result.status = "skip";
+    result.reason = `${rule.file} の節「${rule.section}」の表が無い`;
+    return result;
+  }
+  const err = (code, message, line) => findings.push({ code, severity: "error", message, file: rule.file, line });
+  const col = (row, name) => unquoteCell(row.cells[table.header.indexOf(name)] ?? "");
+  const known = new Set(
+    (readColumn(root, rule.workflowFrom) ?? []).flatMap(
+      (v) => [...v.matchAll(/[^\s`'"（）()、,，]+\.ya?ml/g)].map((m) => m[0])
+    )
+  );
+  const ops = rule.operations;
+  const rows = table.rows.map((r) => ({
+    op: col(r, c.operation),
+    workflow: col(r, c.workflow),
+    inputs: col(r, c.inputs),
+    job: col(r, c.job),
+    line: r.line
+  }));
+  if (rows.some((r) => [r.op, r.workflow, r.inputs, r.job].some(isPlaceholder2))) {
+    return finalize(result);
+  }
+  for (const [op, name] of [
+    [ops.dispatch, "起動"],
+    [ops.smoke, "疎通"]
+  ]) {
+    if (!rows.some((r) => r.op === op)) {
+      err(
+        "workflow.step.missing",
+        `節「${rule.section}」の表に、${c.operation}が「${op}」の行（${name}）がありません`,
+        table.line
+      );
+    }
+  }
+  const byWorkflow = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    if (r.workflow === "" || r.workflow === "—") continue;
+    if (known.size > 0 && !known.has(r.workflow)) {
+      err(
+        "workflow.path",
+        `節「${rule.section}」の表の${c.workflow}「${r.workflow}」が、${rule.workflowFrom.file} の「${rule.workflowFrom.column}」の workflow（${shown(known)}）にありません`,
+        r.line
+      );
+    }
+    byWorkflow.set(r.workflow, [...byWorkflow.get(r.workflow) ?? [], r]);
+  }
+  const envValue = rule.environment ? readCellFile(root, rule.environment.cell) : void 0;
+  for (const [path, list] of byWorkflow) {
+    const first = list[0]?.line;
+    if (!exists(root, path)) {
+      err("workflow.missing", `workflow ${path} がありません`, first);
+      continue;
+    }
+    const wf = readWorkflow(readText(root, path));
+    if ("error" in wf) {
+      err("workflow.parse", `workflow ${path} を YAML として読めません（${wf.error}）`, first);
+      continue;
+    }
+    for (const r of list.filter((x) => x.op === ops.dispatch)) {
+      if (!wf.dispatch) {
+        err("workflow.dispatch", `workflow ${path} に on.workflow_dispatch がありません`, r.line);
+        continue;
+      }
+      const given = new Map(
+        items(r.inputs === "—" ? "" : r.inputs).map((x) => {
+          const at = x.indexOf("=");
+          return at < 0 ? [x, ""] : [x.slice(0, at), x.slice(at + 1)];
+        })
+      );
+      if (!sameSet(new Set(given.keys()), wf.inputs)) {
+        err(
+          "workflow.inputs",
+          `起動の行の${c.inputs}の名前（${shown(given.keys())}）が、${path} の on.workflow_dispatch.inputs（${shown(wf.inputs)}）と違います`,
+          r.line
+        );
+      }
+      const env = rule.environment;
+      const value = env ? given.get(env.input) : void 0;
+      if (env && value !== void 0 && envValue !== void 0 && !isPlaceholder2(envValue) && !(env.exempt ?? []).includes(envValue) && value !== envValue) {
+        err(
+          "workflow.environment",
+          `起動の行の入力 ${env.input} の値「${value}」が、${env.cell.file} の節「${env.cell.section}」の「${env.cell.key.equals}」（${envValue}）と違います`,
+          r.line
+        );
+      }
+    }
+    const approved = new Set(
+      list.filter((x) => x.op === ops.approve).flatMap((x) => items(x.job === "—" ? "" : x.job))
+    );
+    if (!sameSet(approved, wf.environmentJobs)) {
+      err(
+        "workflow.approvals",
+        `承認の行の${c.job}（${shown(approved)}）が、${path} の environment を持つ job（${shown(wf.environmentJobs)}）と違います`,
+        first
+      );
+    }
+    for (const r of list.filter((x) => x.op === ops.smoke)) {
+      const jobs = items(r.job === "—" ? "" : r.job);
+      if (jobs.length === 0) {
+        err("workflow.job.missing", `疎通の行に${c.job}がありません`, r.line);
+      }
+      for (const j of jobs.filter((x) => !wf.jobs.has(x))) {
+        err("workflow.job.missing", `疎通の行の job ${j} が ${path} にありません`, r.line);
+      }
+    }
+  }
+  return finalize(result);
+}
+function readCellFile(root, ref) {
+  return exists(root, ref.file) ? cellIn(parseMarkdown(readText(root, ref.file)), ref) : void 0;
+}
+function originRepo(root) {
+  const url = git(root, ["remote", "get-url", "origin"]);
+  const m = url ? /github\.com[/:]([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/.exec(url) : null;
+  return m?.[1];
+}
+function checkRelease(root, rule) {
+  const findings = [];
+  const result = {
+    id: `release:${rule.id}`,
+    title: `${rule.subitem} ${rule.title}`,
+    subitem: rule.subitem,
+    target: rule.file,
+    status: "pass",
+    findings
+  };
+  const skip = (reason) => {
+    result.status = "skip";
+    result.reason = reason;
+    return result;
+  };
+  if (!exists(root, rule.file)) return skip("判定の後に作る成果物で、ファイルが無い");
+  const table = tableWith(parseMarkdown(readText(root, rule.file)), rule.section, ["項目", "値"]);
+  if (!table) return skip(`節「${rule.section}」の表が無い`);
+  const value = /* @__PURE__ */ new Map();
+  for (const r of table.rows) {
+    const item = unquoteCell(r.cells[table.header.indexOf("項目")] ?? "");
+    if (!value.has(item))
+      value.set(item, { v: unquoteCell(r.cells[table.header.indexOf("値")] ?? ""), line: r.line });
+  }
+  const err = (code, message, line) => findings.push({ code, severity: "error", message, file: rule.file, line });
+  if (rule.runUrl !== void 0) {
+    const run = value.get(rule.runUrl);
+    const repo = originRepo(root);
+    const prefix = `https://github.com/${repo}/actions/runs/`;
+    if (run && repo && !run.v.toLowerCase().startsWith(prefix.toLowerCase())) {
+      err(
+        "release.run.repo",
+        `「${rule.runUrl}」の ${run.v} が、このリポジトリ（${repo}）の GitHub Actions の実行の URL ではありません`,
+        run.line
+      );
+    }
+  }
+  const c = value.get(rule.commit);
+  if (!c || !/^[0-9a-f]{40}$/.test(c.v)) return finalize(result);
+  if (git(root, ["rev-parse", "--show-prefix"]) !== "") {
+    return skip("git の作業ツリーのトップでないため、実施のコミットを読めない");
+  }
+  const commit = git(root, ["rev-parse", "--verify", "--quiet", `${c.v}^{commit}`]);
+  if (commit === null || !runGit(root, ["merge-base", "--is-ancestor", commit, "HEAD"]).ok) {
+    err(
+      "release.commit",
+      `「${rule.commit}」のコミット ${c.v} が HEAD の履歴にありません（実施の実行のコミットは main の履歴にある）`,
+      c.line
+    );
+    return finalize(result);
+  }
+  const blobs = readBlobs(root, commit, [
+    rule.record.path,
+    ...rule.same.map((s) => s.cell.file),
+    ...(rule.inputs ?? []).map((i) => i.file)
+  ]);
+  const docAt = (path) => {
+    const b = blobs.get(path);
+    return b ? parseMarkdown(b.toString("utf8")) : void 0;
+  };
+  const at = `実施のコミット ${c.v.slice(0, 12)}`;
+  const record = docAt(rule.record.path);
+  const decision = record ? findFields(record, "判定")[0]?.value ?? "" : void 0;
+  if (decision === void 0) {
+    err("release.record.missing", `${at}に判定記録 ${rule.record.path} がありません`, c.line);
+  } else if (!rule.record.decisions.includes(decision)) {
+    err(
+      "release.record.decision",
+      `${at}の ${rule.record.path} の判定が「${decision || "（なし）"}」です（${rule.record.decisions.join(" か ")} が必要）`,
+      c.line
+    );
+  }
+  for (const s of rule.same) {
+    const mine = value.get(s.item);
+    if (!mine) continue;
+    const doc = docAt(s.cell.file);
+    const theirs = doc ? cellIn(doc, s.cell) : void 0;
+    if (theirs === void 0) {
+      err(
+        "release.source.missing",
+        `${at}の ${s.cell.file} の節「${s.cell.section}」に「${s.cell.key.equals}」の行がありません`,
+        mine.line
+      );
+    } else if (mine.v !== theirs) {
+      err(
+        "release.mismatch",
+        `「${s.item}」の「${mine.v}」が、${at}の ${s.cell.file} の節「${s.cell.section}」の「${s.cell.key.equals}」（${theirs}）と違います`,
+        mine.line
+      );
+    }
+  }
+  for (const i of rule.inputs ?? []) {
+    const mine = value.get(i.item);
+    if (!mine) continue;
+    const doc = docAt(i.file);
+    const pinned = doc ? cellIn(doc, {
+      file: i.file,
+      section: "固定する参照先",
+      key: { column: "入力", equals: i.input },
+      column: "コミット"
+    }) : void 0;
+    if (pinned === void 0) {
+      err(
+        "release.source.missing",
+        `${at}の入力記録 ${i.file} に「${i.input}」の行がありません`,
+        mine.line
+      );
+    } else if (mine.v !== pinned) {
+      err(
+        "release.mismatch",
+        `「${i.item}」の「${mine.v}」が、${at}の入力記録 ${i.file} の「${i.input}」のコミット（${pinned}）と違います`,
+        mine.line
+      );
     }
   }
   return finalize(result);
@@ -18640,6 +19476,7 @@ function evaluateScopes(scopes, lookup, ids, definedIds) {
       (c) => c !== void 0
     );
     const t = section ? parseTables(src.doc, section).find((tb) => columns.every((c) => tb.header.includes(c))) : void 0;
+    if (!t && section && rule.emptyWithoutTable) return value;
     if (!t) {
       value.problems.push(
         `${src.label} の節「${rule.section}」に列 ${columns.join(" / ")} の表がありません`
@@ -18650,8 +19487,10 @@ function evaluateScopes(scopes, lookup, ids, definedIds) {
     const parent = rule.referencing ? evaluate(rule.referencing.scope) : void 0;
     if (parent) value.problems.push(...parent.problems);
     for (const row of t.rows) {
-      if (rule.where && unquoteCell(cell(row.cells, rule.where.column)) !== rule.where.equals) {
-        continue;
+      if (rule.where) {
+        const v = unquoteCell(cell(row.cells, rule.where.column));
+        if (rule.where.equals !== void 0 && v !== rule.where.equals) continue;
+        if (rule.where.startsWith !== void 0 && !v.startsWith(rule.where.startsWith)) continue;
       }
       if (rule.referencing && parent) {
         const refs = ids.tokens(src.label, [cell(row.cells, rule.referencing.column)]);
@@ -18697,7 +19536,21 @@ function validateStageKeys(rules, problems) {
       problems.push(`成果物 ${a.id} に path か files のどちらか一方が必要です`);
     }
     for (const t of a.tables ?? []) {
-      kinds.push(...Object.values(t.kinds ?? {}).flat());
+      kinds.push(...Object.values(t.kinds ?? {}).flat(), ...t.noneKinds ?? []);
+      if (t.noneKinds !== void 0 && !(t.none?.length ?? 0)) {
+        problems.push(`成果物 ${a.id} の節 ${t.section} の noneKinds には none が必要です`);
+      }
+      if (t.lookup !== void 0) {
+        const l = t.lookup;
+        if (![l.column, l.section, l.key].every((v) => typeof v === "string" && v !== "")) {
+          problems.push(
+            `成果物 ${a.id} の節 ${t.section} の lookup に column、section、key が必要です`
+          );
+        }
+        if (Object.keys(l.inputs ?? {}).length > 0 && !(rules.inputs?.length ?? 0)) {
+          problems.push("tables[].lookup.inputs を使うとき、inputs[] が必要です");
+        }
+      }
       const regexes = [
         ...Object.values(t.kindsOrPatterns ?? {}).flat().map((p) => ["kindsOrPatterns", p]),
         ...Object.values(t.patterns ?? {}).flat().map((p) => ["patterns", p]),
@@ -18710,6 +19563,38 @@ function validateStageKeys(rules, problems) {
           problems.push(
             `成果物 ${a.id} の節 ${t.section} の dirs.alsoListedIn に file、section、column が必要です`
           );
+        }
+      }
+      const at = `成果物 ${a.id} の節 ${t.section}`;
+      if (t.inBlock !== void 0 && (!Array.isArray(t.inBlock.columns) || !t.inBlock.section)) {
+        problems.push(`${at} の inBlock に columns（配列）と section が必要です`);
+      }
+      for (const m of t.memberOf ?? []) {
+        if (!m.column || !Array.isArray(m.from) || m.from.length === 0) {
+          problems.push(`${at} の memberOf[] に column と from（1 つ以上）が必要です`);
+        } else if (m.from.some((r) => !r.section || !r.column)) {
+          problems.push(`${at} の memberOf[].from[] に section と column が必要です`);
+        }
+      }
+      if (t.uniqueRows !== void 0 && !(Array.isArray(t.uniqueRows) && t.uniqueRows.length > 0)) {
+        problems.push(`${at} の uniqueRows は列名の配列にします`);
+      }
+      const e = t.expectedRows;
+      if (e !== void 0 && (!Array.isArray(e.columns) || e.columns.length !== 2 || !Array.isArray(e.from) || e.from.some((f) => !f.section || !f.column || typeof f.values !== "object"))) {
+        problems.push(
+          `${at} の expectedRows に columns（2 つ）と from（section、column、values）が必要です`
+        );
+      }
+      for (const r of t.refRows ?? []) {
+        if (![r.column, r.idKind, r.section, r.key].every((v) => typeof v === "string" && v)) {
+          problems.push(`${at} の refRows[] に column、idKind、section、key が必要です`);
+        }
+        kinds.push(r.idKind);
+      }
+      if (t.lookup?.after !== void 0) {
+        const af = t.lookup.after;
+        if (![af.column, af.section, af.of].every((v) => typeof v === "string" && v)) {
+          problems.push(`${at} の lookup.after に column、section、of が必要です`);
         }
       }
       for (const [key, p] of regexes) {
@@ -18726,6 +19611,20 @@ function validateStageKeys(rules, problems) {
       if (!isRegExp(h.pattern)) {
         problems.push(
           `成果物 ${a.id} の headings[].pattern が正規表現として読めません: ${h.pattern}`
+        );
+      }
+    }
+    for (const c of a.companions ?? []) {
+      const perRow = c.column !== void 0 || c.section !== void 0;
+      if (typeof c.path !== "string" || c.path === "") {
+        problems.push(`成果物 ${a.id} の companions[] に path が必要です`);
+      } else if (perRow && (!c.section || !c.column || !c.path.includes("{id}"))) {
+        problems.push(
+          `成果物 ${a.id} の companions[] で行ごとに置くときは section、column と path の {id} が必要です`
+        );
+      } else if (!perRow && c.path.includes("{id}")) {
+        problems.push(
+          `成果物 ${a.id} の companions[] の path の {id} には section と column が必要です`
         );
       }
     }
@@ -18759,6 +19658,9 @@ function validateStageKeys(rules, problems) {
     if (refScope !== void 0 && !(refScope in scopes)) {
       problems.push(`範囲 ${name} が参照する範囲 ${refScope} が scopes にありません`);
     }
+    if (s.emptyWithoutTable !== void 0 && s.childrenOf !== void 0) {
+      problems.push(`範囲 ${name} の emptyWithoutTable は childrenOf と併せて使えません`);
+    }
     if (s.childrenOf === void 0 && (!s.file || !s.section || !s.column)) {
       problems.push(`範囲 ${name} に file、section、column（または childrenOf）が必要です`);
     }
@@ -18769,6 +19671,9 @@ function validateStageKeys(rules, problems) {
     }
     if (c.definedIn !== void 0 && !c.referencedIn?.length) {
       problems.push(`対応の検査 ${c.id} の definedIn には referencedIn が必要です`);
+    }
+    if (c.inRow !== void 0 && (typeof c.inRow.column !== "string" || typeof c.inRow.equals !== "string" || !c.referencedIn?.length)) {
+      problems.push(`対応の検査 ${c.id} の inRow には column、equals と referencedIn が必要です`);
     }
   }
   const usesInput = (rules.artifacts ?? []).some(
@@ -18803,7 +19708,94 @@ function validateStageKeys(rules, problems) {
     if (typeof o.path !== "string") problems.push(`OpenAPI の成果物 ${o.id} に path が必要です`);
     kinds.push(o.idKind, ...o.refKinds ?? []);
   }
+  const cm = rules.countermeasures;
+  if (cm !== void 0) {
+    const filled = (o, keys) => o !== void 0 && keys.every((k) => typeof o[k] === "string");
+    if (!filled(cm.options, ["file", "section", "threat", "option", "place"]) || !filled(cm.decisions, ["file", "section", "threat", "decision", "option", "chosen"]) || !filled(cm.choice, ["subitem"]) || !Array.isArray(cm.choice?.unselectable)) {
+      problems.push(
+        "countermeasures に options（file、section、threat、option、place）、decisions（file、section、threat、decision、option、chosen）、choice（subitem、unselectable）が必要です"
+      );
+    }
+    if (cm.report !== void 0 && (!filled(cm.report, ["subitem", "file", "section", "threat", "decision"]) || !Array.isArray(cm.report.exempt) || Object.values(cm.report.links ?? {}).some((p) => !isRegExp(p)))) {
+      problems.push(
+        "countermeasures.report に subitem、file、section、threat、decision、links（列名 → 正規表現）、exempt が必要です"
+      );
+    }
+    const m = cm.modules;
+    if (m !== void 0 && (!filled(m, ["subitem", "unlisted"]) || !Array.isArray(m.dirs) || !Array.isArray(m.places))) {
+      problems.push("countermeasures.modules に subitem、dirs、unlisted、places が必要です");
+    }
+  }
+  const ig = rules.ignoreFile;
+  if (ig !== void 0) {
+    if (![ig.id, ig.title, ig.subitem, ig.path, ig.idKind].every((v) => typeof v === "string") || !Array.isArray(ig.decision?.allowed) || typeof ig.expiry?.file !== "string") {
+      problems.push(
+        "ignoreFile に id、title、subitem、path、idKind、decision（allowed を含む）、expiry が必要です"
+      );
+    }
+    kinds.push(ig.idKind);
+  }
+  const str = (v) => typeof v === "string" && v !== "";
+  const cellRef = (c) => {
+    const r = c;
+    return [r?.file, r?.section, r?.column, r?.key?.column].every(str) && typeof r?.key?.equals === "string";
+  };
+  for (const a of rules.artifacts ?? []) {
+    if (a.afterGate === true && a.path === void 0) {
+      problems.push(`成果物 ${a.id} の afterGate には path が必要です`);
+    }
+    for (const t of a.tables ?? []) {
+      for (const r of t.rowValues ?? []) {
+        const at = `成果物 ${a.id} の節 ${t.section} の rowValues（${r.key?.equals}）`;
+        if (r.inColumn !== void 0 && !(str(r.inColumn.section) && str(r.inColumn.column))) {
+          problems.push(`${at} の inColumn に section と column が必要です`);
+        }
+        if (r.dir !== void 0 && !(str(r.dir) && r.dir.includes("{value}"))) {
+          problems.push(`${at} の dir に {value} を含むパスが必要です`);
+        }
+        if (r.history !== void 0 && !(str(r.history.file) && str(r.history.input))) {
+          problems.push(`${at} の history に file と input が必要です`);
+        }
+        if (r.severity !== void 0 && r.severity !== "error" && r.severity !== "warning") {
+          problems.push(`${at} の severity は error か warning です`);
+        }
+      }
+    }
+  }
+  for (const [name, s] of Object.entries(scopes)) {
+    if (s.where !== void 0 && !(str(s.where.column) && (typeof s.where.equals === "string" || str(s.where.startsWith)))) {
+      problems.push(`範囲 ${name} の where に column と、equals か startsWith が必要です`);
+    }
+  }
+  const pinned = rules.previous?.pinned;
+  if (pinned !== void 0 && (!str(pinned.file) || !Array.isArray(pinned.decisions) || !Array.isArray(pinned.rows) || pinned.rows.some((r) => !str(r.input) || !Array.isArray(r.stages)))) {
+    problems.push("previous.pinned に file、rows（input と stages）、decisions が必要です");
+  }
+  if (pinned !== void 0 && !(rules.inputs?.length ?? 0)) {
+    problems.push("previous.pinned を使うとき、inputs[] が必要です");
+  }
+  const wf = rules.workflow;
+  if (wf !== void 0 && (![wf.id, wf.title, wf.subitem, wf.file, wf.section].every(str) || ![wf.columns?.operation, wf.columns?.workflow, wf.columns?.inputs, wf.columns?.job].every(
+    str
+  ) || ![wf.operations?.dispatch, wf.operations?.approve, wf.operations?.smoke].every(str) || ![wf.workflowFrom?.file, wf.workflowFrom?.section, wf.workflowFrom?.column].every(str) || wf.environment !== void 0 && !(str(wf.environment.input) && cellRef(wf.environment.cell)))) {
+    problems.push(
+      "workflow に id、title、subitem、file、section、columns（operation、workflow、inputs、job）、operations（dispatch、approve、smoke）、workflowFrom（file、section、column）が必要です（environment には input と cell）"
+    );
+  }
+  const rel = rules.release;
+  if (rel !== void 0 && (![rel.id, rel.title, rel.subitem, rel.file, rel.section, rel.commit, rel.record?.path].every(
+    str
+  ) || !Array.isArray(rel.record?.decisions) || !Array.isArray(rel.same) || rel.same.some((s) => !str(s.item) || !cellRef(s.cell)) || (rel.inputs ?? []).some((i) => ![i.item, i.file, i.input].every(str)))) {
+    problems.push(
+      "release に id、title、subitem、file、section、commit、record（path、decisions）、same（item と cell）が必要です（inputs には item、file、input）"
+    );
+  }
   return kinds;
+}
+function afterGatePaths(rules) {
+  return (rules.artifacts ?? []).flatMap(
+    (a) => a.afterGate === true && a.path !== void 0 ? [a.path] : []
+  );
 }
 function loadRules(rulesDir, stage) {
   const ids = readJson(join3(rulesDir, "ids.json"));
@@ -18981,7 +19973,8 @@ function idChecks(root, p, scopes, gate) {
       const s = doc ? findSection(doc, c.inSection) : void 0;
       return s !== void 0 && t.line >= s.startLine && t.line <= s.endLine;
     };
-    const inColumn = (t) => !c.inColumn || columnOf(t) === c.inColumn;
+    const columns = c.inColumn === void 0 ? void 0 : Array.isArray(c.inColumn) ? c.inColumn : [c.inColumn];
+    const inColumn = (t) => !columns || columns.includes(columnOf(t) ?? "");
     const inBlock = (t) => !c.inBlock || scan.docs.get(t.file)?.inFence[t.line - 1] === true;
     const headingRe = c.inHeading === void 0 ? void 0 : new RegExp(c.inHeading, "u");
     const inHeading = (t) => {
@@ -18989,7 +19982,20 @@ function idChecks(root, p, scopes, gate) {
       const h = scan.docs.get(t.file)?.headings.find((x) => x.line === t.line);
       return h !== void 0 && headingRe.exec(h.text)?.[1] === t.id;
     };
-    const where = (files) => `${files.join(", ")}${c.inSection ? ` の節「${c.inSection}」` : ""}${c.inColumn ? ` の列「${c.inColumn}」` : ""}${c.inBlock ? " のコードブロック" : ""}${c.inHeading ? ` の見出し（${c.inHeading}）` : ""}`;
+    const inRow = (t) => {
+      if (!c.inRow) return true;
+      const doc = scan.docs.get(t.file);
+      if (!doc) return false;
+      if (!tableCache.has(t.file)) tableCache.set(t.file, parseTables(doc));
+      for (const tb of tableCache.get(t.file) ?? []) {
+        const row = tb.rows.find((r) => r.line === t.line);
+        if (!row) continue;
+        const i = tb.header.indexOf(c.inRow.column);
+        return i >= 0 && unquoteCell(row.cells[i] ?? "") === c.inRow.equals;
+      }
+      return false;
+    };
+    const where = (files) => `${files.join(", ")}${c.inSection ? ` の節「${c.inSection}」` : ""}${columns ? ` の列「${columns.join("」か「")}」` : ""}${c.inRow ? ` の${c.inRow.column}が「${c.inRow.equals}」の行` : ""}${c.inBlock ? " のコードブロック" : ""}${c.inHeading ? ` の見出し（${c.inHeading}）` : ""}`;
     if (c.definedIn) {
       const { file, section } = c.definedIn;
       const doc = scan.docs.get(file);
@@ -18998,7 +20004,7 @@ function idChecks(root, p, scopes, gate) {
       for (const t of references) {
         if (t.kind !== c.each || seen.has(`${t.file}:${t.id}`)) continue;
         if (!matchesAny(t.file, c.referencedIn ?? []) || !inSection(t) || !inColumn(t)) continue;
-        if (!inBlock(t) || !inHeading(t)) continue;
+        if (!inRow(t) || !inBlock(t) || !inHeading(t)) continue;
         seen.add(`${t.file}:${t.id}`);
         const d = resolver.local.get(t.id);
         if (d && s && d.file === file && d.line >= s.startLine && d.line <= s.endLine) continue;
@@ -19019,7 +20025,7 @@ function idChecks(root, p, scopes, gate) {
       if (scope && !scope.ids.has(d.id)) continue;
       if (c.referencedIn) {
         const referenced = references.some(
-          (t) => t.id === d.id && matchesAny(t.file, c.referencedIn ?? []) && inSection(t) && inColumn(t) && inBlock(t) && inHeading(t)
+          (t) => t.id === d.id && matchesAny(t.file, c.referencedIn ?? []) && inSection(t) && inColumn(t) && inRow(t) && inBlock(t) && inHeading(t)
         );
         if (!referenced) {
           findings.push({
@@ -19170,16 +20176,17 @@ function checkTarget(root, doc, rules) {
     }
     const changed = git(root, ["diff", "--name-only", "--no-renames", commit, "--", spec]);
     const untracked = git(root, ["ls-files", "--others", "--exclude-standard", "--", spec]);
+    const after = new Set(afterGatePaths(rules).map(normalizePath));
     const files = [...(changed ?? "").split("\n"), ...(untracked ?? "").split("\n")].filter(
-      (f) => f !== ""
+      (f) => f !== "" && !after.has(normalizePath(f))
     );
     if (changed === null || untracked === null) {
       err("record.target.commit", `「対象」のコミット ${value} との差分を読めません`, line);
     } else if (files.length > 0) {
-      const shown = files.slice(0, 5).join("、") + (files.length > 5 ? ` ほか ${files.length - 5} 件` : "");
+      const shown2 = files.slice(0, 5).join("、") + (files.length > 5 ? ` ほか ${files.length - 5} 件` : "");
       err(
         "record.target.changed",
-        `「対象」のコミット ${value.slice(0, 12)} の後に段階の成果物が変わっています（${shown}）。判定の小項目を起動し直して判定記録を書き直す`,
+        `「対象」のコミット ${value.slice(0, 12)} の後に段階の成果物が変わっています（${shown2}）。判定の小項目を起動し直して判定記録を書き直す`,
         line
       );
     }
@@ -19217,9 +20224,10 @@ function inputSources(inputs) {
   }
   return map;
 }
-function checkPrevious(options, rule) {
+function checkPrevious(options, rule, inputs) {
   const { root } = options;
   const findings = [];
+  if (rule.pinned) findings.push(...checkPinnedRecords(rule.pinned, inputs));
   if (rule.record) {
     const { stage, decisions } = rule.record;
     const path = `gates/gate-${stage}.md`;
@@ -19244,8 +20252,9 @@ function checkPrevious(options, rule) {
       }
     }
   }
+  const cache = options.previousCache ?? /* @__PURE__ */ new Map();
   for (const stage of rule.passing ?? []) {
-    const { result } = runGate({
+    const result = cache.get(stage) ?? runGate({
       stage,
       root,
       rulesDir: options.rulesDir,
@@ -19253,18 +20262,64 @@ function checkPrevious(options, rule) {
       write: false,
       now: options.now,
       // 更新の検知は警告だけで合否を変えないため、前の段階の検査では main を取得しない
-      detectUpdates: false
-    });
+      detectUpdates: false,
+      previousCache: cache
+    }).result;
+    cache.set(stage, result);
     if (result.passed) continue;
     const failed = result.checks.filter((c) => c.status === "fail").map((c) => c.title);
-    const shown = failed.slice(0, 5).join("、") + (failed.length > 5 ? ` ほか ${failed.length - 5} 件` : "");
+    const shown2 = failed.slice(0, 5).join("、") + (failed.length > 5 ? ` ほか ${failed.length - 5} 件` : "");
     findings.push({
       code: "previous.failed",
       severity: "error",
-      message: `段階 ${stage}（${result.gate} ${result.title}）の完了条件の検査が不合格です（不合格の検査: ${shown}）。再判定が要る段階のため、段階 ${stage} を再判定する（.ccsdd/docs/reference/process/common.md の「再判定」）`
+      message: `段階 ${stage}（${result.gate} ${result.title}）の完了条件の検査が不合格です（不合格の検査: ${shown2}）。再判定が要る段階のため、段階 ${stage} を再判定する（.ccsdd/docs/reference/process/common.md の「再判定」）`
     });
   }
   return check("previous", "前の段階", findings);
+}
+function checkPinnedRecords(rule, inputs) {
+  const findings = [];
+  const file = rule.file;
+  const err = (code, message, line) => findings.push({ code, severity: "error", message, file, line });
+  const rows = inputs.records.find((r) => normalizePath(r.rule.path) === normalizePath(file))?.rows;
+  for (const { input, stages } of rule.rows) {
+    const st = rows?.find((r) => r.row.input === input);
+    if (!st) {
+      err("previous.pinned.missing", `入力記録 ${file} に「${input}」の行がありません`);
+      continue;
+    }
+    const { repo, commit, line } = st.row;
+    if (!st.available || inputs.top === null) {
+      err(
+        "previous.pinned.unavailable",
+        `「${input}」の固定先（${repo} のコミット ${commit.slice(0, 7)}）を読めないため、段階 ${stages.join("・")} の判定記録を確かめられません`,
+        line
+      );
+      continue;
+    }
+    const paths = stages.map((n) => `gates/gate-${n}.md`);
+    const blobs = readBlobs(inputs.top, commit, paths);
+    for (const path of paths) {
+      const blob = blobs.get(path);
+      if (!blob) {
+        err(
+          "previous.pinned.missing",
+          `「${input}」の固定先（${repo} のコミット ${commit.slice(0, 7)}）に判定記録 ${path} がありません`,
+          line
+        );
+        continue;
+      }
+      const decision = findFields(parseMarkdown(blob.toString("utf8")), "判定")[0]?.value ?? "";
+      if (!rule.decisions.includes(decision)) {
+        err(
+          "previous.pinned.decision",
+          `「${input}」の固定先（${repo} のコミット ${commit.slice(0, 7)}）の ${path} の判定が「${decision}」です（${rule.decisions.join(" か ")} が必要）`,
+          line
+        );
+      }
+    }
+  }
+  return findings;
 }
 function runGate(options) {
   const { stage, root, subitem } = options;
@@ -19308,6 +20363,21 @@ function runGate(options) {
       subitem: g.subitem,
       check: checkGenerated(root, g, sources.get(g.input), gate)
     });
+  if (rules.countermeasures) {
+    for (const c of checkCountermeasures(root, rules.countermeasures, gate)) {
+      bySubitem.push({ subitem: c.subitem ?? "", check: c });
+    }
+  }
+  if (rules.ignoreFile) {
+    bySubitem.push({
+      subitem: rules.ignoreFile.subitem,
+      check: checkIgnoreFile(root, rules.ignoreFile, classifier)
+    });
+  }
+  if (rules.workflow)
+    bySubitem.push({ subitem: rules.workflow.subitem, check: checkWorkflow(root, rules.workflow) });
+  if (rules.release)
+    bySubitem.push({ subitem: rules.release.subitem, check: checkRelease(root, rules.release) });
   for (const r of inputs.records) {
     const detectUpdates = options.detectUpdates !== false && (gate || subitem === r.rule.subitem);
     bySubitem.push({
@@ -19316,7 +20386,7 @@ function runGate(options) {
     });
   }
   let checks = bySubitem.sort((a, b) => compareIds(a.subitem, b.subitem)).map((x) => x.check);
-  if (gate && rules.previous) checks.unshift(checkPrevious(options, rules.previous));
+  if (gate && rules.previous) checks.unshift(checkPrevious(options, rules.previous, inputs));
   const scopes = evaluateScopes(
     rules.scopes ?? {},
     (file, fromInputs) => {
@@ -19486,11 +20556,19 @@ function runPrCheck(options) {
     const n = Number(branchStage);
     reasons.set(n, [...reasons.get(n) ?? [], "branch"]);
   }
+  const previousCache = /* @__PURE__ */ new Map();
   const stages = [...reasons.keys()].sort((a, b) => a - b).map((stage) => {
     const why2 = reasons.get(stage) ?? [];
     const required = changed.has(stage) || why2.includes("branch");
     try {
-      const { result } = runGate({ stage, root, rulesDir, record: true, write: false });
+      const { result } = runGate({
+        stage,
+        root,
+        rulesDir,
+        record: true,
+        write: false,
+        previousCache
+      });
       const level = result.passed ? "pass" : required ? "fail" : "warn";
       return { stage, reasons: why2, changed: changed.has(stage), level, result };
     } catch (e) {
@@ -19505,16 +20583,26 @@ function runPrCheck(options) {
     }
   });
   const postGate = [];
+  const afterGate = (stage) => {
+    try {
+      return new Set(afterGatePaths(loadRules(rulesDir, stage).rules));
+    } catch (e) {
+      if (e instanceof ConfigError) return /* @__PURE__ */ new Set();
+      throw e;
+    }
+  };
   if (options.toMain) {
-    for (const [stage, paths] of [...docsChanged].sort((a, b) => a[0] - b[0])) {
+    for (const [stage, all] of [...docsChanged].sort((a, b) => a[0] - b[0])) {
       const record = `gates/gate-${stage}.md`;
       if (recordChanged.has(stage)) continue;
+      const paths = all.filter((p) => !afterGate(stage).has(p));
+      if (paths.length === 0) continue;
       if (!runGit(root, ["cat-file", "-e", `${mergeBase}:${record}`]).ok) continue;
-      const shown = paths.slice(0, 5).join("、") + (paths.length > 5 ? ` ほか ${paths.length - 5} 件` : "");
+      const shown2 = paths.slice(0, 5).join("、") + (paths.length > 5 ? ` ほか ${paths.length - 5} 件` : "");
       postGate.push({
         code: "pr.rejudge.required",
         severity: "error",
-        message: `判定済みの段階 ${stage} の成果物を変えていますが、判定記録 ${record} を変えていません（${shown}）。成果物の変更は、作業ブランチ stage-${stage} で再判定して判定の PR で main に入れる`,
+        message: `判定済みの段階 ${stage} の成果物を変えていますが、判定記録 ${record} を変えていません（${shown2}）。成果物の変更は、作業ブランチ stage-${stage} で再判定して判定の PR で main に入れる`,
         file: paths[0]
       });
     }
