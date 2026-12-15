@@ -1,0 +1,830 @@
+{
+  "stage": 11,
+  "gate": "GATE-11",
+  "title": "評価承認",
+  "scan": ["docs/11-security-cost/**/*.md"],
+  "inputs": [
+    {
+      "path": "docs/07-nfr/inputs.md",
+      "subitem": "7-2",
+      "template": "common/inputs.md",
+      "required": [
+        "6-3 接続済み FE",
+        "5-7 実行環境要件",
+        "5-1 シーケンス図・データフロー",
+        "1-6 制約一覧",
+        "2-2 ストーリー群"
+      ]
+    },
+    {
+      "path": "docs/10-system-test/inputs.md",
+      "subitem": "10-1",
+      "template": "common/inputs.md",
+      "required": [
+        "6-4 E2E 結果",
+        "4-5 openapi.yaml",
+        "1-6 制約一覧",
+        "2-2 ストーリー群",
+        "2-4 MVP スライス"
+      ]
+    }
+  ],
+  "previous": {
+    "record": { "stage": 10, "decisions": ["Go", "条件付き Go"] },
+    "passing": [7, 8, 9, 10]
+  },
+  "scopes": {
+    "cost-nfr": {
+      "kind": "NFR",
+      "file": "docs/07-nfr/requirements.md",
+      "section": "コスト上限",
+      "column": "ID",
+      "emptyWithoutTable": true
+    }
+  },
+  "artifacts": [
+    {
+      "id": "threats",
+      "title": "脅威一覧",
+      "subitem": "11-1",
+      "path": "docs/11-security-cost/threats.md",
+      "template": "infra/11-security-cost/threats.md",
+      "sourceSection": "参照元",
+      "sections": [
+        "参照元",
+        "データフロー図",
+        "要素",
+        "データフロー",
+        "検討",
+        "脅威",
+        "スキャンの指摘"
+      ],
+      "blocks": [{ "section": "データフロー図", "language": "mermaid", "firstWord": "flowchart" }],
+      "tables": [
+        {
+          "section": "要素",
+          "columns": ["要素", "種類", "構成要素", "信頼境界"],
+          "nonEmpty": ["要素", "種類", "構成要素", "信頼境界"],
+          "allowedValues": { "種類": ["外部実体", "プロセス", "データストア"] },
+          "kinds": { "構成要素": ["RES"] },
+          "kindsOrPatterns": { "構成要素": ["^（外部）.+$"] },
+          "uniqueRows": ["要素"],
+          "inBlock": { "columns": ["要素"], "section": "データフロー図" }
+        },
+        {
+          "section": "データフロー",
+          "columns": ["データフロー", "送り手", "受け手", "データ", "参照", "境界を越える"],
+          "nonEmpty": ["データフロー", "送り手", "受け手", "データ", "参照", "境界を越える"],
+          "allowedValues": { "境界を越える": ["はい", "いいえ"] },
+          "kinds": { "参照": ["SEQ", "API"] },
+          "kindsOrPatterns": { "参照": ["（入力）8-2 環境とデプロイ方式"] },
+          "uniqueRows": ["データフロー"],
+          "inBlock": { "columns": ["データフロー"], "section": "データフロー図" },
+          "memberOf": [
+            { "column": "送り手", "from": [{ "section": "要素", "column": "要素" }] },
+            { "column": "受け手", "from": [{ "section": "要素", "column": "要素" }] }
+          ]
+        },
+        {
+          "section": "検討",
+          "columns": ["対象", "種類", "結果"],
+          "nonEmpty": ["対象", "種類", "結果"],
+          "allowedValues": { "種類": ["S", "T", "R", "I", "D", "E"] },
+          "kinds": { "結果": ["THR"] },
+          "kindsOrPatterns": { "結果": ["^該当なし（.+）$"] },
+          "uniqueRows": ["対象", "種類"],
+          "memberOf": [
+            {
+              "column": "対象",
+              "from": [
+                { "section": "要素", "column": "要素" },
+                { "section": "データフロー", "column": "データフロー" }
+              ]
+            }
+          ],
+          "expectedRows": {
+            "columns": ["対象", "種類"],
+            "from": [
+              {
+                "section": "要素",
+                "column": "要素",
+                "by": "種類",
+                "values": {
+                  "外部実体": ["S", "R"],
+                  "プロセス": ["S", "T", "R", "I", "D", "E"],
+                  "データストア": ["T", "I", "D"]
+                }
+              },
+              {
+                "section": "データフロー",
+                "column": "データフロー",
+                "values": { "*": ["T", "I", "D"] }
+              }
+            ]
+          },
+          "refRows": [
+            {
+              "column": "結果",
+              "idKind": "THR",
+              "section": "脅威",
+              "key": "ID",
+              "same": { "対象": "対象", "種類": "種類" }
+            }
+          ]
+        },
+        {
+          "section": "脅威",
+          "columns": ["ID", "対象", "種類", "脅威", "構成要素", "既存の対策", "検知"],
+          "nonEmpty": ["ID", "対象", "種類", "脅威", "構成要素", "既存の対策", "検知"],
+          "patterns": { "ID": ["^THR-[1-9][0-9]*$"] },
+          "allowedValues": { "種類": ["S", "T", "R", "I", "D", "E"] },
+          "kinds": { "構成要素": ["RES"], "既存の対策": ["NFR", "RES"], "検知": ["ALT"] },
+          "kindsOrPatterns": { "構成要素": ["^（外部）.+$"] },
+          "kindsOrValues": { "既存の対策": ["なし"], "検知": ["なし"] },
+          "memberOf": [
+            {
+              "column": "対象",
+              "from": [
+                { "section": "要素", "column": "要素" },
+                { "section": "データフロー", "column": "データフロー" }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "スキャンの指摘",
+          "columns": ["指摘", "対象", "重大度", "脅威"],
+          "nonEmpty": ["指摘", "対象", "重大度", "脅威"],
+          "none": ["なし"],
+          "patterns": { "脅威": ["^THR-[1-9][0-9]*$"] }
+        }
+      ]
+    },
+    {
+      "id": "countermeasures",
+      "title": "対策一覧",
+      "subitem": "11-2",
+      "path": "docs/11-security-cost/countermeasures.md",
+      "template": "infra/11-security-cost/countermeasures.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "単価", "対策"],
+      "tables": [
+        {
+          "section": "単価",
+          "columns": ["サービス", "項目", "単位", "単価（USD）", "出所", "取得日"],
+          "nonEmpty": ["サービス", "項目", "単位", "単価（USD）", "出所", "取得日"],
+          "minRows": 0,
+          "patterns": {
+            "出所": ["^https://\\S+"],
+            "取得日": ["^[0-9]{4}-[0-9]{2}-[0-9]{2}$"]
+          }
+        },
+        {
+          "section": "対策",
+          "columns": ["脅威", "案", "対策", "置き場", "月額（USD）", "残存リスク"],
+          "nonEmpty": ["脅威", "案", "対策", "置き場", "月額（USD）", "残存リスク"],
+          "patterns": {
+            "脅威": ["^THR-[1-9][0-9]*$"],
+            "案": ["^案 [1-9][0-9]*$"],
+            "置き場": ["^`?(modules|observability|controls)/[^/\\s`]+/`?$", "^(fe|be|運用|なし)$"],
+            "月額（USD）": ["^(0|[1-9][0-9]*)(\\.[0-9]+)?$", "^未決定$"]
+          },
+          "uniqueRows": ["脅威", "案"]
+        },
+        {
+          "section": "対策",
+          "columns": ["月額（USD）"],
+          "patterns": { "月額（USD）": ["^(0|[1-9][0-9]*)(\\.[0-9]+)?$"] },
+          "gateOnly": true
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "title": "コスト見積",
+      "subitem": "11-3",
+      "path": "docs/11-security-cost/cost.md",
+      "template": "infra/11-security-cost/cost.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "単価", "前提", "見積", "予算との比較", "予算アラート"],
+      "tables": [
+        {
+          "section": "単価",
+          "columns": ["サービス", "項目", "単位", "単価（USD）", "出所", "取得日"],
+          "nonEmpty": ["サービス", "項目", "単位", "単価（USD）", "出所", "取得日"],
+          "patterns": {
+            "出所": ["^https://\\S+"],
+            "取得日": ["^[0-9]{4}-[0-9]{2}-[0-9]{2}$"]
+          }
+        },
+        {
+          "section": "前提",
+          "columns": ["項目", "値", "決めた人", "日付"],
+          "nonEmpty": ["項目", "値", "決めた人", "日付"],
+          "none": ["なし"],
+          "patterns": {
+            "決めた人": ["^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$", "^—$"],
+            "日付": ["^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "^—$"]
+          }
+        },
+        {
+          "section": "前提",
+          "columns": ["値"],
+          "none": ["なし"],
+          "patterns": { "値": ["^(?!未決定).+$"] },
+          "gateOnly": true
+        },
+        {
+          "section": "見積",
+          "columns": [
+            "リソース",
+            "課金の項目",
+            "使用量",
+            "使用量の出所",
+            "単価",
+            "月額（USD）",
+            "負荷試験の実測"
+          ],
+          "nonEmpty": [
+            "リソース",
+            "課金の項目",
+            "使用量",
+            "使用量の出所",
+            "単価",
+            "月額（USD）",
+            "負荷試験の実測"
+          ],
+          "patterns": {
+            "リソース": ["^RES-[1-9][0-9]*$"],
+            "使用量の出所": ["^構成（.+）$", "^前提$", "^NFR-[1-9][0-9]*$", "^未決定$"],
+            "月額（USD）": ["^(0|[1-9][0-9]*)(\\.[0-9]+)?$", "^未決定$"]
+          }
+        },
+        {
+          "section": "見積",
+          "columns": ["使用量の出所", "月額（USD）"],
+          "patterns": {
+            "使用量の出所": ["^構成（.+）$", "^前提$", "^NFR-[1-9][0-9]*$"],
+            "月額（USD）": ["^(0|[1-9][0-9]*)(\\.[0-9]+)?$"]
+          },
+          "gateOnly": true
+        },
+        {
+          "section": "予算との比較",
+          "columns": ["上限", "出所", "見積の合計", "判定"],
+          "nonEmpty": ["上限", "出所", "見積の合計", "判定"],
+          "kinds": { "出所": ["NFR"] },
+          "allowedValues": { "判定": ["以内", "超過", "未決定"] }
+        },
+        {
+          "section": "予算との比較",
+          "columns": ["判定"],
+          "allowedValues": { "判定": ["以内"] },
+          "gateOnly": true
+        },
+        {
+          "section": "予算アラート",
+          "columns": ["予算アラート", "根拠", "対象", "上限", "通知の条件", "置き場"],
+          "nonEmpty": ["予算アラート", "根拠", "対象", "上限", "通知の条件", "置き場"],
+          "kinds": { "根拠": ["NFR"] },
+          "patterns": { "置き場": ["^`?bootstrap/budget\\.tf`?$", "^`?controls/[^/\\s`]+/`?$"] }
+        }
+      ]
+    },
+    {
+      "id": "decisions",
+      "title": "判断記録",
+      "subitem": "11-4",
+      "path": "docs/11-security-cost/decisions.md",
+      "template": "infra/11-security-cost/decisions.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "判断", "見直し"],
+      "tables": [
+        {
+          "section": "判断",
+          "columns": ["脅威", "判断", "案", "理由", "決めた人", "日付"],
+          "nonEmpty": ["脅威", "判断", "案", "理由", "決めた人", "日付"],
+          "allowedValues": { "判断": ["対策", "受容", "見送り", "未決定"] },
+          "patterns": {
+            "脅威": ["^THR-[1-9][0-9]*$"],
+            "案": ["^案 [1-9][0-9]*$", "^—$"],
+            "決めた人": ["^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$", "^—$"],
+            "日付": ["^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "^—$"]
+          },
+          "uniqueRows": ["脅威"],
+          "rowValues": [
+            {
+              "key": { "column": "判断", "equals": "対策" },
+              "column": "案",
+              "pattern": "^案 [1-9][0-9]*$"
+            },
+            { "key": { "column": "判断", "equals": "受容" }, "column": "案", "oneOf": ["—"] },
+            { "key": { "column": "判断", "equals": "見送り" }, "column": "案", "oneOf": ["—"] },
+            { "key": { "column": "判断", "equals": "未決定" }, "column": "案", "oneOf": ["—"] }
+          ]
+        },
+        {
+          "section": "判断",
+          "columns": ["判断", "決めた人", "日付"],
+          "allowedValues": { "判断": ["対策", "受容", "見送り"] },
+          "patterns": {
+            "決めた人": ["^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"],
+            "日付": ["^[0-9]{4}-[0-9]{2}-[0-9]{2}$"]
+          },
+          "gateOnly": true
+        },
+        {
+          "section": "見直し",
+          "columns": ["項目", "値", "決めた人", "日付"],
+          "nonEmpty": ["項目", "値", "決めた人", "日付"],
+          "coverage": { "column": "項目", "values": ["周期", "次の見直し"] },
+          "allowedValues": { "項目": ["周期", "次の見直し"] },
+          "uniqueRows": ["項目"],
+          "rowValues": [
+            {
+              "key": { "column": "項目", "equals": "周期" },
+              "column": "値",
+              "pattern": "^([1-9][0-9]* ?(か月|日)|未決定)$"
+            },
+            {
+              "key": { "column": "項目", "equals": "次の見直し" },
+              "column": "値",
+              "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2}|未決定)$"
+            }
+          ]
+        },
+        {
+          "section": "見直し",
+          "columns": ["値"],
+          "patterns": { "値": ["^(?!未決定).+$"] },
+          "gateOnly": true
+        }
+      ]
+    },
+    {
+      "id": "requests",
+      "title": "依頼の一覧",
+      "subitem": "11-5",
+      "path": "docs/11-security-cost/requests.md",
+      "template": "infra/11-security-cost/requests.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "依頼"],
+      "tables": [
+        {
+          "section": "依頼",
+          "columns": ["依頼先", "Issue", "内容", "根拠", "状態"],
+          "nonEmpty": ["依頼先", "Issue", "内容", "根拠", "状態"],
+          "none": ["なし"],
+          "allowedValues": { "依頼先": ["fe", "be"], "状態": ["依頼中", "取り込み済み"] },
+          "patterns": { "Issue": ["^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$"] },
+          "kinds": { "根拠": ["THR"] }
+        },
+        {
+          "section": "依頼",
+          "columns": ["状態"],
+          "none": ["なし"],
+          "allowedValues": { "状態": ["取り込み済み"] },
+          "gateOnly": true
+        }
+      ]
+    },
+    {
+      "id": "retest",
+      "title": "再試験結果",
+      "subitem": "11-7",
+      "path": "docs/11-security-cost/retest.md",
+      "template": "infra/11-security-cost/retest.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "対策の適用", "結果", "実行の履歴", "不具合"],
+      "tables": [
+        {
+          "section": "対策の適用",
+          "columns": ["種類", "実行の URL", "コミット", "日時"],
+          "nonEmpty": ["種類", "実行の URL", "コミット", "日時"],
+          "coverage": { "column": "種類", "values": ["apply"] },
+          "allowedValues": { "種類": ["apply", "デプロイ"] },
+          "patterns": {
+            "実行の URL": ["^https://github\\.com/[^/\\s]+/[^/\\s]+/actions/runs/[0-9]+(/\\S*)?$"],
+            "コミット": ["^[0-9a-f]{40}$"],
+            "日時": ["^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$"]
+          }
+        },
+        {
+          "section": "結果",
+          "columns": ["シナリオ", "試験", "結果", "実行の URL"],
+          "nonEmpty": ["シナリオ", "試験", "結果", "実行の URL"],
+          "patterns": {
+            "シナリオ": ["^TST-[1-9][0-9]*$"],
+            "実行の URL": [
+              "^https://github\\.com/[^/\\s]+/[^/\\s]+/actions/runs/[0-9]+(/\\S*)?$",
+              "^—$"
+            ]
+          },
+          "allowedValues": {
+            "試験": ["外部結合", "負荷"],
+            "結果": ["合格", "不合格", "未計測", "未実施"]
+          },
+          "lookup": {
+            "column": "実行の URL",
+            "section": "実行の履歴",
+            "key": "実行の URL",
+            "skip": ["—"],
+            "after": { "column": "日時", "section": "対策の適用", "of": "日時" }
+          }
+        },
+        {
+          "section": "結果",
+          "columns": ["結果", "実行の URL"],
+          "allowedValues": { "結果": ["合格"] },
+          "lookup": {
+            "column": "実行の URL",
+            "section": "実行の履歴",
+            "key": "実行の URL",
+            "skip": ["—"],
+            "inputs": { "fe": "6-4 E2E 結果", "be": "4-5 openapi.yaml" }
+          },
+          "gateOnly": true
+        },
+        {
+          "section": "実行の履歴",
+          "columns": ["実行の URL", "シナリオ", "日時", "fe", "be", "結果"],
+          "nonEmpty": ["実行の URL", "シナリオ", "日時", "fe", "be", "結果"],
+          "minRows": 0,
+          "patterns": {
+            "実行の URL": ["^https://github\\.com/[^/\\s]+/[^/\\s]+/actions/runs/[0-9]+(/\\S*)?$"],
+            "日時": ["^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$"],
+            "fe": ["^[0-9a-f]{40}$"],
+            "be": ["^[0-9a-f]{40}$"]
+          },
+          "kinds": { "シナリオ": ["TST"] },
+          "allowedValues": { "結果": ["合格", "不合格", "未計測"] }
+        },
+        {
+          "section": "不具合",
+          "columns": ["シナリオ", "不具合", "原因", "Issue", "状態"],
+          "nonEmpty": ["シナリオ", "不具合", "原因", "Issue", "状態"],
+          "none": ["なし"],
+          "patterns": {
+            "シナリオ": ["^TST-[1-9][0-9]*$"],
+            "Issue": ["^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$", "^—$"]
+          },
+          "allowedValues": {
+            "原因": ["fe", "be", "infra", "シナリオ", "未決定"],
+            "状態": ["未決定", "依頼中", "解消"]
+          },
+          "rowValues": [
+            {
+              "key": { "column": "原因", "equals": "fe" },
+              "column": "Issue",
+              "pattern": "^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$"
+            },
+            {
+              "key": { "column": "原因", "equals": "be" },
+              "column": "Issue",
+              "pattern": "^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$"
+            },
+            {
+              "key": { "column": "原因", "equals": "infra" },
+              "column": "Issue",
+              "pattern": "^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$"
+            },
+            {
+              "key": { "column": "原因", "equals": "シナリオ" },
+              "column": "Issue",
+              "oneOf": ["—"]
+            },
+            {
+              "key": { "column": "原因", "equals": "未決定" },
+              "column": "Issue",
+              "oneOf": ["—"]
+            },
+            {
+              "key": { "column": "原因", "equals": "未決定" },
+              "column": "状態",
+              "oneOf": ["未決定"]
+            }
+          ]
+        },
+        {
+          "section": "不具合",
+          "columns": ["状態"],
+          "none": ["なし"],
+          "allowedValues": { "状態": ["解消"] },
+          "gateOnly": true
+        }
+      ]
+    },
+    {
+      "id": "evaluation",
+      "title": "評価レポート",
+      "subitem": "11-8",
+      "path": "docs/11-security-cost/evaluation.md",
+      "template": "infra/11-security-cost/evaluation.md",
+      "sourceSection": "参照元",
+      "sections": ["参照元", "脅威と判断", "コスト", "残るリスク", "見直し"],
+      "tables": [
+        {
+          "section": "脅威と判断",
+          "columns": ["脅威", "種類", "判断", "対策", "Issue", "PR"],
+          "nonEmpty": ["脅威", "種類", "判断", "対策", "Issue", "PR"],
+          "allowedValues": {
+            "種類": ["S", "T", "R", "I", "D", "E"],
+            "判断": ["対策", "受容", "見送り", "未決定"]
+          },
+          "patterns": {
+            "脅威": ["^THR-[1-9][0-9]*$"],
+            "Issue": ["^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$", "^—$"],
+            "PR": ["^https://github\\.com/[^/\\s]+/[^/\\s]+/pull/[1-9][0-9]*$", "^—$"]
+          },
+          "uniqueRows": ["脅威"],
+          "refRows": [
+            {
+              "column": "脅威",
+              "idKind": "THR",
+              "file": "docs/11-security-cost/decisions.md",
+              "section": "判断",
+              "key": "脅威",
+              "same": { "判断": "判断" }
+            },
+            {
+              "column": "脅威",
+              "idKind": "THR",
+              "file": "docs/11-security-cost/threats.md",
+              "section": "脅威",
+              "key": "ID",
+              "same": { "種類": "種類" }
+            }
+          ]
+        },
+        {
+          "section": "コスト",
+          "columns": ["項目", "金額（USD）", "出所"],
+          "nonEmpty": ["項目", "金額（USD）", "出所"],
+          "coverage": {
+            "column": "項目",
+            "values": [
+              "見積の合計",
+              "採った対策の月額",
+              "見積の総額",
+              "上限",
+              "実績",
+              "同じ期間の見積",
+              "差"
+            ]
+          },
+          "allowedValues": {
+            "項目": [
+              "見積の合計",
+              "採った対策の月額",
+              "見積の総額",
+              "上限",
+              "実績",
+              "同じ期間の見積",
+              "差"
+            ]
+          },
+          "patterns": { "金額（USD）": ["^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$", "^未決定$"] }
+        },
+        {
+          "section": "コスト",
+          "columns": ["金額（USD）"],
+          "patterns": { "金額（USD）": ["^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"] },
+          "gateOnly": true
+        },
+        {
+          "section": "残るリスク",
+          "columns": ["脅威", "判断", "残存リスク"],
+          "nonEmpty": ["脅威", "判断", "残存リスク"],
+          "patterns": { "脅威": ["^THR-[1-9][0-9]*$"] },
+          "allowedValues": { "判断": ["対策", "受容", "見送り"] }
+        },
+        {
+          "section": "見直し",
+          "columns": ["項目", "値"],
+          "nonEmpty": ["項目", "値"],
+          "coverage": { "column": "項目", "values": ["周期", "次の見直し", "契機"] },
+          "rowValues": [
+            {
+              "key": { "column": "項目", "equals": "周期" },
+              "column": "値",
+              "sameAs": {
+                "file": "docs/11-security-cost/decisions.md",
+                "section": "見直し",
+                "key": { "column": "項目", "equals": "周期" },
+                "column": "値"
+              }
+            },
+            {
+              "key": { "column": "項目", "equals": "次の見直し" },
+              "column": "値",
+              "sameAs": {
+                "file": "docs/11-security-cost/decisions.md",
+                "section": "見直し",
+                "key": { "column": "項目", "equals": "次の見直し" },
+                "column": "値"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "countermeasures": {
+    "options": {
+      "file": "docs/11-security-cost/countermeasures.md",
+      "section": "対策",
+      "threat": "脅威",
+      "option": "案",
+      "place": "置き場"
+    },
+    "decisions": {
+      "file": "docs/11-security-cost/decisions.md",
+      "section": "判断",
+      "threat": "脅威",
+      "decision": "判断",
+      "option": "案",
+      "chosen": "対策"
+    },
+    "choice": { "subitem": "11-4", "unselectable": ["なし"] },
+    "report": {
+      "subitem": "11-8",
+      "file": "docs/11-security-cost/evaluation.md",
+      "section": "脅威と判断",
+      "threat": "脅威",
+      "decision": "判断",
+      "links": {
+        "Issue": "^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$",
+        "PR": "^https://github\\.com/[^/\\s]+/[^/\\s]+/pull/[1-9][0-9]*$"
+      },
+      "exempt": ["運用"]
+    },
+    "modules": {
+      "subitem": "11-6",
+      "dirs": ["modules", "observability", "controls"],
+      "unlisted": "controls",
+      "places": [
+        { "file": "docs/11-security-cost/cost.md", "section": "予算アラート", "column": "置き場" }
+      ],
+      "resource": {
+        "in": {
+          "file": "docs/11-security-cost/cost.md",
+          "section": "予算アラート",
+          "column": "置き場"
+        },
+        "type": "aws_budgets_budget"
+      }
+    }
+  },
+  "ignoreFile": {
+    "id": "trivyignore",
+    "title": "脆弱性スキャンの除外",
+    "subitem": "11-4",
+    "path": ".trivyignore.yaml",
+    "idKind": "THR",
+    "decision": {
+      "file": "docs/11-security-cost/decisions.md",
+      "section": "判断",
+      "key": "脅威",
+      "column": "判断",
+      "allowed": ["受容", "見送り"]
+    },
+    "expiry": {
+      "file": "docs/11-security-cost/decisions.md",
+      "section": "見直し",
+      "key": { "column": "項目", "equals": "次の見直し" },
+      "column": "値"
+    }
+  },
+  "definitions": [
+    { "kind": "THR", "files": ["docs/11-security-cost/threats.md"] },
+    { "kind": "NFR", "files": ["docs/07-nfr/requirements.md"] },
+    { "kind": "RES", "files": ["docs/08-infra/architecture.md"] },
+    { "kind": "ALT", "files": ["docs/09-observability/alerts.md"] },
+    {
+      "kind": "TST",
+      "files": ["docs/10-system-test/integration.md", "docs/10-system-test/load.md"]
+    },
+    { "kind": "SEQ", "files": ["docs/05-backend/sequences.md"], "from": "inputs" },
+    {
+      "kind": "API",
+      "files": ["docs/04-api/openapi.yaml", "docs/05-backend/sequences.md"],
+      "from": "inputs"
+    },
+    { "kind": "CST", "files": ["docs/01-planning/constraints.md"], "from": "inputs" },
+    { "kind": "US", "files": ["docs/02-ux/stories/*.feature"], "from": "inputs" },
+    { "kind": "US-AC", "files": ["docs/02-ux/stories/*.feature"], "from": "inputs" },
+    { "kind": "GATE", "files": ["gates/gate-*.md"], "from": "inputs" }
+  ],
+  "coverage": [
+    {
+      "id": "resource-element",
+      "title": "全リソースが要素にある",
+      "each": "RES",
+      "referencedIn": ["docs/11-security-cost/threats.md"],
+      "inSection": "要素",
+      "inColumn": "構成要素"
+    },
+    {
+      "id": "threat-examined",
+      "title": "全脅威が検討の結果にある",
+      "each": "THR",
+      "referencedIn": ["docs/11-security-cost/threats.md"],
+      "inSection": "検討",
+      "inColumn": "結果"
+    },
+    {
+      "id": "scan-threat",
+      "title": "全スキャンの指摘に脅威",
+      "each": "THR",
+      "referencedIn": ["docs/11-security-cost/threats.md"],
+      "inSection": "スキャンの指摘",
+      "inColumn": "脅威",
+      "definedIn": { "file": "docs/11-security-cost/threats.md", "section": "脅威" }
+    },
+    {
+      "id": "threat-countermeasure",
+      "title": "全脅威に対策の行",
+      "each": "THR",
+      "referencedIn": ["docs/11-security-cost/countermeasures.md"],
+      "inSection": "対策",
+      "inColumn": "脅威"
+    },
+    {
+      "id": "resource-cost",
+      "title": "全リソースに見積",
+      "each": "RES",
+      "referencedIn": ["docs/11-security-cost/cost.md"],
+      "inSection": "見積",
+      "inColumn": "リソース"
+    },
+    {
+      "id": "cost-limit",
+      "title": "全コスト上限に比較",
+      "each": "NFR",
+      "scope": "cost-nfr",
+      "referencedIn": ["docs/11-security-cost/cost.md"],
+      "inColumn": ["出所", "根拠"]
+    },
+    {
+      "id": "threat-decision",
+      "title": "全脅威に判断",
+      "each": "THR",
+      "referencedIn": ["docs/11-security-cost/decisions.md"],
+      "inSection": "判断",
+      "inColumn": "脅威"
+    },
+    {
+      "id": "scenario-retest",
+      "title": "全シナリオに再試験",
+      "each": "TST",
+      "referencedIn": ["docs/11-security-cost/retest.md"],
+      "inSection": "結果",
+      "inColumn": "シナリオ"
+    },
+    {
+      "id": "threat-evaluation",
+      "title": "全脅威がレポートにある",
+      "each": "THR",
+      "referencedIn": ["docs/11-security-cost/evaluation.md"],
+      "inSection": "脅威と判断",
+      "inColumn": "脅威"
+    }
+  ],
+  "record": {
+    "id": "gate-11",
+    "title": "判定記録",
+    "subitem": "11-9",
+    "path": "gates/gate-11.md",
+    "template": "common/gate.md",
+    "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
+    "fields": [
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定者", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$" },
+      { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      { "key": "条件" },
+      { "key": "理由" }
+    ],
+    "tables": [
+      {
+        "section": "対象",
+        "columns": ["成果物", "パス", "コミット"],
+        "nonEmpty": ["成果物", "パス", "コミット"]
+      },
+      {
+        "section": "引き渡し物",
+        "columns": ["引き渡し物", "パス", "受け取る段階"],
+        "nonEmpty": ["引き渡し物", "パス", "受け取る段階"]
+      }
+    ],
+    "decisionKey": "判定",
+    "decisionsRequiringPass": ["Go", "条件付き Go"],
+    "handoff": [
+      "docs/11-security-cost/threats.md",
+      "docs/11-security-cost/decisions.md",
+      "docs/11-security-cost/cost.md",
+      "docs/11-security-cost/evaluation.md",
+      ".trivyignore.yaml",
+      "controls/"
+    ]
+  }
+}

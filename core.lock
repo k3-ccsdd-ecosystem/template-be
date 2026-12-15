@@ -3,8 +3,8 @@
   "type": "be",
   "source": "git@github.com:k3-ccsdd-ecosystem/core.git",
   "ref": "main",
-  "commit": "3ae425ebb76890c061f55a47945e222d64e12205",
-  "syncedAt": "2026-12-15T06:28:49.753Z",
+  "commit": "a1df0c40e2751ddcc8adcc39539c64517054e010",
+  "syncedAt": "2026-12-15T18:53:30.398Z",
   "files": [
     {
       "path": ".ccsdd/docs/how-to/common.md",
@@ -54,22 +54,37 @@
     {
       "path": ".ccsdd/docs/how-to/stages/stage-09.md",
       "source": "docs/how-to/stages/stage-09.md",
-      "sha256": "28cd35cd24dd5fd6dcc401300eb3dea2b4a250a3445b01c77ae95b5d5fed0f66"
+      "sha256": "e26a82ea469826d080bf671730f9814ede28db329effd6d5738bfa6c6915d95d"
+    },
+    {
+      "path": ".ccsdd/docs/how-to/stages/stage-10.md",
+      "source": "docs/how-to/stages/stage-10.md",
+      "sha256": "81da3dfb4e4d7c740c3eaabd3cea37b422b78deb98b4a9947b28f5dc23868acd"
+    },
+    {
+      "path": ".ccsdd/docs/how-to/stages/stage-11.md",
+      "source": "docs/how-to/stages/stage-11.md",
+      "sha256": "69d574f2826a992bb44858b3f348c322d049a438dfeda54ef618a6ffd00ca3f3"
+    },
+    {
+      "path": ".ccsdd/docs/how-to/stages/stage-12.md",
+      "source": "docs/how-to/stages/stage-12.md",
+      "sha256": "a175bd0489ae383c3fb17bdf8b55aa497fc70f2f8ca6bbef4040a225c48cd96e"
     },
     {
       "path": ".ccsdd/docs/reference/process/common.md",
       "source": "docs/reference/process/common.md",
-      "sha256": "a3d80c0914cab523766ea6ee737056437ac49029d164da59e45dc6eff2c49e0c"
+      "sha256": "d66437ce479f80370369098b9439931881d1a1340b450acd265f72c9400384a1"
     },
     {
       "path": ".ccsdd/docs/reference/process/gates.md",
       "source": "docs/reference/process/gates.md",
-      "sha256": "ee6e7e51b757d08bf90d1008f71d75f278e767db7a973055068c6de0041351f1"
+      "sha256": "1a620b347f915ac89719cd7034faf1401053cd063707deb605040298c87635e6"
     },
     {
       "path": ".ccsdd/docs/reference/process/ids.md",
       "source": "docs/reference/process/ids.md",
-      "sha256": "bf4ad71ab43c597885d4269bc7e618e21b735689f7c886658d17c0ad742e01b3"
+      "sha256": "36b2f893b4a5c6efef421ff2875ad1e27c8738bf662b5403f2895194c89ca01f"
     },
     {
       "path": ".ccsdd/docs/reference/process/plan-path-criteria.md",
@@ -114,27 +129,42 @@
     {
       "path": ".ccsdd/docs/reference/process/stages/stage-08.md",
       "source": "docs/reference/process/stages/stage-08.md",
-      "sha256": "cb1163f457f9ef71c8e648f6d58233c74a932326ee5467bff0a1c255258009bd"
+      "sha256": "c39878b6105866e219099cf3af9431eb518aee23fa4c9cf801e5f98ca89c6220"
     },
     {
       "path": ".ccsdd/docs/reference/process/stages/stage-09.md",
       "source": "docs/reference/process/stages/stage-09.md",
-      "sha256": "a93711e7c8bafc0e1e980faf1c1280efca421e74e99a3472d100d855f3ec1dc2"
+      "sha256": "cbaad418a5660fda890a58659b2f7574558fb47d8b5d40feb41567f43c2fe912"
+    },
+    {
+      "path": ".ccsdd/docs/reference/process/stages/stage-10.md",
+      "source": "docs/reference/process/stages/stage-10.md",
+      "sha256": "ada6c231629e433fac3dc836b5de0984e96d48841cdff29499bdd84e1d40bc67"
+    },
+    {
+      "path": ".ccsdd/docs/reference/process/stages/stage-11.md",
+      "source": "docs/reference/process/stages/stage-11.md",
+      "sha256": "8d8ae9017625591bc12ca7a234fb5fe3cfbcf5e9139a55c4328a4b30c6f83084"
+    },
+    {
+      "path": ".ccsdd/docs/reference/process/stages/stage-12.md",
+      "source": "docs/reference/process/stages/stage-12.md",
+      "sha256": "82bc3b9473e00595a20b78680ab39d4565e54df03e41bb620eb8b11aad5b0ac3"
     },
     {
       "path": ".ccsdd/docs/reference/tools/gate-checker.md",
       "source": "docs/reference/tools/gate-checker.md",
-      "sha256": "7b674aad81e74f4ff8d593a9fef6bb660cedb8156a1400138ce7cfd86db0dfce"
+      "sha256": "1d7579050ad38724eaa14dfa23f63ee96e3017e24ed3b12d63d95de6318f3b23"
     },
     {
       "path": ".ccsdd/docs/reference/tools/run-stage.md",
       "source": "docs/reference/tools/run-stage.md",
-      "sha256": "d10c286b1db1fd21c4b8c522d6fb50cbc3a8c67ccc4f23a100670e2bdb680cb5"
+      "sha256": "116f8b70784ebcb0e83b4463d6a002ebef186e0a5905712d0adf4e0cb7952c89"
     },
     {
       "path": ".ccsdd/gate-checker/dist/gate-check.mjs",
       "source": "gate-checker/dist/gate-check.mjs",
-      "sha256": "35767ecaf996894b8885462adcbd64eb66f2144917b3c79c15163d3a8e166db1"
+      "sha256": "8da503961ca84d34b5b6e31755c459f16ee769c7e8831b1b0be72e31be8f4e57"
     },
     {
       "path": ".ccsdd/gate-checker/dist/THIRD_PARTY_LICENSES.md",
@@ -150,6 +180,21 @@
       "path": ".ccsdd/gate-checker/rules/stage-1.json",
       "source": "gate-checker/rules/stage-1.json",
       "sha256": "b050499dceb732f295a055ec1a706a2cf5b4051f8ca6df42d2c0dbb2cfb4c15e"
+    },
+    {
+      "path": ".ccsdd/gate-checker/rules/stage-10.json",
+      "source": "gate-checker/rules/stage-10.json",
+      "sha256": "773737e5bf069519216adf089a249cef545edefc4fcfe4864531eb0c7356553d"
+    },
+    {
+      "path": ".ccsdd/gate-checker/rules/stage-11.json",
+      "source": "gate-checker/rules/stage-11.json",
+      "sha256": "67ce75c01523b6599975db4bdad3bd64441f3a64bfa579f32f2b1ab6596b9646"
+    },
+    {
+      "path": ".ccsdd/gate-checker/rules/stage-12.json",
+      "source": "gate-checker/rules/stage-12.json",
+      "sha256": "1f5c854c86dab08f618863d4d6980d05d533216a4f40116933adf9d7521d3a56"
     },
     {
       "path": ".ccsdd/gate-checker/rules/stage-2.json",
@@ -250,7 +295,7 @@
     {
       "path": ".ccsdd/templates/common/inputs.md",
       "source": "templates/common/inputs.md",
-      "sha256": "aa1e5f8a824d3d07e9d1a1cece89698f75f489868c97622707ced529bcba3549"
+      "sha256": "539daee433b0779964685b77b48ae007605b9069ed17fa375a5bf2867f1e2d30"
     },
     {
       "path": ".ccsdd/templates/common/issue.md",
@@ -275,17 +320,17 @@
     {
       "path": ".claude/agents/reviewer.md",
       "source": "claude/agents/reviewer.md",
-      "sha256": "ba3a38995f24516e2587d598d3bdbea644da877245a68514285e591bb29ec807"
+      "sha256": "231200b1028f202542540811798bd637a10794e9c058e9a31e662a64669501c3"
     },
     {
       "path": ".claude/rules/commands.md",
       "source": "claude/rules/commands.md",
-      "sha256": "a11fe4af1700c9796f35b3c7efb2b1871b75f9ca93850adb8aa32a57751af824"
+      "sha256": "9fb35f7dbeec03e27b6e07beae6ca4187134662fe31ad329cf4c705081a29ad8"
     },
     {
       "path": ".claude/rules/delegation.md",
       "source": "claude/rules/delegation.md",
-      "sha256": "10d9d696634b055ed40237173d08cf489c44d0dfd62bf8e39b516008ffa331dd"
+      "sha256": "6f277da99e4e779103932bc7c773576f16c0429eaa650c081632b5909c51ed24"
     },
     {
       "path": ".claude/rules/documents.md",
@@ -295,7 +340,7 @@
     {
       "path": ".claude/rules/git-issue-pr.md",
       "source": "claude/rules/git-issue-pr.md",
-      "sha256": "99d4bc14604afae7051b98bf5657bfc109d5b880693f6395bfa5bc9f68639e79"
+      "sha256": "b3561d782307954e9c3d666eca9241047f8f625414aa762ad5a326bd6013d8c7"
     },
     {
       "path": ".claude/rules/ids.md",
@@ -310,7 +355,7 @@
     {
       "path": ".claude/rules/security.md",
       "source": "claude/rules/security.md",
-      "sha256": "34b17717a8e4d56c3cf95ba995336c54371ee75dc8052dbfe4fad078f681b5f8"
+      "sha256": "b15b4f1c5c1b78202f380d68459587a8a7353447fe2672de81169c5c2b8112a3"
     },
     {
       "path": ".claude/settings.json",
@@ -320,32 +365,32 @@
     {
       "path": ".claude/skills/ccsdd-api-contract/SKILL.md",
       "source": "claude/skills/ccsdd-api-contract/SKILL.md",
-      "sha256": "6cb339ee13da8efa8b87df15f4bbb7ed8891663681ed8853da66565831cbd2d9"
+      "sha256": "0c0c17efecb10408346bfb41075714b5a0385d173f57721cf0a7a09c0cd6fc3a"
     },
     {
       "path": ".claude/skills/ccsdd-backend/SKILL.md",
       "source": "claude/skills/ccsdd-backend/SKILL.md",
-      "sha256": "c5dae3aafebd7609b33f9089a8c583f8559d03412d5333a5b84c3b2aa54231b4"
+      "sha256": "b7c48c82b1eee2e0ebdaa7dc7cd147de9f2c214c6955e181ff218e4197ac47df"
     },
     {
       "path": ".claude/skills/ccsdd-gate/SKILL.md",
       "source": "claude/skills/ccsdd-gate/SKILL.md",
-      "sha256": "1e57228c0eb8072f987baa4014f228a5966db43721eb2682f0440a6b9a74420d"
+      "sha256": "c9c972d26e4760fd42b96ecdba9092fb727bcc2452b99f52234164c696d89526"
     },
     {
       "path": ".claude/skills/ccsdd-implement/SKILL.md",
       "source": "claude/skills/ccsdd-implement/SKILL.md",
-      "sha256": "a217036e360a7e0c804809f88e8368f5c6d82063824babf38bc86dce1c83ac71"
+      "sha256": "dadef178c0a69a886bc180afbcfa727eee1c34e79b09943c5673ec92f282ab62"
     },
     {
       "path": ".claude/skills/ccsdd-inputs/SKILL.md",
       "source": "claude/skills/ccsdd-inputs/SKILL.md",
-      "sha256": "02192a8f96408249c0cae4cf7773d4dd4b72a7cf68c1029949eb80425b51ffa8"
+      "sha256": "c2de191db94dde60de1a30e3ab7cea9a35d0810f282f715cc0028db3ba0794cf"
     },
     {
       "path": ".claude/skills/ccsdd-issues/SKILL.md",
       "source": "claude/skills/ccsdd-issues/SKILL.md",
-      "sha256": "9cfd20e96234c17e40c434beafa29755a8719850f8ca6b6927d183884a02ff42"
+      "sha256": "c4710ced792c2332f494e3c94c6a730814abbd8710b83ff916401b735c0bac36"
     }
   ]
 }

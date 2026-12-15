@@ -122,7 +122,7 @@ New Relic の APM エージェントで BE を計測するための決まり。�
 | 受け持つリポジトリ | 持つこと |
 |---|---|
 | be | トランザクション名を付けるミドルウェア。ログに業務データを含めない。ライセンスキーが無い環境で、今と同じに起動して試験が合格する |
-| infra | エージェントの読み込み（起動の引数 `--import newrelic/esm-loader.mjs`）、環境変数（`NEW_RELIC_LICENSE_KEY`、`NEW_RELIC_APP_NAME`、ログの転送の設定） |
+| infra | エージェントの読み込み（起動の引数 `--import newrelic/esm-loader.mjs -r newrelic`）、環境変数（`NEW_RELIC_LICENSE_KEY`、`NEW_RELIC_APP_NAME`、ログの転送の設定） |
 
 - トランザクション名: `src/app.ts` で、ルートの登録より前にミドルウェアを登録し、`newrelic.setTransactionName` で、要求に当たったルートのパターン（例: `/todos/:id`）とメソッドから名前を付ける。実際のパス（ID などの値を含む）を名前に使わない
 - ログ: ログ（`console` の出力）に、業務データ（例: ToDo の本文）と、要求と応答の本文を含めない

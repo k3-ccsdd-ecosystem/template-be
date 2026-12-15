@@ -1,0 +1,589 @@
+{
+  "stage": 12,
+  "gate": "GATE-12",
+  "title": "リリース判定",
+  "scan": ["docs/12-release/**/*.md"],
+  "inputs": [
+    {
+      "path": "docs/07-nfr/inputs.md",
+      "subitem": "7-2",
+      "template": "common/inputs.md",
+      "required": [
+        "6-3 接続済み FE",
+        "5-7 実行環境要件",
+        "5-1 シーケンス図・データフロー",
+        "1-6 制約一覧",
+        "2-2 ストーリー群"
+      ]
+    },
+    {
+      "path": "docs/10-system-test/inputs.md",
+      "subitem": "10-1",
+      "template": "common/inputs.md",
+      "required": [
+        "6-4 E2E 結果",
+        "4-5 openapi.yaml",
+        "1-6 制約一覧",
+        "2-2 ストーリー群",
+        "2-4 MVP スライス"
+      ]
+    }
+  ],
+  "previous": {
+    "record": { "stage": 11, "decisions": ["Go", "条件付き Go"] },
+    "passing": [7, 8, 9, 10, 11],
+    "pinned": {
+      "file": "docs/07-nfr/inputs.md",
+      "rows": [
+        { "input": "1-6 制約一覧", "stages": [1, 2] },
+        { "input": "5-7 実行環境要件", "stages": [4, 5] },
+        { "input": "6-3 接続済み FE", "stages": [3, 6] }
+      ],
+      "decisions": ["Go", "条件付き Go"]
+    }
+  },
+  "scopes": {
+    "mvp-story": {
+      "kind": "US",
+      "from": "inputs",
+      "file": "docs/02-ux/mvp.md",
+      "section": "スライス",
+      "column": "ストーリー",
+      "where": { "column": "MVP", "equals": "含む" }
+    },
+    "release-nfr-architecture": {
+      "kind": "NFR",
+      "file": "docs/08-infra/architecture.md",
+      "section": "非機能要件との対応",
+      "column": "非機能要件",
+      "where": { "column": "対応", "startsWith": "段階 12（" }
+    },
+    "release-nfr-sli": {
+      "kind": "NFR",
+      "file": "docs/09-observability/sli.md",
+      "section": "目標値",
+      "column": "非機能要件",
+      "where": { "column": "区分", "startsWith": "段階 12（" }
+    },
+    "residual-threat": {
+      "kind": "THR",
+      "file": "docs/11-security-cost/evaluation.md",
+      "section": "残るリスク",
+      "column": "脅威",
+      "emptyWithoutTable": true
+    }
+  },
+  "artifacts": [
+    {
+      "id": "plan",
+      "title": "リリース計画",
+      "subitem": "12-1",
+      "path": "docs/12-release/plan.md",
+      "template": "infra/12-release/plan.md",
+      "sourceSection": "参照元",
+      "sections": [
+        "参照元",
+        "範囲",
+        "日程",
+        "手順",
+        "ロールバック",
+        "告知",
+        "判定基準",
+        "残るリスク"
+      ],
+      "tables": [
+        {
+          "section": "範囲",
+          "columns": ["項目", "値", "出所"],
+          "nonEmpty": ["項目", "値", "出所"],
+          "coverage": { "column": "項目", "values": ["環境", "fe", "be", "ストーリー"] },
+          "allowedValues": { "項目": ["環境", "fe", "be", "ストーリー"] },
+          "uniqueRows": ["項目"],
+          "rowValues": [
+            {
+              "key": { "column": "項目", "equals": "環境" },
+              "column": "値",
+              "inColumn": {
+                "file": "docs/08-infra/environments.md",
+                "section": "環境",
+                "column": "環境"
+              },
+              "dir": "envs/{value}/",
+              "exempt": ["未決定"]
+            },
+            {
+              "key": { "column": "項目", "equals": "fe" },
+              "column": "値",
+              "pattern": "^[0-9a-f]{40}$",
+              "input": "6-3 接続済み FE"
+            },
+            {
+              "key": { "column": "項目", "equals": "be" },
+              "column": "値",
+              "pattern": "^[0-9a-f]{40}$",
+              "input": "5-7 実行環境要件"
+            }
+          ]
+        },
+        {
+          "section": "範囲",
+          "columns": ["値"],
+          "patterns": { "値": ["^(?!未決定).+$"] },
+          "gateOnly": true
+        },
+        {
+          "section": "日程",
+          "columns": ["項目", "予定", "出所"],
+          "nonEmpty": ["項目", "予定", "出所"],
+          "coverage": { "column": "項目", "values": ["リリース日", "次の見直し"] },
+          "uniqueRows": ["項目"],
+          "patterns": { "予定": ["^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "^未決定$"] },
+          "rowValues": [
+            {
+              "key": { "column": "項目", "equals": "次の見直し" },
+              "column": "予定",
+              "sameAs": {
+                "file": "docs/11-security-cost/evaluation.md",
+                "section": "見直し",
+                "key": { "column": "項目", "equals": "次の見直し" },
+                "column": "値"
+              }
+            }
+          ]
+        },
+        {
+          "section": "日程",
+          "columns": ["予定"],
+          "patterns": { "予定": ["^[0-9]{4}-[0-9]{2}-[0-9]{2}$"] },
+          "gateOnly": true
+        },
+        {
+          "section": "手順",
+          "columns": ["順", "操作", "行う人", "workflow", "入力", "job"],
+          "nonEmpty": ["順", "操作", "行う人", "workflow", "入力", "job"],
+          "patterns": { "順": ["^[1-9][0-9]*$"] },
+          "allowedValues": {
+            "操作": ["起動", "承認", "疎通", "記録"],
+            "行う人": ["所有者", "Claude"]
+          },
+          "uniqueRows": ["順"]
+        },
+        {
+          "section": "ロールバック",
+          "columns": ["手段", "戻し先", "実行の URL", "fe", "be", "使う条件"],
+          "nonEmpty": ["手段", "戻し先", "実行の URL", "fe", "be", "使う条件"],
+          "coverage": { "column": "手段", "values": ["デプロイの再実行", "前の版に戻す"] },
+          "allowedValues": { "手段": ["デプロイの再実行", "前の版に戻す"] },
+          "uniqueRows": ["手段"],
+          "patterns": {
+            "実行の URL": [
+              "^https://github\\.com/[^/\\s]+/[^/\\s]+/actions/runs/[0-9]+(/\\S*)?$",
+              "^—$"
+            ],
+            "fe": ["^[0-9a-f]{40}$", "^—（初回）$"],
+            "be": ["^[0-9a-f]{40}$", "^—（初回）$"]
+          },
+          "rowValues": [
+            {
+              "key": { "column": "手段", "equals": "デプロイの再実行" },
+              "column": "実行の URL",
+              "sameAs": {
+                "file": "docs/08-infra/operation.md",
+                "section": "デプロイ",
+                "key": { "column": "対象", "equals": "fe" },
+                "column": "実行の URL"
+              }
+            },
+            {
+              "key": { "column": "手段", "equals": "デプロイの再実行" },
+              "column": "fe",
+              "sameAs": {
+                "file": "docs/08-infra/operation.md",
+                "section": "デプロイ",
+                "key": { "column": "対象", "equals": "fe" },
+                "column": "コミット"
+              }
+            },
+            {
+              "key": { "column": "手段", "equals": "デプロイの再実行" },
+              "column": "be",
+              "sameAs": {
+                "file": "docs/08-infra/operation.md",
+                "section": "デプロイ",
+                "key": { "column": "対象", "equals": "be" },
+                "column": "コミット"
+              }
+            },
+            {
+              "key": { "column": "手段", "equals": "前の版に戻す" },
+              "column": "実行の URL",
+              "oneOf": ["—"]
+            },
+            {
+              "key": { "column": "手段", "equals": "前の版に戻す" },
+              "column": "fe",
+              "history": { "file": "docs/07-nfr/inputs.md", "input": "6-3" }
+            },
+            {
+              "key": { "column": "手段", "equals": "前の版に戻す" },
+              "column": "be",
+              "history": { "file": "docs/07-nfr/inputs.md", "input": "5-7" }
+            }
+          ]
+        },
+        {
+          "section": "告知",
+          "columns": ["相手", "方法", "時期", "決めた人", "日付"],
+          "nonEmpty": ["相手", "方法", "時期", "決めた人", "日付"],
+          "none": ["なし"],
+          "pending": ["未決定"],
+          "patterns": {
+            "決めた人": ["^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"],
+            "日付": ["^[0-9]{4}-[0-9]{2}-[0-9]{2}$"]
+          }
+        },
+        {
+          "section": "判定基準",
+          "columns": ["基準", "出所", "確かめる人"],
+          "nonEmpty": ["基準", "出所", "確かめる人"],
+          "allowedValues": { "確かめる人": ["gate-checker", "判定者"] }
+        },
+        {
+          "section": "判定基準",
+          "columns": ["基準"],
+          "patterns": { "基準": ["^(?!未決定).+$"] },
+          "gateOnly": true
+        },
+        {
+          "section": "残るリスク",
+          "columns": ["脅威", "判断", "残存リスク"],
+          "nonEmpty": ["脅威", "判断", "残存リスク"],
+          "none": ["なし"],
+          "patterns": { "脅威": ["^THR-[1-9][0-9]*$"] },
+          "allowedValues": { "判断": ["対策", "受容", "見送り"] },
+          "uniqueRows": ["脅威"],
+          "refRows": [
+            {
+              "column": "脅威",
+              "idKind": "THR",
+              "file": "docs/11-security-cost/evaluation.md",
+              "section": "残るリスク",
+              "key": "脅威",
+              "same": { "判断": "判断" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "release-record",
+      "title": "リリース記録",
+      "subitem": "12-3",
+      "path": "docs/12-release/release-record.md",
+      "template": "infra/12-release/release-record.md",
+      "afterGate": true,
+      "sourceSection": "参照元",
+      "sections": ["参照元", "実施", "疎通", "実施の履歴", "不具合"],
+      "tables": [
+        {
+          "section": "実施",
+          "columns": ["項目", "値"],
+          "nonEmpty": ["項目", "値"],
+          "coverage": {
+            "column": "項目",
+            "values": [
+              "実行の URL",
+              "試行",
+              "環境",
+              "infra のコミット",
+              "fe のコミット",
+              "be のコミット",
+              "開始日時",
+              "承認した人",
+              "結果",
+              "ロールバック"
+            ]
+          },
+          "uniqueRows": ["項目"],
+          "rowValues": [
+            {
+              "key": { "column": "項目", "equals": "実行の URL" },
+              "column": "値",
+              "pattern": "^https://github\\.com/[^/\\s]+/[^/\\s]+/actions/runs/[0-9]+(/\\S*)?$",
+              "inColumn": { "section": "実施の履歴", "column": "実行の URL" }
+            },
+            {
+              "key": { "column": "項目", "equals": "試行" },
+              "column": "値",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            {
+              "key": { "column": "項目", "equals": "infra のコミット" },
+              "column": "値",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            {
+              "key": { "column": "項目", "equals": "fe のコミット" },
+              "column": "値",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            {
+              "key": { "column": "項目", "equals": "be のコミット" },
+              "column": "値",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            {
+              "key": { "column": "項目", "equals": "開始日時" },
+              "column": "値",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+            },
+            {
+              "key": { "column": "項目", "equals": "承認した人" },
+              "column": "値",
+              "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(、[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38})*$"
+            },
+            {
+              "key": { "column": "項目", "equals": "結果" },
+              "column": "値",
+              "oneOf": ["合格", "不合格"]
+            },
+            {
+              "key": { "column": "項目", "equals": "結果" },
+              "column": "値",
+              "oneOf": ["合格"],
+              "severity": "warning"
+            },
+            {
+              "key": { "column": "項目", "equals": "ロールバック" },
+              "column": "値",
+              "pattern": "^(なし|https://github\\.com/[^/\\s]+/[^/\\s]+/actions/runs/[0-9]+(/\\S*)?)$",
+              "inColumn": { "section": "実施の履歴", "column": "実行の URL" },
+              "exempt": ["なし"]
+            },
+            {
+              "key": { "column": "項目", "equals": "ロールバック" },
+              "column": "値",
+              "oneOf": ["なし"],
+              "severity": "warning"
+            }
+          ]
+        },
+        {
+          "section": "疎通",
+          "columns": ["確認", "URL", "応答", "結果"],
+          "nonEmpty": ["確認", "URL", "応答", "結果"],
+          "allowedValues": { "結果": ["合格", "不合格"] },
+          "valuesFrom": {
+            "column": "確認",
+            "from": {
+              "file": "docs/08-infra/environments.md",
+              "section": "疎通の確認",
+              "column": "確認"
+            }
+          }
+        },
+        {
+          "section": "実施の履歴",
+          "columns": ["種類", "実行の URL", "試行", "fe", "be", "開始日時", "承認した人", "結果"],
+          "nonEmpty": ["種類", "実行の URL", "試行", "fe", "be", "開始日時", "承認した人", "結果"],
+          "allowedValues": { "種類": ["リリース", "ロールバック"], "結果": ["合格", "不合格"] }
+        },
+        {
+          "section": "不具合",
+          "columns": ["不具合", "原因", "Issue", "状態"],
+          "nonEmpty": ["不具合", "原因", "Issue", "状態"],
+          "none": ["なし"],
+          "patterns": {
+            "Issue": ["^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$", "^—$"]
+          },
+          "allowedValues": {
+            "原因": ["fe", "be", "infra", "一時的", "未決定"],
+            "状態": ["未決定", "依頼中", "解消"]
+          },
+          "rowValues": [
+            {
+              "key": { "column": "原因", "equals": "fe" },
+              "column": "Issue",
+              "pattern": "^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$"
+            },
+            {
+              "key": { "column": "原因", "equals": "be" },
+              "column": "Issue",
+              "pattern": "^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$"
+            },
+            {
+              "key": { "column": "原因", "equals": "infra" },
+              "column": "Issue",
+              "pattern": "^https://github\\.com/[^/\\s]+/[^/\\s]+/issues/[1-9][0-9]*$"
+            },
+            {
+              "key": { "column": "原因", "equals": "一時的" },
+              "column": "Issue",
+              "oneOf": ["—"]
+            },
+            {
+              "key": { "column": "原因", "equals": "未決定" },
+              "column": "Issue",
+              "oneOf": ["—"]
+            },
+            {
+              "key": { "column": "原因", "equals": "未決定" },
+              "column": "状態",
+              "oneOf": ["未決定"]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "workflow": {
+    "id": "deploy-workflow",
+    "title": "手順とデプロイの workflow の整合",
+    "subitem": "12-1",
+    "file": "docs/12-release/plan.md",
+    "section": "手順",
+    "columns": { "operation": "操作", "workflow": "workflow", "inputs": "入力", "job": "job" },
+    "operations": { "dispatch": "起動", "approve": "承認", "smoke": "疎通" },
+    "workflowFrom": {
+      "file": "docs/08-infra/deploy.md",
+      "section": "デプロイ",
+      "column": "workflow"
+    },
+    "environment": {
+      "input": "environment",
+      "cell": {
+        "file": "docs/12-release/plan.md",
+        "section": "範囲",
+        "key": { "column": "項目", "equals": "環境" },
+        "column": "値"
+      },
+      "exempt": ["未決定"]
+    }
+  },
+  "release": {
+    "id": "release-commit",
+    "title": "実施のコミットの判定と計画",
+    "subitem": "12-3",
+    "file": "docs/12-release/release-record.md",
+    "section": "実施",
+    "commit": "infra のコミット",
+    "runUrl": "実行の URL",
+    "record": { "path": "gates/gate-12.md", "decisions": ["Go", "条件付き Go"] },
+    "same": [
+      {
+        "item": "環境",
+        "cell": {
+          "file": "docs/12-release/plan.md",
+          "section": "範囲",
+          "key": { "column": "項目", "equals": "環境" },
+          "column": "値"
+        }
+      },
+      {
+        "item": "fe のコミット",
+        "cell": {
+          "file": "docs/12-release/plan.md",
+          "section": "範囲",
+          "key": { "column": "項目", "equals": "fe" },
+          "column": "値"
+        }
+      },
+      {
+        "item": "be のコミット",
+        "cell": {
+          "file": "docs/12-release/plan.md",
+          "section": "範囲",
+          "key": { "column": "項目", "equals": "be" },
+          "column": "値"
+        }
+      }
+    ],
+    "inputs": [
+      { "item": "fe のコミット", "file": "docs/07-nfr/inputs.md", "input": "6-3 接続済み FE" },
+      { "item": "be のコミット", "file": "docs/07-nfr/inputs.md", "input": "5-7 実行環境要件" }
+    ]
+  },
+  "definitions": [
+    { "kind": "NFR", "files": ["docs/07-nfr/requirements.md"] },
+    { "kind": "THR", "files": ["docs/11-security-cost/threats.md"] },
+    { "kind": "SEQ", "files": ["docs/05-backend/sequences.md"], "from": "inputs" },
+    {
+      "kind": "API",
+      "files": ["docs/04-api/openapi.yaml", "docs/05-backend/sequences.md"],
+      "from": "inputs"
+    },
+    { "kind": "CST", "files": ["docs/01-planning/constraints.md"], "from": "inputs" },
+    { "kind": "US", "files": ["docs/02-ux/stories/*.feature"], "from": "inputs" },
+    { "kind": "US-AC", "files": ["docs/02-ux/stories/*.feature"], "from": "inputs" },
+    { "kind": "GATE", "files": ["gates/gate-*.md"], "from": "inputs" }
+  ],
+  "coverage": [
+    {
+      "id": "mvp-scope",
+      "title": "全 MVP ストーリーが範囲にある",
+      "each": "US",
+      "scope": "mvp-story",
+      "referencedIn": ["docs/12-release/plan.md"],
+      "inSection": "範囲",
+      "inColumn": "値",
+      "inRow": { "column": "項目", "equals": "ストーリー" }
+    },
+    {
+      "id": "release-nfr-architecture",
+      "title": "段階 12 の非機能要件が判定基準にある（8-1 の対応）",
+      "each": "NFR",
+      "scope": "release-nfr-architecture",
+      "referencedIn": ["docs/12-release/plan.md"],
+      "inSection": "判定基準",
+      "inColumn": "出所"
+    },
+    {
+      "id": "release-nfr-sli",
+      "title": "段階 12 の非機能要件が判定基準にある（9-2 の区分）",
+      "each": "NFR",
+      "scope": "release-nfr-sli",
+      "referencedIn": ["docs/12-release/plan.md"],
+      "inSection": "判定基準",
+      "inColumn": "出所"
+    },
+    {
+      "id": "residual-threat",
+      "title": "残るリスクが計画にある",
+      "each": "THR",
+      "scope": "residual-threat",
+      "referencedIn": ["docs/12-release/plan.md"],
+      "inSection": "残るリスク",
+      "inColumn": "脅威"
+    }
+  ],
+  "record": {
+    "id": "gate-12",
+    "title": "判定記録",
+    "subitem": "12-2",
+    "path": "gates/gate-12.md",
+    "template": "common/gate.md",
+    "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
+    "fields": [
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定者", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$" },
+      { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      { "key": "条件" },
+      { "key": "理由" }
+    ],
+    "tables": [
+      {
+        "section": "対象",
+        "columns": ["成果物", "パス", "コミット"],
+        "nonEmpty": ["成果物", "パス", "コミット"]
+      },
+      {
+        "section": "引き渡し物",
+        "columns": ["引き渡し物", "パス", "受け取る段階"],
+        "nonEmpty": ["引き渡し物", "パス", "受け取る段階"]
+      }
+    ],
+    "decisionKey": "判定",
+    "decisionsRequiringPass": ["Go", "条件付き Go"],
+    "handoff": ["docs/12-release/plan.md"]
+  }
+}

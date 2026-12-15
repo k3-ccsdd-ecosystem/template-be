@@ -46,6 +46,7 @@ CCSDD_DRY_RUN=1 bash .ccsdd/scripts/run-stage.sh 1 1-3   # 起動せずにコマ
 - 起動が上限のターン数に達したかは、起動スクリプトが表示する結果の種類で読む。上限に達した起動は、結果の種類が `error_max_turns` になり、0 以外の終了コードで終わる。表示されるターン数は参考値で、上限と比べて判断しない
 - 6-4 にブランチを渡す起動（[stage-06.md](../process/stages/stage-06.md) の「段階 3 のやり直しでのステップの定義の修正」）では、起動スクリプトは小項目の機械チェックを行わず、「機械チェック: 対象外」と表示する。この起動は E2E 結果を書かないため
   - 小項目の機械チェック: 起動スクリプトも skill も行わない。この起動は E2E 結果を書かないため。完了は、skill が報告する `npm run e2e` の合格と、PR の `e2e` の検査で確かめる
+- 起動スクリプトは、判定の小項目を段階の最後の小項目とみなさない。段階 12 の 12-3（判定の後の実施）も成果物の小項目として `gate-check --subitem 12-3` を行う。リリース記録が無い間は、検査がすべて対象外になり合格（終了コード 0）
 - 起動スクリプトに入口の語を渡すと（例: `run-stage.sh 3 3-8 "結果を伝える"`）、起動スクリプトは skill を起動せずに、入口の行を表示して終了コード 3 で終わる。小項目の機械チェックと実行の記録は行わない
 - `permission_denials` は終了コードに含めない。拒否があっても成果物ができたかは機械チェックで分かる。Read / Edit の deny で止めた操作は `permission_denials` に載らない
 - trust dialog を承認していないディレクトリでは、起動のたびに `Ignoring <件数> permissions.allow entries from .claude/settings.json: this workspace has not been trusted.` で始まる警告が出る。警告が出ても、`--settings .claude/settings.json` で渡した allow は効く（skill の commit、push、PR の作成は拒否されない）
