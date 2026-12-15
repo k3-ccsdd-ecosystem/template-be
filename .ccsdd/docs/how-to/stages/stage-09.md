@@ -16,7 +16,7 @@
 段階 9 は、GATE-8 の PR がマージされてから始める。infra リポジトリのルートで起動する。
 
 - infra リポジトリが、段階 9 の分を持つ雛形（監視の SaaS の認証情報を渡す workflow、`observability/`）に追従していること。前の雛形から作ったリポジトリは、template-infra の README の「core への追従」で雛形のファイルを写す
-- be と fe が、段階 9 の分を持つ雛形の構成規約に追従していること（9-4 の依頼の取り込みで使う）
+- be と fe が、段階 9 の分（計装の依存 `newrelic`・`@newrelic/browser-agent` と構成規約）を持つ雛形に追従していること（9-4 の依頼の取り込みで使う）。依存は製品の実装ループで入れられないため、雛形への追従で受け取る
 
 ## 2. 手順の表
 
@@ -70,9 +70,10 @@
 1. New Relic のアカウントを用意し、User キーとライセンスキーを作る
 2. User キーを SSM Parameter Store（東京リージョン）の SecureString（標準、AWS 管理の鍵）に置く。製品によらず所有者が使うパラメータで、Terraform で管理せず、環境の破棄でも消さない
 3. ライセンスキーを、構成規約のパラメータ名で SSM Parameter Store の SecureString に置く
-4. GitHub のリポジトリの変数 `NEW_RELIC_API_KEY_PARAMETER`（User キーのパラメータ名）、`NEW_RELIC_ACCOUNT_ID`、`NEW_RELIC_REGION` を入れる。通知先のメールアドレスをリポジトリの secret `ALERT_EMAIL` に入れる
+4. GitHub のリポジトリの変数 `NEW_RELIC_API_KEY_PARAMETER`（User キーのパラメータ名）と `NEW_RELIC_REGION` を入れる。New Relic のアカウント ID をリポジトリの secret `NEW_RELIC_ACCOUNT_ID` に、通知先のメールアドレスをリポジトリの secret `ALERT_EMAIL` に入れる
 
-- 最初の監視の実装の PR の plan で、plan 用のロールがパラメータを読めるかを確かめる。読めなければ、template-infra の README の手順で `bootstrap/` のロールに権限を足して apply し直す
+- アカウント ID は変数に置かない。変数は実行のログで自動では伏せられず、step の見出しに値が出る
+- 最初の監視の実装の PR の plan で、plan 用のロールがパラメータを読めるかを確かめる。読めなければ、template-infra の README の手順で、`bootstrap/` に別のファイルを置いて plan 用のロールに権限を足し、apply し直す。雛形の `bootstrap/` のファイルは変えない
 
 ### 発報試験
 
@@ -100,7 +101,7 @@
 - 終了コード 4: 小項目の機械チェックが不合格。表示された不合格の検査を読み、その小項目を起動し直す
 - 終了コード 1 か、上に無い終了コード: [段階に共通の操作](../common.md) の「ヘッドレスの起動」の確かめ方
 - 段階 9 の skill が、リモートの main の取り込みの競合を報告した: 手元の `stage-9` で競合を解いてマージコミットを作り、`git push origin stage-9` してから同じ行を起動し直す
-- 9-6 が、PR の CI の plan の New Relic の認証の失敗を報告した: 3 の「New Relic の準備」の変数の名前と値、パラメータの置き場（東京リージョン）、plan 用のロールの読み取りの権限を確かめる。直したら、PR の CI を再実行する
+- 9-6 が、PR の CI の plan の New Relic の認証の失敗を報告した: 3 の「New Relic の準備」の変数と secret の名前と値、パラメータの置き場（東京リージョン）、plan 用のロールの読み取りの権限を確かめる。直したら、PR の CI を再実行する
 - 9-6 の PR の `pr-body` が「`Refs:` の ID `SLI-<n>` が定義されていません」で不合格になった: 9-2・9-3 の成果物を `stage-9` に push 済みかを確かめる。push したら、PR の CI を再実行する
 - 発報試験で通知が来ない: 9-3 の条件と評価の窓の時間を待ったかを確かめる。来なければ、結果を「不合格」として伝え、原因のモジュールの Issue を再び開いて 9 を起動する
 - BE を再開しても SLI が回復しない: [段階 8 の手順](./stage-08.md) の「うまくいかないとき」の 8-8 の行と同じに扱う

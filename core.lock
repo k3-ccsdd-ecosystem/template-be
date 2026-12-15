@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "type": "be",
   "source": "git@github.com:k3-ccsdd-ecosystem/core.git",
-  "ref": "28ff90dfc5eaa4d0d0f84295a141d9e1b4c3b3fb",
-  "commit": "28ff90dfc5eaa4d0d0f84295a141d9e1b4c3b3fb",
-  "syncedAt": "2026-12-15T05:23:52.474Z",
+  "ref": "main",
+  "commit": "3ae425ebb76890c061f55a47945e222d64e12205",
+  "syncedAt": "2026-12-15T06:28:49.753Z",
   "files": [
     {
       "path": ".ccsdd/docs/how-to/common.md",
@@ -54,7 +54,7 @@
     {
       "path": ".ccsdd/docs/how-to/stages/stage-09.md",
       "source": "docs/how-to/stages/stage-09.md",
-      "sha256": "697d1efd939715feb5ae7ff39f7aa9ae11f48bf6fb61fa1476c4922d8dbea949"
+      "sha256": "28cd35cd24dd5fd6dcc401300eb3dea2b4a250a3445b01c77ae95b5d5fed0f66"
     },
     {
       "path": ".ccsdd/docs/reference/process/common.md",
@@ -119,7 +119,7 @@
     {
       "path": ".ccsdd/docs/reference/process/stages/stage-09.md",
       "source": "docs/reference/process/stages/stage-09.md",
-      "sha256": "d165d16b01046a72ff6ce4435627059e972663a85fb02d4caa2373e682c8d5b3"
+      "sha256": "a93711e7c8bafc0e1e980faf1c1280efca421e74e99a3472d100d855f3ec1dc2"
     },
     {
       "path": ".ccsdd/docs/reference/tools/gate-checker.md",
@@ -335,7 +335,7 @@
     {
       "path": ".claude/skills/ccsdd-implement/SKILL.md",
       "source": "claude/skills/ccsdd-implement/SKILL.md",
-      "sha256": "d8214577c1fe6ea52216c2c2c89e3b186d7912fd0a2449be8f16139514f2b14f"
+      "sha256": "a217036e360a7e0c804809f88e8368f5c6d82063824babf38bc86dce1c83ac71"
     },
     {
       "path": ".claude/skills/ccsdd-inputs/SKILL.md",

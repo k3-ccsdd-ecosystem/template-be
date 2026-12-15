@@ -19,7 +19,8 @@
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",
-    "hono": "4.13.23"
+    "hono": "4.13.23",
+    "newrelic": "14.15.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
