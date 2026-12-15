@@ -31,6 +31,7 @@
 1. `git fetch --prune origin`
 2. `git branch --show-current` が `stage-<n>` でなければ `git switch stage-<n>`（リモートにあれば追跡するブランチができる）。失敗したら `git switch --no-track -c stage-<n> origin/main`
 3. `git rev-parse --verify --quiet origin/stage-<n>` が成功したら、`git pull --ff-only origin stage-<n>` で取り込む。失敗したら「手元にだけ残った作業ブランチ」
+   - 段階 8 の 8-7・8-8・8-9 では、続けて `git pull --no-rebase --no-ff --no-edit origin main` でリモートの main をマージコミットで取り込む（IaC の実装の PR が main に入っているため）。競合したら、直さずに作業をやめ、競合したファイルを報告する
 4. 段階の開始を確かめる。満たさなければ作業せず報告する
    - 入力の固定（3-2、4-2、6-1、7-2）: その skill の手順で、前段階の判定記録を確かめる
    - 段階 3・4・6・7 の他の小項目: 作業ブランチに段階の入力記録（`docs/03-ui/inputs.md`、`docs/04-api/inputs.md`、`docs/06-integration/inputs.md`、`docs/07-nfr/inputs.md`）がある

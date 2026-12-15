@@ -5,6 +5,7 @@
 - Bash はリポジトリのルートで実行し、1 回の呼び出しに 1 コマンドだけを書く。`cd`、`git -C`、`&&`、`||`、`;`、パイプ（`|`）、リダイレクト（`>`）を使わない
 - ファイルの読み取りと検索は Read、Grep、Glob で行う。Bash の `cat`、`grep`、`find` を使わない
 - コマンドの出力をファイルにするときは、出力を読んで Write で書く（例: `gh issue view` の JSON を `.ccsdd/runs/` に書く）。リダイレクト（`>`）は allow に一致して実行できても使わない
+- `.ccsdd/runs/` のファイル（Issue と PR の本文、取得した JSON、起動の結果 JSON）を消さない（L319）。置き場はコミットされない（`.gitignore`）ため、残しても製品に入らない。削除は allow に無く、拒否が `permission_denials` に混ざって本当の不足と見分けにくくなる。同じ名前のファイルは Write で上書きする
 - 確認には次のコマンドを使う（すべて allow にある）:
 
 | 確かめること | コマンド |
@@ -61,15 +62,16 @@
 | Terraform の版 | `terraform version` |
 | IaC の書式の検査と整形 | `terraform fmt -check -recursive`、`terraform fmt -recursive` |
 | backend なしの初期化と検証（環境ごと） | `terraform -chdir=envs/<環境> init -backend=false`、`terraform -chdir=envs/<環境> validate` |
-| IaC の静的検査 | `tflint --init`、`tflint --recursive` |
+| IaC の静的検査（CI の `terraform-check` と同じ単位） | ルートで `tflint --init`、環境ごとに `tflint --chdir=envs/<環境> --config=../../.tflint.hcl --call-module-type=local`、モジュールごとに `tflint --chdir=modules/<モジュール> --config=../../.tflint.hcl` |
 | lock ファイルの更新（環境ごと） | `terraform -chdir=envs/<環境> providers lock -platform=linux_amd64 -platform=darwin_arm64 -platform=windows_amd64` |
 | PR の CI の plan の結果 | `gh pr checks <PR 番号>`、`gh pr view <PR 番号> --comments` |
 | GitHub の secret と変数の名前 | `gh secret list`、`gh secret list --env <environment>`、`gh variable list`、`gh variable list --env <environment>` |
 | environment の承認者とデプロイできるブランチ | `gh api repos/<組織>/<リポジトリ>/environments/<environment>`、`gh api repos/<組織>/<リポジトリ>/environments/<environment>/deployment-branch-policies` |
 | 外部の貢献者の workflow の承認の設定 | `gh api repos/<組織>/<リポジトリ>/actions/permissions/fork-pr-contributor-approval` |
-| workflow の実行の結果 | `gh run list --workflow <ファイル> --limit 5 --json databaseId,headSha,conclusion,createdAt,url`、`gh run view <番号> --json jobs,conclusion,headSha,createdAt,url` |
+| workflow の実行の結果 | `gh run list --workflow <ファイル> --limit 5 --json databaseId,headSha,conclusion,createdAt,url`（8-8 の apply の実行は `gh run list --workflow apply.yml --branch main --limit 100 --json databaseId,headSha,conclusion,createdAt,url`）、`gh run view <番号> --json jobs,conclusion,headSha,createdAt,url` |
 
 - 環境のディレクトリでの terraform は、リポジトリのルートから `terraform -chdir=envs/<環境> <コマンド>` の形で実行する（`cd` と組み合わせない）。書式の整形と検査（`fmt`）だけは、ルートで `-recursive` を付けて全体に行う
+- tflint は、環境とモジュールを 1 つずつ、上の表の形で実行する（L324）。シェルの変数の展開（`$…`）とコマンド置換を使わず、`<環境>` と `<モジュール>` に実際の名前を書く。`--config=../../.tflint.hcl` は `--chdir` で移った先から読まれ、ルートの設定を指す
 - 手元では plan を実行しない。plan は PR の CI（job `plan`）が plan 用のロールで行い、要約を PR に出す（L292）
 - 次の操作は所有者が行い、Claude は実行しない（settings の deny にある）: `terraform apply`・`destroy`・`import`・`state`・`output`・`show`・`console` など state を書き換える・値を表示するコマンド、`terraform init -migrate-state`、`gh secret set`、`gh variable set`・`delete`、`gh workflow run`、`gh run rerun`、保留中のデプロイの承認、`gh api` の書き込み、`aws`
 - `*.tfvars`、`*.tfplan`、`.terraform/`、`backend.hcl` を読まない（settings の Read の deny）。秘密の値と、アカウント ID、ロールの ARN、バケット名を成果物・Issue・PR・報告に書かない（`security.md`）

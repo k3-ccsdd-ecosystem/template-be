@@ -7372,7 +7372,7 @@ var require_dist = __commonJS({
 });
 
 // gate-checker/src/cli.ts
-import { appendFileSync, existsSync as existsSync4, readFileSync as readFileSync3, realpathSync } from "node:fs";
+import { appendFileSync, existsSync as existsSync4, readFileSync as readFileSync3, realpathSync, statSync as statSync2 } from "node:fs";
 import { dirname as dirname2, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -7988,6 +7988,13 @@ function checkField(doc, file, f, ctx = DEFAULT_CONTEXT) {
         `「${f.key}」の値「${found.value}」が、節「${section}」の表の列「${column}」にありません`
       );
     }
+  }
+  const pinned = f.input === void 0 ? void 0 : ctx.inputCommits?.get(f.input);
+  if (ok && pinned !== void 0 && unquoteCell(found.value) !== pinned) {
+    return finding(
+      "field.input",
+      `「${f.key}」の値「${found.value}」が、入力記録の「${f.input}」のコミット ${pinned} と違います`
+    );
   }
   if (ok) return [];
   if (f.gateOnly) {
@@ -9035,6 +9042,61 @@ function checkTokens(root, rule) {
       continue;
     }
     findings.push(...checkTokenFile(root, darkFile, darkRequired, contrast));
+  }
+  return finalize(result);
+}
+
+// gate-checker/src/generated.ts
+var HEAD_LINES = 20;
+var SOURCE_LINE = /生成元:\s*(\S+)\s+(\S+)\s+(\S+)/u;
+function readGeneratedSource(text) {
+  const lines = text.split(/\r?\n/).slice(0, HEAD_LINES);
+  for (const [i, l] of lines.entries()) {
+    const m = SOURCE_LINE.exec(l);
+    if (m) return { repo: m[1] ?? "", commit: m[2] ?? "", path: m[3] ?? "", line: i + 1 };
+  }
+  return null;
+}
+function checkGenerated(root, rule, pinned, gate) {
+  const result = {
+    id: `generated:${rule.id}`,
+    title: `${rule.subitem} ${rule.title}`,
+    subitem: rule.subitem,
+    target: rule.path,
+    status: "pass",
+    findings: []
+  };
+  if (rule.gateOnly && !gate) {
+    result.status = "skip";
+    result.reason = "判定でだけ行う検査";
+    return result;
+  }
+  if (pinned === void 0) {
+    result.status = "skip";
+    result.reason = `入力記録に「${rule.input}」の行が無い`;
+    return result;
+  }
+  const err = (code, message, line) => result.findings.push({ code, severity: "error", message, file: rule.path, line });
+  if (!exists(root, rule.path)) {
+    err("generated.missing", `${rule.title}（${rule.path}）がありません`);
+    return finalize(result);
+  }
+  const source = readGeneratedSource(readText(root, rule.path));
+  if (source === null) {
+    err(
+      "generated.source.missing",
+      `${rule.path} の先頭に「生成元: <リポジトリ> <コミット> <パス>」の行がありません`
+    );
+    return finalize(result);
+  }
+  const want = `${pinned.repo} ${pinned.commit} ${pinned.path}`;
+  const got = `${source.repo} ${source.commit} ${source.path}`;
+  if (got !== want) {
+    err(
+      "generated.source.mismatch",
+      `${rule.path} の生成元「${got}」が、入力記録の「${rule.input}」の行「${want}」と違います。生成物を作り直す`,
+      source.line
+    );
   }
   return finalize(result);
 }
@@ -18654,6 +18716,20 @@ function validateStageKeys(rules, problems) {
   if (usesInput && !(rules.inputs?.length ?? 0)) {
     problems.push("tables[].rowValues[].input を使うとき、inputs[] が必要です");
   }
+  const fieldsUseInput = (rules.artifacts ?? []).some(
+    (a) => (a.fields ?? []).some((f) => f.input !== void 0)
+  );
+  if (fieldsUseInput && !(rules.inputs?.length ?? 0)) {
+    problems.push("fields[].input を使うとき、inputs[] が必要です");
+  }
+  for (const g of rules.generated ?? []) {
+    if ([g.id, g.title, g.subitem, g.path, g.input].some((v) => typeof v !== "string")) {
+      problems.push("generated[] に id、title、subitem、path、input が必要です");
+    }
+  }
+  if ((rules.generated?.length ?? 0) > 0 && !(rules.inputs?.length ?? 0)) {
+    problems.push("generated[] を使うとき、inputs[] が必要です");
+  }
   for (const j of rules.json ?? []) {
     if (typeof j.files !== "string") problems.push(`JSON の成果物 ${j.id} に files が必要です`);
   }
@@ -19064,6 +19140,16 @@ function inputCommits(inputs) {
   }
   return map;
 }
+function inputSources(inputs) {
+  const map = /* @__PURE__ */ new Map();
+  for (const r of inputs.records) {
+    for (const st of r.rows ?? []) {
+      const { input, repo, commit, path } = st.row;
+      if (input !== "" && !map.has(input)) map.set(input, { repo, commit, path });
+    }
+  }
+  return map;
+}
 function runGate(options) {
   const { stage, root, subitem } = options;
   const loaded = loadRules(options.rulesDir, stage);
@@ -19100,6 +19186,12 @@ function runGate(options) {
     const text = exists(root, o.path) ? readText(root, o.path) : void 0;
     bySubitem.push({ subitem: o.subitem, check: checkOpenApi(o, text, classifier) });
   }
+  const sources = inputSources(inputs);
+  for (const g of rules.generated ?? [])
+    bySubitem.push({
+      subitem: g.subitem,
+      check: checkGenerated(root, g, sources.get(g.input), gate)
+    });
   for (const r of inputs.records) {
     const detectUpdates = gate || subitem === r.rule.subitem;
     bySubitem.push({
@@ -19168,10 +19260,8 @@ function runGate(options) {
 `, "utf8");
   return { result, written: out };
 }
-function runPrBody(options) {
-  const { stage, root } = options;
-  const p = prepare(options.rulesDir, stage, root);
-  const loadProblems = p.inputs.records.flatMap(
+function inputProblems(p) {
+  return p.inputs.records.flatMap(
     (r) => r.rows === null ? [
       {
         code: "inputs.missing",
@@ -19181,11 +19271,23 @@ function runPrBody(options) {
       }
     ] : r.findings.filter((f) => f.code === "inputs.fetch.failed" || f.code === "inputs.git")
   );
+}
+function runPrBody(options) {
+  const { stage, root } = options;
+  const p = prepare(options.rulesDir, stage, root);
+  let loadProblems = inputProblems(p);
+  let isResolved = p.resolver.isResolved;
+  if (options.defsRoot !== void 0) {
+    const d = prepare(options.rulesDir, stage, options.defsRoot);
+    const failed = new Set(inputProblems(d).map((f) => f.file));
+    loadProblems = loadProblems.filter((f) => failed.has(f.file));
+    isResolved = (id) => p.resolver.isResolved(id) || d.resolver.isResolved(id);
+  }
   const checks = checkPrBody(
     options.body,
     options.issue,
     p.classifier,
-    p.resolver.isResolved,
+    isResolved,
     loadProblems,
     options.bodyFile
   );
@@ -19456,6 +19558,7 @@ removed: origin/main にあり HEAD に無い）。取得はしない。出せ�
   --export-inputs <dir>    入力記録の固定先を <dir>/<段階番号 2 桁>/<リポジトリ名>/<パス> に取り出す（検査はしない。取り出せなければ 1）
   --pr-body <file>         実装の PR の本文を検査する（--issue と併せて使う。成果物は検査しない）
   --issue <file>           Issue（gh issue view <番号> --json number,title,body の出力）
+  --defs-root <path>       --pr-body の ID の解決に、このディレクトリの成果物の定義も使う（例: 作業ブランチの取り出し先）
   --pr-check               PR ごとの成果物と判定記録の検査（下の 4 つと併せて使う）
   --base <rev>             差分の起点（PR では base の先端、main への push では push の前のコミット）
   --branch <name>          PR を出すブランチ（stage-<n> ならその段階も検査する）
@@ -19468,6 +19571,7 @@ removed: origin/main にあり HEAD に無い）。取得はしない。出せ�
 function defaultRulesDir() {
   return resolve(dirname2(fileURLToPath(import.meta.url)), "..", "rules");
 }
+var isDir = (path) => existsSync4(path) && statSync2(path).isDirectory();
 function readArgFile(path, option) {
   if (!existsSync4(path)) throw new ConfigError(`${option} のファイルがありません: ${path}`);
   return readFileSync3(path, "utf8");
@@ -19497,6 +19601,12 @@ ${USAGE}`);
   const stage = Number(values.stage);
   if (!values.stage || !Number.isInteger(stage) || stage < 1 || stage > 12) {
     io.err(`--stage に 1〜12 の整数を指定してください
+
+${USAGE}`);
+    return 2;
+  }
+  if (values["defs-root"] !== void 0 && values["pr-body"] === void 0) {
+    io.err(`--defs-root は --pr-body と使います
 
 ${USAGE}`);
     return 2;
@@ -19536,10 +19646,15 @@ ${USAGE}`);
     if (prMode) {
       const bodyFile = values["pr-body"] ?? "";
       const issueFile = values.issue ?? "";
+      const defsRoot = values["defs-root"];
+      if (defsRoot !== void 0 && !isDir(defsRoot)) {
+        throw new ConfigError(`--defs-root のディレクトリがありません: ${defsRoot}`);
+      }
       const result2 = runPrBody({
         stage,
         root,
         rulesDir,
+        defsRoot: defsRoot === void 0 ? void 0 : resolve(defsRoot),
         body: readArgFile(bodyFile, "--pr-body"),
         bodyFile,
         issue: parseIssueJson(readArgFile(issueFile, "--issue"), issueFile)
@@ -19582,7 +19697,8 @@ ${USAGE}`
     "no-write",
     "export-inputs",
     "pr-body",
-    "issue"
+    "issue",
+    "defs-root"
   ];
   if (others.some((k) => values[k] !== void 0)) {
     io.err(
@@ -19654,6 +19770,7 @@ function parse2(argv) {
       "export-inputs": { type: "string" },
       "pr-body": { type: "string" },
       issue: { type: "string" },
+      "defs-root": { type: "string" },
       "pr-check": { type: "boolean" },
       base: { type: "string" },
       branch: { type: "string" },

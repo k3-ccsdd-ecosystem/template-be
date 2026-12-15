@@ -150,10 +150,11 @@ Issue のコメントの `雛形の骨組みの取り込み: <パス> <パス> �
 
 - インプット: Issue、`docs/08-infra/architecture.md`（そのモジュールの `RES` の行と構成図）、`docs/08-infra/environments.md`、`docs/07-nfr/requirements.md`、構成規約（Terraform の版、モジュールと環境の置き場、タグ、IaC の出力の名前、秘密の値の書き方）
 - 書くこと: Issue のモジュールのリソースを定義するコード（`modules/<モジュール>/`）と、環境からの呼び出し（`envs/<環境>/`）。リソースに構成規約のタグを付ける。Issue が依頼する環境の骨組み（backend、provider、版の制約、lock ファイル）と、デプロイの workflow が読む出力
+  - AWS に送るリソースの引数の文字列（`description`、`name`、タグの値など）は ASCII で書く（L325）。変数の `description` とコメントは対象外。AWS の API は一部の引数で ASCII 以外を拒み、validate、tflint、plan では見つからず apply で失敗する
 - 書かないこと: 他のモジュール、構成図に無いリソース、`bootstrap/`、workflow、秘密の値（変数の既定値と出力にも書かない）、`*.tfvars`、アカウント ID、ロールの ARN、バケット名の値、成果物（`docs/`）
 - 手順:
   1. そのモジュールの全 `RES` のリソースを、構成規約の置き場と書き方で `modules/<モジュール>/` に書く。環境から呼び出す
-  2. IaC の検査を 1 つずつ実行し、すべて合格させる（`commands.md` の「段階 8（infra）」）: `terraform fmt -check -recursive`（不合格なら `terraform fmt -recursive` で整形する）、環境ごとに backend なしの `init` と `validate`、`tflint --init` と `tflint --recursive`。lock ファイルを変えたら、構成規約の platform の並びで `providers lock` を実行する
+  2. IaC の検査を 1 つずつ実行し、すべて合格させる（`commands.md` の「段階 8（infra）」）: `terraform fmt -check -recursive`（不合格なら `terraform fmt -recursive` で整形する）、環境ごとに backend なしの `init` と `validate`、CI の `terraform-check` と同じ単位の tflint（ルートで `tflint --init`、環境ごとに `tflint --chdir=envs/<環境> --config=../../.tflint.hcl --call-module-type=local`、モジュールごとに `tflint --chdir=modules/<モジュール> --config=../../.tflint.hcl`。シェルの変数の展開とコマンド置換を使わず、名前を 1 つずつ書く。L324）。lock ファイルを変えたら、構成規約の platform の並びで `providers lock` を実行する
   3. 手元では plan を実行しない。plan は PR の CI（job `plan`）が plan 用のロールで行い、要約を PR に出す（L292）。PR の本文の「確かめたこと」には 2 のコマンドと結果を書く
   4. CI の状況は 5-4・6-3 と同じく 13 で確かめて報告する。CI（`iac-check`、`plan`）が不合格なら、人が同じ Issue でこの小項目を起動し直し、skill がリソースの定義を直す。ただし、最初の実装の PR の CI の plan が認証か backend（state のバケット、ロール）で失敗したら、所有者の設定の問題のため、コードを直さずに、確かめた事実（失敗した job とエラーの要点。値は写さない）と、所有者が確かめること（連携の準備）を報告して止まる
   5. apply は行わない。報告の「人に頼むこと」に、CI の `iac-check` と `plan` の合格と PR の plan の要約を確かめて PR をマージすること、マージの後に apply の job を承認することを書く
@@ -174,6 +175,6 @@ Issue のコメントの `雛形の骨組みの取り込み: <パス> <パス> �
 - 3-7: `frontend-design` の指針で組んだ見た目が見た目の範囲の中にある（トークンに無い寸法、足した区切りの線や番号の印、画面仕様と違う文言が無い）
 - 6-3: モックの部品とモックデータの読み込みが残り、モックの起動で画面が動く。「通信のエラー」の全行の表示がある。契約の不足があれば、be の Issue を作り、PR の本文か報告に書いた
 - コード・試験・PR の本文に秘密情報の値が無い
-- 8-6: そのモジュールの全 `RES` のリソースがあり、構成図に無いリソースと他のモジュールの変更が無い。変数の既定値と出力に秘密の値が無く、PR の本文に plan の全文、アカウント ID、ロールの ARN、バケット名が無い
+- 8-6: そのモジュールの全 `RES` のリソースがあり、構成図に無いリソースと他のモジュールの変更が無い。変数の既定値と出力に秘密の値が無く、PR の本文に plan の全文、アカウント ID、ロールの ARN、バケット名が無い。AWS に送るリソースの引数の文字列（`description`、`name`、タグの値など）が ASCII
 - PR の `Refs:` に Issue の `Refs:` の ID がすべてあり、`Closes #<番号>` が Issue の番号と同じ
 - 取り込みの行があれば、行のパスをすべて取り込み（写したか組み込んだ）、製品の実装が足した変更を消しておらず、PR の本文に取り込んだパスがある。取り込めなかったパスは報告にある

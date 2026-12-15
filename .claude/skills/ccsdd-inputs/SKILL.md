@@ -83,6 +83,7 @@ metadata:
 - 4 の前に、同じ fe の段階 3 の判定を `git show origin/main:gates/gate-3.md` で確かめる（Go か条件付き Go）
 - GATE-5 と GATE-4 は、同じ be のコミットで読む
 - 2-2 ストーリー群は固定し直さない（6-4 は段階 3 の入力記録の固定先を使う）
+- 更新で 4-5 openapi.yaml の行が変わったら、API の型の生成元を確かめる（L313）: `src/api/schema.d.ts` の先頭のコメントの `生成元: <リポジトリ> <コミット> <パス>` を、更新した 4-5 の行のリポジトリ、コミット、パスと比べる。食い違うとき（生成物が無いときを除く）は、10 の報告に「API の型の作り直しが要る」ことと、再び開く Issue（`gh issue list --label stage-6 --state all --json number --jq 'map(.number) | min'` の番号）を書く。Issue は開かない（人が開いて 6-3 で作り直し、6-4 をやり直す。GATE-6 の判定の検査は、生成元が固定先と違うと不合格になる）
 
 ### 7-2（fe と be と spec を固定する）
 
