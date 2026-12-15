@@ -99,6 +99,7 @@
 #### 8-6 IaC コード
 
 - 書くこと: Issue のモジュールのリソースを定義するコード（`modules/<モジュール>/`）と、環境からの呼び出し（`envs/<環境>/`）。リソースに構成規約のタグを付ける
+  - AWS に送るリソースの引数の文字列（`description`、`name`、タグの値など）は ASCII で書く。変数の `description` とコメントは対象外。AWS の API は一部の引数で ASCII 以外を拒み、PR の CI（validate、tflint、plan）では見つからず apply で失敗するため。AI レビューの観点にもする
 - 書かないこと: 他のモジュール、構成図に無いリソース、`bootstrap/`（AWS 側の最初の準備。雛形が持つ）、workflow、秘密情報の値、`*.tfvars`
 
 #### 8-7 デプロイ手順
@@ -109,6 +110,7 @@
 #### 8-8 稼働記録
 
 - 書くこと: apply（workflow の実行の URL、適用したコミット、日時、結果）、デプロイ（実行の URL、fe と be のコミット、日時、結果）、疎通（8-2 の確認ごとに、URL、応答、結果）
+  - apply の行: main の apply の workflow の実行のうち、結論が success の実行を古い順にすべて書く。最新の実行が success でなければ、その実行も最後の行に「不合格」で書く。失敗した実行の変更は後の成功した実行が含むため、最新でない失敗は書かない
 - 書かないこと: 秘密情報の値、アカウント ID、結果の解釈と原因の推測
 
 ## 2. 小項目ごとの決まり
@@ -120,6 +122,8 @@
 - 成果物（`docs/08-infra/`）は、ほかの段階と同じく作業ブランチ `stage-8` に積む
 - IaC の実装の PR（8-6）は、`stage-8` でなく main に出す。apply が main へのマージの後にだけ動くため（plan / apply の決まり）
 - 8-4 の Issue の本文の参照は、push 済みの `stage-8` のコミットを指す
+- IaC の実装の PR の本文の `Refs:` の `RES` は、リモートの `stage-8` の 8-1 の定義で解決する（[判定と完了条件](../gates.md) の「実装の PR の本文の検査」）
+- 8-7・8-8・8-9 の skill は、始める前に `stage-8` にリモートの main（IaC の実装の PR のマージ）をマージコミットで取り込む。競合したら、作業せずに報告する
 
 ### plan と apply
 
@@ -127,6 +131,8 @@
 - apply と destroy は Claude が実行しない。apply は、main へのマージの後に、environment の承認者（所有者）が承認した workflow の job だけが行う
 - Claude は、保留中のデプロイを承認しない。secret・変数・environment を作らず、変えない
 - AWS 側の最初の準備（`bootstrap/`）の apply は、所有者が手元で行う
+- apply の workflow は同時に 1 つの実行だけが動く（`concurrency` の group `apply`。`cancel-in-progress: false`）。承認待ちになるのは 1 つの実行だけで、後のマージの実行は待機し、前の実行が終わってから plan を出して承認待ちになる。待機は 1 つだけで、さらに後の実行が来ると、待機中の実行は取り消されて後の実行に置き換わる。取り消された実行のコミットは、後の実行のコミットに含まれる
+- apply が失敗したら、失敗の前に作られたリソースは state に残る。人が原因のモジュールの Issue を再び開き、8-6 で直したコードを main にマージし、所有者が新しい apply の実行を承認する。直したコードの plan は、state に残ったリソースとの差分を出す
 
 ### 8-3 の依頼の受け取り
 
@@ -146,12 +152,13 @@
 
 - 8-5 の skill は、所有者が設定した後に、読み取りのコマンド（`gh secret list`、`gh variable list`、environment と承認の設定の `gh api` の GET）で確かめて記録する。不足があれば、足りない設定と、所有者が実行するコマンドを報告する
 - OIDC と state の接続は、最初の IaC の実装の PR の CI の plan で確かめる。その plan が認証か backend で失敗したら、所有者の設定の問題のため、8-6 の skill はコードを直さずに、確かめた事実を報告して止まる
-- 8-8 の skill は、apply とデプロイの workflow の実行の結果（`gh run view`）を読んで記録する。apply かデプロイが不合格なら、原因のモジュールの Issue を再び開き（[段階に共通の進め方](../common.md) の「Issue の再オープン」）、疎通が不合格なら、確かめた事実を報告する
+- 8-8 の skill は、apply とデプロイの workflow の実行の結果（`gh run view`）を読んで記録する。apply の実行は `gh run list --workflow apply.yml --branch main --limit 100` で探す。apply かデプロイが不合格なら、原因のモジュールの Issue を再び開き（[段階に共通の進め方](../common.md) の「Issue の再オープン」）、疎通が不合格なら、確かめた事実を報告する
 
 ### デプロイ
 
 - workflow は、7-2 の入力記録（`docs/07-nfr/inputs.md` の「固定する参照先」）の fe と be のコミットを取り出してビルドし、IaC の出力（8-7 の「読む出力」）の置き先に配る
 - ビルドは、AWS の認証情報と OIDC を持たない job（`build-fe`、`build-be`）で行う。environment の承認を待つのは配る job（`deploy-fe`、`deploy-be`）で、ビルドの成果物を配るだけにする
+- 疎通の確認（job `smoke`）は、8-2 の「疎通の確認」の表を、リモートに `stage-8` があればその先端から、無ければ main から読む
 - 7-2 の固定先が変わったら（main へのマージ）、所有者の承認の後にデプロイし直す
 - ロールバックは、所有者が、前に成功したデプロイの実行を再実行する。再実行は元の実行のコミットを使い、30 日まで行える
 

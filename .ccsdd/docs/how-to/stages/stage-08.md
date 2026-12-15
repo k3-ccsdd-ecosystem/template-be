@@ -32,7 +32,7 @@
 | 8 | 8-5 plan / apply パイプラインの構築 | 人が起動 | `bash .ccsdd/scripts/run-stage.sh 8 8-5` | 終了コード 0。連携の確認記録の全行が合格 | 9 |
 | 9 | 8-6 実装ループ（IaC） | 人が起動 | `bash .ccsdd/scripts/run-stage.sh 8 8-6 "#<Issue 番号>"` | 終了コード 0。main への実装の PR ができ、PR に plan の結果が出る | 10 |
 | 10 | 8-6 実装ループ（IaC） | 人 | PR の CI（IaC の検査、plan）の合格と plan の結果を確かめ、スカッシュでマージする | CI が Issue を閉じ、apply の job が承認待ちになる | 11 |
-| 11 | 8-8 apply | 所有者 | apply の job の承認待ちを開き、plan の結果を確かめて承認する（[3 の「apply とデプロイの承認」](#apply-とデプロイの承認)） | apply の job が成功する | 開いた Issue があれば 9、無ければ 12 |
+| 11 | 8-8 apply | 所有者 | apply の job の承認待ちを開き、plan の結果を確かめて承認する（[3 の「apply とデプロイの承認」](#apply-とデプロイの承認)） | apply の job が成功する | 開いた Issue があれば 9、無ければ 12。失敗したら 4 の「apply の job が失敗した」 |
 | 12 | 8-7 CD パイプラインの構築 | 人が起動 | `bash .ccsdd/scripts/run-stage.sh 8 8-7` | 終了コード 0 | 13 |
 | 13 | 8-8 デプロイ | 所有者 | デプロイの workflow を起動し、承認する（[3 の「apply とデプロイの承認」](#apply-とデプロイの承認)） | デプロイと疎通の job が成功する | 14 |
 | 14 | 8-8 疎通確認 | 人が起動 | `bash .ccsdd/scripts/run-stage.sh 8 8-8` | 終了コード 0。稼働記録の疎通が全行合格 | 15 |
@@ -78,6 +78,8 @@
 ### apply とデプロイの承認
 
 - apply: IaC の実装の PR を main にマージすると、apply の job が environment の承認待ちになる。所有者が、実行の画面（Review deployments）で、その実行の plan の出力を確かめてから承認する
+  - 承認待ちになるのは 1 つの実行だけ。承認待ちの間に次の PR をマージすると、その実行は待機（Pending）になり、前の実行が終わってから plan を出して承認待ちになる。承認待ちの実行から順に、それぞれの plan を確かめて承認する
+  - 待機は 1 つだけ。さらに次の PR をマージすると、待機中の実行は取り消され、最後の実行に置き換わる。最後の実行は取り消された実行の変更を含むため、再実行しない
 - デプロイ: 所有者が、デプロイの workflow を起動する（`gh workflow run deploy.yml --ref main -f environment=<環境>`。`<環境>` は 8-2 の「環境」）。ビルドの job（`build-fe`、`build-be`）が終わると、配る job（`deploy-fe`、`deploy-be`）が承認待ちになり、所有者が承認する。7-2 の固定先が変わったときも同じ
 - ロールバック: 所有者が、前に成功したデプロイの実行を再実行（Re-run all jobs）し、承認する。30 日を過ぎた実行は再実行できないため、7-2 の固定先を戻す
 - 承認の前に、その実行が main のコミットから動いていることを確かめる。environment のデプロイできるブランチが main に限られていれば、他のブランチの実行は承認待ちにならない
@@ -93,9 +95,12 @@
 - 終了コード 4: 小項目の機械チェックが不合格。表示された不合格の検査を読み、その小項目を起動し直す
 - 終了コード 1 か、上に無い終了コード: [段階に共通の操作](../common.md) の「ヘッドレスの起動」の確かめ方
 - 8-5 が設定の不足を報告した: 報告の足りない設定を、3 の「GitHub の設定」で足してから 8-5 を起動し直す
-- 8-6 が、PR の CI の plan の認証か backend の失敗を報告した: 3 の「GitHub の設定」の secret と変数の名前、`bootstrap/` の `github_repo` と environment の名前が合っているかを確かめる。直したら、PR の CI を再実行する
+- 8-6 が、PR の CI の plan の認証か backend の失敗を報告した: 3 の「GitHub の設定」の secret と変数の名前、`bootstrap/` の `github_repo` と environment の名前が合っているかを確かめる。plan が `Not authorized to perform sts:AssumeRoleWithWebIdentity` で失敗したなら、`bootstrap/` の `oidc_subject_prefix` が `gh api repos/<組織>/<リポジトリ>/actions/oidc/customization/sub --jq .sub_claim_prefix` の値と同じかも確かめ、違えば `terraform.tfvars` を直して `bootstrap/` を apply し直す（template-infra の README の「AWS と GitHub の連携の準備」）。直したら、PR の CI を再実行する
+- 8-6 の PR の `pr-body` が「`Refs:` の ID `RES-<n>` が定義されていません」で不合格になった: 8-1 の成果物を作業ブランチ `stage-8` に push 済みかを確かめる。push したら、PR の CI を再実行する
 - 8-6 の PR の CI（IaC の検査、plan）がリソースの定義の誤りで不合格になった: 同じ Issue 番号で 9 を起動し直す
-- apply の job が承認待ちにならない: environment のデプロイできるブランチと、実行のブランチが main かを確かめる
+- 8-7・8-8・8-9 が、リモートの main の取り込みの競合を報告した: 手元の `stage-8` で競合を解いてマージコミットを作り、`git push origin stage-8` してから同じ行を起動し直す
+- apply の job が承認待ちにならない: environment のデプロイできるブランチと、実行のブランチが main かを確かめる。前の apply の実行が承認待ちなら、待機している（3 の「apply とデプロイの承認」）
+- apply の job が失敗した: 人が、原因のモジュールの Issue を再び開き（`gh issue reopen <番号> --comment "apply の失敗: <実行の URL> <エラーの要点>"`）、同じ番号で 9 を起動する。PR の plan を確かめてマージし、11 で新しい apply の実行を承認する。失敗の前に作られたリソースは state に残り、新しい plan はそれとの差分を出す。原因のモジュールが分からなければ、エラーの出たリソースのアドレス（`module.<モジュール>.…`）で決める
 - 8-8 がデプロイか疎通の不合格を報告した: 報告の事実を読み、原因のモジュールの Issue（skill が再び開いたもの）を 8-6 で直す。原因が be か fe のコードなら、3 の「依頼の取り込み」と同じ道で依頼する
 - 判定が保留か No-Go になった: 次の操作は [段階に共通の操作](../common.md) の「人の判定の受け渡し」の 6 にある
 - 判定の後に成果物を変える: [段階に共通の操作](../common.md) の「再判定」

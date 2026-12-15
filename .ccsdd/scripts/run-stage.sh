@@ -26,14 +26,18 @@
 # 成果物を書かない起動の引数（skill の SKILL.md の metadata.ccsdd-unchecked-args に宣言した
 # 「<小項目 ID>:<小項目 ID の後の引数の最初の語>」と一致するとき。例: 6-4:ブランチ:）では、小項目の機械チェックを
 # 行わず「機械チェック: 対象外」と表示する（L226）。
+# 起動の前に git fetch origin main を行い、手元の core.lock を origin/main の core.lock と比べる（L317）。違うとき、
+# 表示中のブランチが origin/main に含まれれば、main に切り替えて最新にするコマンドを表示して 2 で止まる。含まれなければ
+# 警告して起動を続ける。取得に失敗したときも警告して続ける。CCSDD_DRY_RUN=1 では比べない。
 # 終了コード:
 #   0   claude が成功し、小項目の機械チェックが合格（判定の小項目、skill 名での起動、機械チェックを行わない引数の
 #       起動は claude の成功だけ）
-#   2   引数の誤り、または機械チェックを実行できない
+#   2   引数の誤り、表示中のブランチが origin/main に含まれ core.lock が origin/main と違う、
+#       または機械チェックを実行できない
 #   3   引数が対話の入口のため、claude を起動せずに止まった（入口の行を表示する）
 #   4   claude は成功したが、小項目の機械チェックが不合格
-#   他  claude の終了コード（claude が失敗した）。上限のターン数に達した起動（結果の種類が error_max_turns）も
-#       失敗で、claude が 0 で終わっていれば 1（L162）
+#   他  claude の終了コード（claude が失敗した）。上限のターン数に達した起動（結果の種類が error_max_turns）と、
+#       結果 JSON の is_error が true の起動も失敗で、claude が 0 で終わっていれば 1（L162、L320）
 #   permission_denials は終了コードに含めない（成果物ができたかは機械チェックで判断する）
 set -euo pipefail
 
@@ -43,7 +47,7 @@ die() {
 }
 
 usage() {
-  sed -n '2,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,41p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -134,6 +138,28 @@ fi
 command -v claude >/dev/null 2>&1 || die "claude コマンドがありません"
 command -v node >/dev/null 2>&1 || die "node がありません"
 
+# core の版（L317）: 手元の core.lock を origin/main の core.lock と比べる。表示中のブランチが origin/main に
+# 含まれて core.lock が違えば、マージ済みの古いブランチのため止まる。含まれなければ警告して続ける
+if GIT_TERMINAL_PROMPT=0 git fetch --quiet origin main >/dev/null 2>&1; then
+  local_lock=""
+  [ -f core.lock ] && local_lock="$(tr -d '\r' <core.lock)"
+  remote_lock="$(git show origin/main:core.lock 2>/dev/null | tr -d '\r' || true)"
+  if [ "$local_lock" != "$remote_lock" ]; then
+    if git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+      {
+        echo "run-stage: 手元の core.lock がリモートの main と違う。表示中のブランチはリモートの main に含まれ、古い（L317）"
+        echo "次のコマンドで main に切り替えて最新にしてから、同じコマンドで起動し直す:"
+        echo "git switch main"
+        echo "git pull --ff-only origin main"
+      } >&2
+      exit 2
+    fi
+    echo "run-stage: 警告: 手元の core.lock がリモートの main と違う。表示中のブランチはリモートの main に含まれない作業ブランチで、main の core を取り込んでいない。段階の作業ブランチなら、core への追従の 5 で main を取り込んでから起動し直す（L317）。起動は続ける" >&2
+  fi
+else
+  echo "run-stage: 警告: git fetch origin main に失敗した。core.lock をリモートの main と比べずに起動を続ける（L317）" >&2
+fi
+
 mkdir -p .ccsdd/runs
 out=".ccsdd/runs/$(date +%Y%m%d-%H%M%S)-${stage}-${label}.json"
 
@@ -181,6 +207,11 @@ for (const d of denials) {
 console.log(`記録: ${file}`);
 if (Number(code) !== 0) process.exit(Number(code));
 if (maxTurnsHit) process.exit(1);
+// is_error が true の起動（利用量の上限などで作業せずに終わったものを含む）は、結果の種類によらず失敗（L320）
+if (r.is_error === true) {
+  console.log("起動がエラーで終わった（結果 JSON の is_error が true）。機械チェックは行わない。表示の原因が解けてから同じコマンドで起動し直す");
+  process.exit(1);
+}
 
 // 小項目の機械チェック（成果物の小項目だけ）
 if (!subitem) {
