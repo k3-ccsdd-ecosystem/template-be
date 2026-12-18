@@ -34,6 +34,7 @@
       "Bash(gh issue list *)",
       "Bash(gh repo view --json *)",
       "Bash(gh issue reopen *)",
+      "Bash(gh pr edit * --body-file .ccsdd/runs/pr-body-issue-*)",
       "Bash(gh label list *)",
       "Bash(gh label create *)",
       "Bash(npm run lint *)",
