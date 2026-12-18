@@ -506,6 +506,12 @@
   "definitions": [
     { "kind": "NFR", "files": ["docs/07-nfr/requirements.md"] },
     { "kind": "THR", "files": ["docs/11-security-cost/threats.md"] },
+    { "kind": "RES", "files": ["docs/08-infra/architecture.md"] },
+    { "kind": "ALT", "files": ["docs/09-observability/alerts.md"] },
+    {
+      "kind": "TST",
+      "files": ["docs/10-system-test/integration.md", "docs/10-system-test/load.md"]
+    },
     { "kind": "SEQ", "files": ["docs/05-backend/sequences.md"], "from": "inputs" },
     {
       "kind": "API",

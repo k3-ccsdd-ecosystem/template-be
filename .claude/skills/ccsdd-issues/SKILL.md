@@ -73,8 +73,8 @@ metadata:
 4. ラベルを確かめる: `gh label list --search stage-<n> --json name` に `stage-<n>` が無ければ、`gh label create stage-<n> --description "段階 <n> の実装の Issue"` で作る
 5. 既存の Issue を確かめる: `gh issue list --label stage-<n> --state all --limit 500 --json number,title,state`。題が「`<ID>:`」で始まる Issue がある対象は作らない（閉じた Issue を含む）
 6. 残りの対象ごとに、テンプレートの構成で本文を `.ccsdd/runs/issue-body-stage-<n>-<ID>.md` に書き、`gh issue create --title "<題>" --label stage-<n> --body-file .ccsdd/runs/issue-body-stage-<n>-<ID>.md` を実行する。番号の最も小さい ID の対象の Issue が既にあって作らないときは、対象をまたぐコードを足さずに報告に書く
-7. 11-5 では、続けて下の「11-5 の依頼と依頼の一覧」を行う
-8. 報告する: 作った Issue（番号、題、URL）、既にあったため作らなかった Issue（番号、題）、ラベルを作ったか、次に行うこと（実装ループ 3-7・5-4・6-3・8-6・9-6・11-6 を Issue ごとに起動する。9-6 の前に、所有者が段階 9 の手順の「New Relic の準備」を行う）。11-5 では、作った依頼の Issue、依頼の一覧の各行の状態、取り込みの順（`stage-11.md` の「Issue と実装」）のうち次に行うこと
+7. 11-5 では、続けて下の「11-5 の依頼と依頼の一覧」を行う。判断を対策から受容か見送りに変えて起動し直したときは、下の「11-5 の判断の変更（対策から受容か見送り）」も行う
+8. 報告する: 作った Issue（番号、題、URL）、既にあったため作らなかった Issue（番号、題）、ラベルを作ったか、次に行うこと（実装ループ 3-7・5-4・6-3・8-6・9-6・11-6 を Issue ごとに起動する。9-6 の前に、所有者が段階 9 の手順の「New Relic の準備」を行う）。11-5 では、作った依頼の Issue、依頼の一覧の各行の状態、取り込みの順（`stage-11.md` の「Issue と実装」）のうち次に行うこと。判断の変更を扱ったら、閉じた Issue と、閉じずに残したモジュールの Issue と範囲から外れた `THR`、調べた PR と依頼の Issue
 
 ## 11-5 の依頼と依頼の一覧
 
@@ -89,6 +89,18 @@ metadata:
 7. `node .ccsdd/gate-checker/dist/gate-check.mjs --stage 11 --subitem 11-5` で機械チェックし、不合格なら直す
 8. `docs/11-security-cost/requests.md` だけを `git add` し、`docs: 11-5 依頼の一覧` でコミットして `git push -u origin stage-11` で push する
 9. 依頼の取り込みの後に起動し直したときは、1〜8 を同じく行い、状態だけを更新する（作った Issue を作り直さない）
+
+## 11-5 の判断の変更（対策から受容か見送り）
+
+判断を対策から受容か見送りに変えて 11-5 を起動し直したときは、手順の 5 の後に次を行う（`stage-11.md` の「Issue と実装」）。
+
+1. 手順の 5 の一覧（`gh issue list --label stage-11 --state all --limit 500 --json number,title,state`）の開いている Issue を、題のモジュールで上の表の対象と突き合わせる
+2. 対策の案と予算アラートが無くなったモジュールの Issue を、`gh issue close <番号> --reason "not planned" --comment "<理由>"` で閉じる（この形のまま。`commands.md`）。理由は、変わった判断（`THR-<n>` と判断）と、判断記録のコミット（`git log -1 --format=%H -- docs/11-security-cost/decisions.md`）
+3. ほかの対策か予算アラートが残るモジュールの Issue は閉じない。題の ID が変わっても、そのモジュールの Issue を作り直さない
+4. 次を調べ、閉じずに報告する。PR を閉じること、マージ済みの実装を戻すこと、依頼の Issue の扱いは人が決める
+   - 閉じた Issue の開いている実装の PR: `gh pr list --head issue-<番号> --state open --json number,url`
+   - 判断を変えた脅威のマージ済みの実装の PR: `gh pr list --state merged --search "THR-<n>" --json number,title,url`
+   - 判断を変えた脅威の依頼の Issue（fe・be）: 手順の 3 の `gh issue list --repo <依頼先> …`
 
 ## セルフレビューの観点
 

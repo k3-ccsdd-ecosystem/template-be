@@ -91,7 +91,19 @@
           "patterns": {
             "計測方法": ["`[^`]+`"],
             "モジュール": ["^`?observability/[^/\\s`]+/`?$", "^`?modules/[^/\\s`]+/`?$"]
-          }
+          },
+          "rowValues": [
+            {
+              "key": { "column": "計測元", "equals": "Synthetics（ping）" },
+              "column": "計測方法",
+              "extract": "宛先[:：]\\s*(\\S.*?)\\s*$",
+              "inColumn": {
+                "file": "docs/08-infra/environments.md",
+                "section": "疎通の確認",
+                "column": "確認"
+              }
+            }
+          ]
         },
         {
           "section": "SLI",

@@ -7373,7 +7373,7 @@ var require_dist = __commonJS({
 
 // gate-checker/src/cli.ts
 import { appendFileSync, existsSync as existsSync4, readFileSync as readFileSync3, realpathSync, statSync as statSync2 } from "node:fs";
-import { dirname as dirname2, resolve } from "node:path";
+import { dirname as dirname3, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -7619,6 +7619,14 @@ function findPlaceholders(lines) {
 }
 function maskInlineCode(line) {
   return line.replace(CODE_SPAN, (m) => " ".repeat(m.length));
+}
+var TOOL_CALL_TAG = /^\s*<(?:\/(?:[A-Za-z_][\w.-]*:)?(?:invoke|parameter|content|function_calls)|(?:[A-Za-z_][\w.-]*:)?(?:invoke|parameter|content|function_calls)(?:\s[^<>]*)?)>\s*$/;
+function findToolCallTags(doc) {
+  const found = [];
+  doc.lines.forEach((l, i) => {
+    if (!doc.inFence[i] && TOOL_CALL_TAG.test(l)) found.push({ text: l.trim(), line: i + 1 });
+  });
+  return found;
 }
 function findMarkdownPlaceholders(doc) {
   const found = [];
@@ -7910,7 +7918,16 @@ function checkTableIn(doc, file, t, section, ctx) {
       if (r.pattern !== void 0 && !new RegExp(r.pattern, "u").test(v)) {
         invalid(`${at}の値「${v}」が形式 ${r.pattern} に合いません`);
       }
-      const plain = unquoteCell(v);
+      let plain = unquoteCell(v);
+      if (r.extract !== void 0) {
+        const part = new RegExp(r.extract, "u").exec(v)?.[1];
+        if (part === void 0) {
+          if (!hasPlaceholder(v))
+            invalid(`${at}の値「${v}」に形式 ${r.extract} の部分がありません`);
+          continue;
+        }
+        plain = unquoteCell(part.trim());
+      }
       const exempt = (r.exempt ?? []).includes(plain);
       const refs = !exempt && !hasPlaceholder(plain);
       if (refs && r.inColumn) {
@@ -7946,7 +7963,7 @@ function checkTableIn(doc, file, t, section, ctx) {
         }
       }
       const pinned = r.input === void 0 ? void 0 : ctx.inputCommits?.get(r.input);
-      if (pinned !== void 0 && unquoteCell(v) !== pinned) {
+      if (pinned !== void 0 && plain !== pinned) {
         err(
           "table.cell.input",
           `${at}の値「${v}」が、入力記録の「${r.input}」のコミット ${pinned} と違います`,
@@ -7954,7 +7971,7 @@ function checkTableIn(doc, file, t, section, ctx) {
         );
       }
       const same = r.sameAs && ctx.root !== void 0 && !exempt ? readCell(ctx.root, r.sameAs) : void 0;
-      if (r.sameAs && same !== void 0 && !hasPlaceholder(same) && unquoteCell(v) !== same) {
+      if (r.sameAs && same !== void 0 && !hasPlaceholder(same) && plain !== same) {
         err(
           "table.cell.mismatch",
           `${at}の値「${v}」が、${r.sameAs.file} の節「${r.sameAs.section}」の「${r.sameAs.key.equals}」の${r.sameAs.column}「${same}」と違います`,
@@ -8402,6 +8419,10 @@ function finalize(result) {
   }
   return result;
 }
+function startsWithAny(doc, section, words) {
+  const first = firstContentLine(doc, section)?.replace(/^[-*]\s+/, "");
+  return first !== void 0 && words.some((w) => first.startsWith(w));
+}
 function checkFile(root, file, rule, ctx) {
   const findings = [];
   const doc = parseMarkdown(readText(root, file));
@@ -8409,13 +8430,38 @@ function checkFile(root, file, rule, ctx) {
   for (const p of findMarkdownPlaceholders(doc)) {
     err("placeholder.remaining", `記入欄 ${p.text} が残っています`, p.line);
   }
+  for (const t of findToolCallTags(doc)) {
+    err(
+      "toolcall.remaining",
+      `ツール呼び出しの記法のタグだけの行 ${t.text} が残っています（コードブロックの外）`,
+      t.line
+    );
+  }
   for (const name of rule.sections ?? []) {
     const s = findSection(doc, name);
     if (!s) err("section.missing", `必須の節「${name}」がありません`);
     else if (!sectionHasContent(doc, s))
       err("section.empty", `節「${name}」が空です`, s.heading.line);
   }
-  for (const t of rule.tables ?? []) findings.push(...checkTable(doc, file, t, ctx));
+  const skipped = /* @__PURE__ */ new Set();
+  const nt = rule.noneTogether;
+  const lead = nt ? findSection(doc, nt.section) : void 0;
+  if (nt && lead && startsWithAny(doc, lead, nt.none)) {
+    for (const name of nt.sections) {
+      skipped.add(name);
+      const s = findSection(doc, name);
+      if (s && !startsWithAny(doc, s, nt.none)) {
+        err(
+          "table.none.required",
+          `節「${nt.section}」が「${nt.none.join("」か「")}」で始まるため、節「${name}」の本文も「${nt.none.join("」か「")}」で始めます`,
+          s.heading.line
+        );
+      }
+    }
+  }
+  for (const t of rule.tables ?? []) {
+    if (!skipped.has(t.section)) findings.push(...checkTable(doc, file, t, ctx));
+  }
   for (const f of rule.fields ?? []) findings.push(...checkField(doc, file, f, ctx));
   for (const b of rule.blocks ?? []) findings.push(...checkBlock(doc, file, b));
   for (const h of rule.headings ?? []) findings.push(...checkHeadings(doc, file, h));
@@ -8721,18 +8767,20 @@ function formatText(result, written) {
 }
 
 // gate-checker/src/run.ts
-import { existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync2, writeFileSync as writeFileSync2 } from "node:fs";
-import { join as join3 } from "node:path";
+import { existsSync as existsSync2, mkdirSync as mkdirSync2, mkdtempSync, readFileSync as readFileSync2, rmSync as rmSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname as dirname2, join as join3 } from "node:path";
 
 // gate-checker/src/countermeasures.ts
 var import_yaml = __toESM(require_dist(), 1);
 import { posix as posix2 } from "node:path";
-function rowsOf(root, file, section, columns) {
+function rowsOf(root, file, section, columns, optional = []) {
   if (!exists(root, file)) return void 0;
   const table = tableWith(parseMarkdown(readText(root, file)), section, columns);
   if (!table) return void 0;
+  const read = [...columns, ...optional.filter((c) => table.header.includes(c))];
   return table.rows.map((r) => ({
-    cells: new Map(columns.map((c) => [c, unquoteCell(r.cells[table.header.indexOf(c)] ?? "")])),
+    cells: new Map(read.map((c) => [c, unquoteCell(r.cells[table.header.indexOf(c)] ?? "")])),
     line: r.line
   }));
 }
@@ -8742,15 +8790,58 @@ var asDir = (v) => posix2.normalize(v).replace(/\/$/, "");
 function choices(root, rule) {
   const o = rule.options;
   const d = rule.decisions;
-  const options = rowsOf(root, o.file, o.section, [o.threat, o.option, o.place]);
+  const fc = rule.finding?.column;
+  const options = rowsOf(root, o.file, o.section, [o.threat, o.option, o.place], fc ? [fc] : []);
   const decisions = rowsOf(root, d.file, d.section, [d.threat, d.decision, d.option]);
   if (!options || !decisions) return void 0;
   return decisions.filter((r) => get(r, d.decision) === rule.decisions.chosen).map((r) => {
     const threat = get(r, d.threat);
     const option = get(r, d.option);
     const hit = options.find((x) => get(x, o.threat) === threat && get(x, o.option) === option);
-    return { threat, option, place: hit ? get(hit, o.place) : void 0, line: r.line };
+    return {
+      threat,
+      option,
+      place: hit ? get(hit, o.place) : void 0,
+      finding: hit && fc ? hit.cells.get(fc) : void 0,
+      line: r.line
+    };
   });
+}
+function checkFinding(root, rule, f) {
+  const findings = [];
+  const o = rule.options;
+  const result = {
+    id: "countermeasures:finding",
+    title: `${f.subitem} 案の指摘がスキャンの指摘と合う`,
+    subitem: f.subitem,
+    target: o.file,
+    status: "pass",
+    findings
+  };
+  const options = rowsOf(root, o.file, o.section, [o.threat, o.option], [f.column]);
+  const scanned = scanThreats(root, f.scan);
+  if (!options || scanned === void 0) return finalize(result);
+  for (const row of options) {
+    const value = row.cells.get(f.column);
+    const threat = get(row, o.threat);
+    if (value === void 0 || threat === "" || isPlaceholder(value)) continue;
+    const want = scanned.has(threat) ? f.found : [f.other];
+    if (![...f.found, f.other].includes(value) || want.includes(value)) continue;
+    findings.push({
+      code: "countermeasure.finding",
+      severity: "error",
+      message: `節「${o.section}」の ${threat} の${o.option}「${get(row, o.option)}」の${f.column}「${value}」は、${threat} が ${f.scan.file} の節「${f.scan.section}」の${f.scan.column}に${scanned.has(threat) ? "あるため" : "無いため"} ${want.join(" か ")} にします`,
+      file: o.file,
+      line: row.line
+    });
+  }
+  return finalize(result);
+}
+function scanThreats(root, scan) {
+  if (!exists(root, scan.file)) return void 0;
+  const doc = parseMarkdown(readText(root, scan.file));
+  if (!findSection(doc, scan.section)) return void 0;
+  return new Set(columnIn(doc, scan.section, scan.column) ?? []);
 }
 function checkChoice(root, rule) {
   const findings = [];
@@ -8771,6 +8862,14 @@ function checkChoice(root, rule) {
         code: "choice.unselectable",
         severity: "error",
         message: `${at}は${rule.options.place}が「${c.place}」のため、${d.decision}「${d.chosen}」で選べません（追加しないなら別の判断にする）`,
+        file: d.file,
+        line: c.line
+      });
+    } else if (c.finding !== void 0 && rule.finding !== void 0 && (rule.choice.unselectableFindings ?? []).includes(c.finding)) {
+      findings.push({
+        code: "choice.finding",
+        severity: "error",
+        message: `${at}は${rule.finding.column}が「${c.finding}」のため、${d.decision}「${d.chosen}」で選べません（指摘が残る案は、受容か見送りにする）`,
         file: d.file,
         line: c.line
       });
@@ -8878,6 +8977,7 @@ function checkModules(root, rule, m) {
 }
 function checkCountermeasures(root, rule, gate) {
   const out = [checkChoice(root, rule)];
+  if (rule.finding) out.unshift(checkFinding(root, rule, rule.finding));
   if (rule.report) out.push(checkReport(root, rule, rule.report));
   if (rule.modules && gate) out.push(checkModules(root, rule, rule.modules));
   return out;
@@ -18634,7 +18734,7 @@ function loadInputs(root, rules, options) {
   const state = { top: null, records: [], docs: [], names: [] };
   const inputs = rules.inputs ?? [];
   if (inputs.length === 0) return state;
-  const top = gitTop(root);
+  const top = options.top === void 0 ? gitTop(root) : options.top;
   state.top = top;
   const fetched = /* @__PURE__ */ new Map();
   const docKeys = /* @__PURE__ */ new Map();
@@ -19554,9 +19654,10 @@ function validateStageKeys(rules, problems) {
       const regexes = [
         ...Object.values(t.kindsOrPatterns ?? {}).flat().map((p) => ["kindsOrPatterns", p]),
         ...Object.values(t.patterns ?? {}).flat().map((p) => ["patterns", p]),
-        ...(t.rowValues ?? []).flatMap(
-          (r) => r.pattern === void 0 ? [] : [["rowValues[].pattern", r.pattern]]
-        )
+        ...(t.rowValues ?? []).flatMap((r) => [
+          ...r.pattern === void 0 ? [] : [["rowValues[].pattern", r.pattern]],
+          ...r.extract === void 0 ? [] : [["rowValues[].extract", r.extract]]
+        ])
       ];
       for (const ref of t.dirs?.alsoListedIn ?? []) {
         if (!ref.file || !ref.section || !ref.column) {
@@ -19632,6 +19733,25 @@ function validateStageKeys(rules, problems) {
   for (const c of rules.coverage ?? []) {
     if (c.inHeading !== void 0 && !isRegExp(c.inHeading)) {
       problems.push(`対応の検査 ${c.id} の inHeading が正規表現として読めません: ${c.inHeading}`);
+    }
+    const sw = c.skipWhenNone;
+    if (sw !== void 0 && !(sw.file && sw.section && Array.isArray(sw.none) && sw.none.length)) {
+      problems.push(
+        `対応の検査 ${c.id} の skipWhenNone に file、section、none（1 つ以上）が必要です`
+      );
+    }
+    if (c.subitem !== void 0 && (typeof c.subitem !== "string" || c.gateOnly === true)) {
+      problems.push(
+        `対応の検査 ${c.id} の subitem は小項目の文字列で、gateOnly と併せて使えません`
+      );
+    }
+  }
+  for (const a of rules.artifacts ?? []) {
+    const nt = a.noneTogether;
+    if (nt !== void 0 && !(nt.section && Array.isArray(nt.none) && nt.none.length > 0 && Array.isArray(nt.sections) && nt.sections.length > 0)) {
+      problems.push(
+        `成果物 ${a.id} の noneTogether に section、none（1 つ以上）、sections（1 つ以上）が必要です`
+      );
     }
   }
   const prev = rules.previous;
@@ -19724,6 +19844,15 @@ function validateStageKeys(rules, problems) {
     const m = cm.modules;
     if (m !== void 0 && (!filled(m, ["subitem", "unlisted"]) || !Array.isArray(m.dirs) || !Array.isArray(m.places))) {
       problems.push("countermeasures.modules に subitem、dirs、unlisted、places が必要です");
+    }
+    const f = cm.finding;
+    if (f !== void 0 && (!filled(f, ["subitem", "column", "other"]) || !filled(f.scan, ["file", "section", "column"]) || !Array.isArray(f.found))) {
+      problems.push(
+        "countermeasures.finding に subitem、column、scan（file、section、column）、found、other が必要です"
+      );
+    }
+    if (cm.choice?.unselectableFindings !== void 0 && (!Array.isArray(cm.choice.unselectableFindings) || f === void 0)) {
+      problems.push("countermeasures.choice.unselectableFindings は配列で、finding と使います");
     }
   }
   const ig = rules.ignoreFile;
@@ -19893,11 +20022,11 @@ function fixedFiles(rules) {
     )
   ];
 }
-function prepare(rulesDir, stage, root) {
+function prepare(rulesDir, stage, root, top) {
   const { rules, ids, rulesFile } = loadRules(rulesDir, stage);
   const classifier = new IdClassifier(ids);
   const gherkin = runGherkin(root, rules, classifier);
-  const inputs = loadInputs(root, rules, { files: fixedFiles(rules), record: rules.record });
+  const inputs = loadInputs(root, rules, { files: fixedFiles(rules), record: rules.record, top });
   const scan = scanIds(root, rules, classifier, gherkin.features, inputs.docs);
   return {
     rules,
@@ -19957,6 +20086,19 @@ function idChecks(root, p, scopes, gate) {
   const definitions = resolver.all();
   for (const c of rules.coverage ?? []) {
     if (c.gateOnly && !gate) continue;
+    const sw = c.skipWhenNone;
+    if (sw) {
+      const doc = scan.docs.get(sw.file) ?? (exists(root, sw.file) ? parseMarkdown(readText(root, sw.file)) : void 0);
+      const s = doc ? findSection(doc, sw.section) : void 0;
+      if (doc && s && startsWithAny(doc, s, sw.none)) {
+        results.push({
+          ...check(`coverage:${c.id}`, c.title, [], void 0, c.subitem),
+          status: "skip",
+          reason: `${sw.file} の節「${sw.section}」が「${sw.none.join("」か「")}」`
+        });
+        continue;
+      }
+    }
     const severity = c.severity ?? "error";
     const findings = [];
     const scope = c.scope === void 0 ? void 0 : scopes.get(c.scope);
@@ -20016,7 +20158,7 @@ function idChecks(root, p, scopes, gate) {
           line: t.line
         });
       }
-      results.push(check(`coverage:${c.id}`, c.title, findings));
+      results.push(check(`coverage:${c.id}`, c.title, findings, void 0, c.subitem));
       continue;
     }
     const stems = c.files === void 0 ? void 0 : new Set(globFiles(root, [c.files]).map(stemOf));
@@ -20061,7 +20203,7 @@ function idChecks(root, p, scopes, gate) {
         }
       }
     }
-    results.push(check(`coverage:${c.id}`, c.title, findings));
+    results.push(check(`coverage:${c.id}`, c.title, findings, void 0, c.subitem));
   }
   for (const c of rules.consistency ?? []) {
     if (c.gateOnly && !gate) continue;
@@ -20447,6 +20589,29 @@ function runGate(options) {
 `, "utf8");
   return { result, written: out };
 }
+function withRefTree(root, ref, fn) {
+  const top = gitTop(root);
+  if (top === null)
+    throw new ConfigError(`--defs-ref には git の作業ツリーの --root が要ります: ${root}`);
+  const commit = /^-/.test(ref) ? null : git(top, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+  if (!commit) throw new ConfigError(`--defs-ref の ref のコミットを読めません: ${ref}`);
+  const entries = (listTree(top, commit, ".") ?? []).filter((e) => e.type === "blob");
+  const dir = mkdtempSync(join3(tmpdir(), "gate-check-ref-"));
+  try {
+    for (const [path, buf] of readBlobs(
+      top,
+      commit,
+      entries.map((e) => e.path)
+    )) {
+      const target = join3(dir, ...path.split("/"));
+      mkdirSync2(dirname2(target), { recursive: true });
+      writeFileSync2(target, buf);
+    }
+    return fn(dir, top);
+  } finally {
+    rmSync2(dir, { recursive: true, force: true });
+  }
+}
 function inputProblems(p) {
   return p.inputs.records.flatMap(
     (r) => r.rows === null ? [
@@ -20464,11 +20629,21 @@ function runPrBody(options) {
   const p = prepare(options.rulesDir, stage, root);
   let loadProblems = inputProblems(p);
   let isResolved = p.resolver.isResolved;
-  if (options.defsRoot !== void 0) {
-    const d = prepare(options.rulesDir, stage, options.defsRoot);
+  const useDefs = (d) => {
     const failed = new Set(inputProblems(d).map((f) => f.file));
     loadProblems = loadProblems.filter((f) => failed.has(f.file));
     isResolved = (id) => p.resolver.isResolved(id) || d.resolver.isResolved(id);
+  };
+  if (options.defsRoot !== void 0 && options.defsRef !== void 0) {
+    throw new ConfigError("--defs-root と --defs-ref は同時に指定できません");
+  }
+  if (options.defsRoot !== void 0) useDefs(prepare(options.rulesDir, stage, options.defsRoot));
+  if (options.defsRef !== void 0) {
+    withRefTree(
+      root,
+      options.defsRef,
+      (dir, top) => useDefs(prepare(options.rulesDir, stage, dir, top))
+    );
   }
   const checks = checkPrBody(
     options.body,
@@ -20764,6 +20939,7 @@ removed: origin/main にあり HEAD に無い）。取得はしない。出せ�
   --pr-body <file>         実装の PR の本文を検査する（--issue と併せて使う。成果物は検査しない）
   --issue <file>           Issue（gh issue view <番号> --json number,title,body の出力）
   --defs-root <path>       --pr-body の ID の解決に、このディレクトリの成果物の定義も使う（例: 作業ブランチの取り出し先）
+  --defs-ref <ref>         --pr-body の ID の解決に、--root のリポジトリの git の ref の成果物の定義も使う（例: origin/stage-<n>）
   --pr-check               PR ごとの成果物と判定記録の検査（下の 4 つと併せて使う）
   --base <rev>             差分の起点（PR では base の先端、main への push では push の前のコミット）
   --branch <name>          PR を出すブランチ（stage-<n> ならその段階も検査する）
@@ -20774,7 +20950,7 @@ removed: origin/main にあり HEAD に無い）。取得はしない。出せ�
 
 入力記録の固定先は https://github.com/<リポジトリ>.git から取得する（環境変数 CCSDD_INPUTS_BASE_URL で URL の先頭を差し替えられる）。`;
 function defaultRulesDir() {
-  return resolve(dirname2(fileURLToPath(import.meta.url)), "..", "rules");
+  return resolve(dirname3(fileURLToPath(import.meta.url)), "..", "rules");
 }
 var isDir = (path) => existsSync4(path) && statSync2(path).isDirectory();
 function readArgFile(path, option) {
@@ -20810,8 +20986,16 @@ ${USAGE}`);
 ${USAGE}`);
     return 2;
   }
-  if (values["defs-root"] !== void 0 && values["pr-body"] === void 0) {
-    io.err(`--defs-root は --pr-body と使います
+  for (const key of ["defs-root", "defs-ref"]) {
+    if (values[key] !== void 0 && values["pr-body"] === void 0) {
+      io.err(`--${key} は --pr-body と使います
+
+${USAGE}`);
+      return 2;
+    }
+  }
+  if (values["defs-root"] !== void 0 && values["defs-ref"] !== void 0) {
+    io.err(`--defs-root と --defs-ref は同時に指定できません
 
 ${USAGE}`);
     return 2;
@@ -20860,6 +21044,7 @@ ${USAGE}`);
         root,
         rulesDir,
         defsRoot: defsRoot === void 0 ? void 0 : resolve(defsRoot),
+        defsRef: values["defs-ref"],
         body: readArgFile(bodyFile, "--pr-body"),
         bodyFile,
         issue: parseIssueJson(readArgFile(issueFile, "--issue"), issueFile)
@@ -20903,7 +21088,8 @@ ${USAGE}`
     "export-inputs",
     "pr-body",
     "issue",
-    "defs-root"
+    "defs-root",
+    "defs-ref"
   ];
   if (others.some((k) => values[k] !== void 0)) {
     io.err(
@@ -20976,6 +21162,7 @@ function parse2(argv) {
       "pr-body": { type: "string" },
       issue: { type: "string" },
       "defs-root": { type: "string" },
+      "defs-ref": { type: "string" },
       "pr-check": { type: "boolean" },
       base: { type: "string" },
       branch: { type: "string" },

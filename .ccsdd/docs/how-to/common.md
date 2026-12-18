@@ -392,6 +392,7 @@ bash .ccsdd/scripts/run-stage.sh 6 6-4 "ブランチ: stage-3"              # �
 9. 構成規約のコードの書き方の決まりが変わったら、人が、4 のマージの後に、変わった決まりに合わない既にあるコードを探し、そのコードを持つ実装の Issue を再び開く（[段階に共通の進め方](../reference/process/common.md) の「実装の Issue と実装ループ」の「Issue の再オープン」）
 
 - 4: PR の本文に、core の前の版と新しい版（`core.lock` の `commit`。前の版は、PR の差分の `core.lock` の消えた行にある）と、写した雛形のファイルと雛形のコミットを書く。雛形の README の「core への追従」の PR を作る手順は、この注記を参照する
+- 4 のマージの後: fe と be は、手元のクローンを main の最新にする（`git switch main` → `git pull --ff-only origin main`。作業ブランチを表示したままなら `git fetch origin main:main`）。`gh pr diff <4 の PR の番号> --name-only` に `package-lock.json` があれば、`npm ci` で依存を入れ直してから小項目を起動する。実装ループと手元の試験は手元の `node_modules` で動くため
 - 1・2: 作業ブランチを表示したまま手元の main を最新にするときは、`git fetch origin main:main` を使う。main を表示しているときと、fast-forward にならないときは、何も変えずに失敗する
 - 雛形のリポジトリ自身を core に追従させるときは、3（雛形から写す）と 5〜9 を行わない。写す元が雛形自身で、雛形は段階の成果物と作業ブランチを持たないため
 - 製品の README は写さない。製品の README は手順を持たず、雛形の main の README へのリンクを持つ（「リポジトリの作成」）。手順の写しを持つ製品は、追従の PR のマージの後に、README をリンクの形に直す PR を別に出す（追従の PR は配布物と雛形から写すファイルだけを変えるため）

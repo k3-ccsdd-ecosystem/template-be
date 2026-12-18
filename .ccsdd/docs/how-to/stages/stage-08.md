@@ -54,7 +54,7 @@
 1. 依頼の Issue に `所有者の決定: <取り込む変更>` のコメントを書く
 2. be は段階 5 の番号の最も小さい `API` の Issue を、fe は段階 6 の番号の最も小さい `SCR` の Issue を再び開く: `gh issue reopen <番号> --comment "インフラの依頼の取り込み: #<依頼の Issue 番号>"`
 3. その Issue の番号を渡して実装ループ（be の 5-4、fe の 6-3）を起動し、main への実装の PR をマージして、依頼の Issue を閉じる
-4. 変わった成果物があれば作り直して再判定する。be が変わったら、fe の 6-1（理由: 依頼の Issue の URL）→ 6-4 → 6-5 の再判定、infra の 7-2（理由: fe の再判定の PR の URL）→ 7-4 の再判定の順に行う
+4. 変わった成果物があれば作り直して再判定する。be が変わったら、fe の 6-1（理由: 依頼の Issue の URL）→ 6-4 → 6-5 の再判定、infra の 7-2（理由: fe の再判定の PR の URL）→ 7-4 の再判定の順に行う。6-1 の報告に「API の型の作り直しが要る」とあれば、6-4 の前に、報告にある段階 6 の Issue を再び開いて 6-3 で作り直し、実装の PR をマージする（[段階に共通の操作](../common.md) の「前段階の成果物の変更」の 3 の注記）
 
 ### AWS 側の最初の準備
 
@@ -80,6 +80,7 @@
 - apply: IaC の実装の PR を main にマージすると、apply の job が environment の承認待ちになる。所有者が、実行の画面（Review deployments）で、その実行の plan の出力を確かめてから承認する
   - 承認待ちになるのは 1 つの実行だけ。承認待ちの間に次の PR をマージすると、その実行は待機（Pending）になり、前の実行が終わってから plan を出して承認待ちになる。承認待ちの実行から順に、それぞれの plan を確かめて承認する
   - 待機は 1 つだけ。さらに次の PR をマージすると、待機中の実行は取り消され、最後の実行に置き換わる。最後の実行は取り消された実行の変更を含むため、再実行しない
+  - plan にリソースと出力の変更が無い環境では、apply の job は動かず、承認待ちにならない（例: `.gitkeep` だけを変えたマージ）。承認するものは無い
 - デプロイ: 所有者が、デプロイの workflow を起動する（`gh workflow run deploy.yml --ref main -f environment=<環境>`。`<環境>` は 8-2 の「環境」）。ビルドの job（`build-fe`、`build-be`）が終わると、配る job（`deploy-fe`、`deploy-be`）が承認待ちになり、所有者が承認する。7-2 の固定先が変わったときも同じ
 - ロールバック: 所有者が、前に成功したデプロイの実行を再実行（Re-run all jobs）し、承認する。30 日を過ぎた実行は再実行できないため、7-2 の固定先を戻す
 - 承認の前に、その実行が main のコミットから動いていることを確かめる。environment のデプロイできるブランチが main に限られていれば、他のブランチの実行は承認待ちにならない
@@ -98,9 +99,11 @@
 - 8-6 が、PR の CI の plan の認証か backend の失敗を報告した: 3 の「GitHub の設定」の secret と変数の名前、`bootstrap/` の `github_repo` と environment の名前が合っているかを確かめる。plan が `Not authorized to perform sts:AssumeRoleWithWebIdentity` で失敗したなら、`bootstrap/` の `oidc_subject_prefix` が `gh api repos/<組織>/<リポジトリ>/actions/oidc/customization/sub --jq .sub_claim_prefix` の値と同じかも確かめ、違えば `terraform.tfvars` を直して `bootstrap/` を apply し直す（template-infra の README の「AWS と GitHub の連携の準備」）。直したら、PR の CI を再実行する
 - 8-6 の PR の `pr-body` が「`Refs:` の ID `RES-<n>` が定義されていません」で不合格になった: 8-1 の成果物を作業ブランチ `stage-8` に push 済みかを確かめる。push したら、PR の CI を再実行する
 - 8-6 の PR の CI（IaC の検査、plan）がリソースの定義の誤りで不合格になった: 同じ Issue 番号で 9 を起動し直す
-- 8-7・8-8・8-9 が、リモートの main の取り込みの競合を報告した: 手元の `stage-8` で競合を解いてマージコミットを作り、`git push origin stage-8` してから同じ行を起動し直す
-- apply の job が承認待ちにならない: environment のデプロイできるブランチと、実行のブランチが main かを確かめる。前の apply の実行が承認待ちなら、待機している（3 の「apply とデプロイの承認」）
+- 段階 8 の skill が、リモートの main の取り込みの競合を報告した: 手元の `stage-8` で競合を解いてマージコミットを作り、`git push origin stage-8` してから同じ行を起動し直す
+- apply の job が承認待ちにならない: plan に変更が無ければ、apply の job は動かない（3 の「apply とデプロイの承認」）。変更があるなら、environment のデプロイできるブランチと、実行のブランチが main かを確かめる。前の apply の実行が承認待ちなら、待機している
+- PR の plan か、apply の workflow の plan か apply が、state のロック（`Error acquiring the state lock`）で失敗した: 別の実行が 5 分より長くロックを持っていた。所有者が、ロックを持つ実行（同じリポジトリの PR の CI か apply の workflow）が終わった後に、失敗した実行を再実行する（Re-run failed jobs）。apply の workflow の実行は、承認待ちにならずに失敗しているため、再実行しないとマージした変更が適用されない
 - apply の job が失敗した: 人が、原因のモジュールの Issue を再び開き（`gh issue reopen <番号> --comment "apply の失敗: <実行の URL> <エラーの要点>"`）、同じ番号で 9 を起動する。PR の plan を確かめてマージし、11 で新しい apply の実行を承認する。失敗の前に作られたリソースは state に残り、新しい plan はそれとの差分を出す。原因のモジュールが分からなければ、エラーの出たリソースのアドレス（`module.<モジュール>.…`）で決める
+- ユーザーデータを変えていない apply の plan で、BE のインスタンスが `ami` の変化で入れ替え（`forces replacement`）になる: BE のホストのモジュールに構成規約の `lifecycle { ignore_changes = [ami] }` が無い。承認せずに却下（Reject）し、人が BE のホストのモジュールの Issue を再び開き（`gh issue reopen <番号> --comment "AMI の変化での入れ替え: <実行の URL>"`）、同じ番号で 9 を起動する。PR の plan で入れ替えが無いことを確かめてマージし、11 で新しい apply の実行を承認する
 - 8-8 がデプロイか疎通の不合格を報告した: 報告の事実を読み、原因のモジュールの Issue（skill が再び開いたもの）を 8-6 で直す。原因が be か fe のコードなら、3 の「依頼の取り込み」と同じ道で依頼する
 - 判定が保留か No-Go になった: 次の操作は [段階に共通の操作](../common.md) の「人の判定の受け渡し」の 6 にある
 - 判定の後に成果物を変える: [段階に共通の操作](../common.md) の「再判定」

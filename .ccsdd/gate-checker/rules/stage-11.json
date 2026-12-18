@@ -181,8 +181,9 @@
         },
         {
           "section": "対策",
-          "columns": ["脅威", "案", "対策", "置き場", "月額（USD）", "残存リスク"],
-          "nonEmpty": ["脅威", "案", "対策", "置き場", "月額（USD）", "残存リスク"],
+          "columns": ["脅威", "案", "対策", "置き場", "月額（USD）", "指摘", "残存リスク"],
+          "nonEmpty": ["脅威", "案", "対策", "置き場", "月額（USD）", "指摘", "残存リスク"],
+          "allowedValues": { "指摘": ["消える", "残る", "—"] },
           "patterns": {
             "脅威": ["^THR-[1-9][0-9]*$"],
             "案": ["^案 [1-9][0-9]*$"],
@@ -396,12 +397,17 @@
       "template": "infra/11-security-cost/retest.md",
       "sourceSection": "参照元",
       "sections": ["参照元", "対策の適用", "結果", "実行の履歴", "不具合"],
+      "noneTogether": {
+        "section": "対策の適用",
+        "none": ["なし"],
+        "sections": ["結果", "実行の履歴", "不具合"]
+      },
       "tables": [
         {
           "section": "対策の適用",
           "columns": ["種類", "実行の URL", "コミット", "日時"],
           "nonEmpty": ["種類", "実行の URL", "コミット", "日時"],
-          "coverage": { "column": "種類", "values": ["apply"] },
+          "none": ["なし"],
           "allowedValues": { "種類": ["apply", "デプロイ"] },
           "patterns": {
             "実行の URL": ["^https://github\\.com/[^/\\s]+/[^/\\s]+/actions/runs/[0-9]+(/\\S*)?$"],
@@ -645,7 +651,18 @@
       "option": "案",
       "chosen": "対策"
     },
-    "choice": { "subitem": "11-4", "unselectable": ["なし"] },
+    "finding": {
+      "subitem": "11-2",
+      "column": "指摘",
+      "scan": {
+        "file": "docs/11-security-cost/threats.md",
+        "section": "スキャンの指摘",
+        "column": "脅威"
+      },
+      "found": ["消える", "残る"],
+      "other": "—"
+    },
+    "choice": { "subitem": "11-4", "unselectable": ["なし"], "unselectableFindings": ["残る"] },
     "report": {
       "subitem": "11-8",
       "file": "docs/11-security-cost/evaluation.md",
@@ -763,7 +780,8 @@
       "each": "NFR",
       "scope": "cost-nfr",
       "referencedIn": ["docs/11-security-cost/cost.md"],
-      "inColumn": ["出所", "根拠"]
+      "inColumn": ["出所", "根拠"],
+      "subitem": "11-3"
     },
     {
       "id": "threat-decision",
@@ -779,7 +797,12 @@
       "each": "TST",
       "referencedIn": ["docs/11-security-cost/retest.md"],
       "inSection": "結果",
-      "inColumn": "シナリオ"
+      "inColumn": "シナリオ",
+      "skipWhenNone": {
+        "file": "docs/11-security-cost/retest.md",
+        "section": "対策の適用",
+        "none": ["なし"]
+      }
     },
     {
       "id": "threat-evaluation",
