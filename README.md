@@ -251,6 +251,7 @@ core を更新したとき、または雛形の CI が呼ぶ actions の部品�
 
 9. 構成規約（`CLAUDE.md`）のコードの書き方の決まりが 4 の PR で変わったら、変わった決まりに合わない既にあるコードを持つ実装の Issue を再び開く（`gh issue reopen <番号> --comment "<直すこと>"`）
 
+- 1: 前の追従の `chore/sync-core` が手元に残っていると、1 は `a branch named 'chore/sync-core' already exists` で失敗する。`gh pr list --head chore/sync-core --state open --json number` が `[]` を出す（開いている追従の PR が無い）ときは、`git switch --no-track -C chore/sync-core origin/main` で、手元のブランチをリモートの main の最新から作り直す。開いている追従の PR があるときは、作り直さずに `git switch chore/sync-core` で切り替え、2 から続ける
 - 3: 骨組みのファイル（「ディレクトリとファイル」で変更のしかたが「骨組み」のファイル）は、製品に無くても写さない。例外は 2 つ
   - 実装ループがまだ骨組みを変えていない製品（`stage-5` のラベルの Issue が 1 件も無い）では、骨組みのファイルを雛形の版で置き換える
   - 雛形が持つファイルが、製品に無い骨組みのファイルを import するとき（例: `scripts/mock-server.ts` が `src/config.ts` を import する）は、その骨組みのファイルだけを写す。その試験のファイルは写さない
