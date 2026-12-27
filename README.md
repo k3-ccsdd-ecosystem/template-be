@@ -217,7 +217,7 @@ PR の種類（[`reference/process/gates.md`](./.ccsdd/docs/reference/process/ga
    git status --short   # 雛形と違っていたファイルだけが出る
    ```
 
-4. 配布物を照合してコミットし、PR を作ってマージする。PR の本文に書く事項（core の前の版と新しい版、写した雛形のファイルと雛形のコミット）は、how-to の「core への追従」の 4 の注記にある。照合は、製品リポジトリで `git add .ccsdd .claude core.lock` を実行してから、core のクローンで行う:
+4. 配布物を照合してコミットし、PR を作ってマージする。PR の本文に書く事項（core の前の版と新しい版、写した雛形のファイル、写す元の雛形の 40 桁のコミット）は、how-to の「core への追従」の 4 の注記にある。照合は、製品リポジトリで `git add .ccsdd .claude core.lock` を実行してから、core のクローンで行う:
 
    ```bash
    scripts/sync-core.sh --target <製品リポジトリのパス> --check   # 不一致 0 件
