@@ -66,7 +66,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
    ```
 
 5. 雛形から複製された LICENSE と docs/decisions-local.md を消し（`git rm LICENSE docs/decisions-local.md`）、README.md を製品の README に書き換える
-6. 雛形の core が最新かを確かめる。2 つのコミットが違えば core が雛形より新しいので、「core への追従」の 2 と 4 の照合のコマンドで core の main を配り直す（TB27）:
+6. 雛形の core が最新かを確かめる。2 つのコミットが違えば core が雛形より新しいので、「core への追従」の 2 と 4 の照合のコマンドで core の main を配り直す（TB27）。2 の `<版の core のコミット>` には、下のコマンドの 2 行目が出す core の main の先端（40 桁）を渡す:
 
    ```bash
    grep '"commit"' core.lock
@@ -201,11 +201,11 @@ PR の種類（[`reference/process/gates.md`](./.ccsdd/docs/reference/process/ga
    git switch --no-track -C chore/sync-core origin/main   # -C: 手元に前の作業ブランチが残っていても作り直す
    ```
 
-2. core のクローンで、更新の Issue に書いた版の core のコミット（40 桁）を渡して配布スクリプトを実行する。雛形の種類（be）は `core.lock` から読むので、`--type` は付けない:
+2. core のクローンで、更新の Issue に書いた版の core のコミット（40 桁）を表示し、同じコミットを渡して配布スクリプトを実行する。雛形の種類（be）は `core.lock` から読むので、`--type` は付けない:
 
    ```bash
-   git switch main
-   git pull --ff-only origin main   # 版の core のコミットは core の main にある
+   git fetch origin
+   git switch --detach <版の core のコミット>   # 配布スクリプトも、版のものを使う
    scripts/sync-core.sh --target <製品リポジトリのパス> --ref <版の core のコミット>
    ```
 
