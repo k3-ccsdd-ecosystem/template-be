@@ -102,6 +102,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 - 2: `stage-<n>` と `issue-<n>` は使わない。段階の作業ブランチと実装ブランチの名前で、ruleset `stage` の対象になり、CI がそれぞれ判定の PR と実装の PR として検査する（「CI と ruleset」）
 - 3: `git restore --source` は、雛形の main に無いファイルを消して、雛形の main と同じ内容にする
 - 4: secret scanning は push された秘密情報（トークンや鍵）を検出し、push protection はそれを含む push を拒否する。公開リポジトリは追加の契約なしで使える。設定の変更にはリポジトリの管理者の権限が要る（core の L234）
+- 4: 外部の貢献者の承認は、リポジトリのメンバーでない人のフォークからの PR の workflow を、所有者が承認するまで動かさない設定（画面では Settings > Actions > General の「Require approval for all external contributors」。core の L306）
 - 5: 製品リポジトリは LICENSE を置かない（全権利保留。D26）。README.md と docs/decisions-local.md は雛形の説明。製品の README は手順を持たず（手順の写しは作った時点のもので古くなるため。core の L328）、次の 2 つだけを書く:
   - 製品の説明: 製品名と 1 文の説明。LICENSE を置かないこと
   - 手順へのリンク: template-be の main の README（`https://github.com/k3-ccsdd-ecosystem/template-be/blob/main/README.md`）の「1. 製品リポジトリの作り方」と「4. core への追従」。「製品リポジトリの作り方」で製品の作業に使う手順: 依存の導入（7）、ローカルでの起動（`npm start`。ポートと設定値は `CLAUDE.md` の「ローカルでの起動」）、段階の進め方（10・11）。雛形の暫定決定は template-be の `docs/decisions-local.md` へのリンクにする
