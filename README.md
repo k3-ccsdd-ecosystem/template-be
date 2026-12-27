@@ -195,8 +195,7 @@ core を更新したとき、または雛形の CI が呼ぶ actions の部品�
 
    ```bash
    git fetch origin main
-   git ls-remote --heads origin chore/sync-core              # 何も出さなければ、リモートに前の追従の作業ブランチは無い
-   git switch --no-track -C chore/sync-core origin/main      # -C: 手元に前の作業ブランチが残っていても、リモートの main の最新から作り直す
+   git switch --no-track -C chore/sync-core origin/main   # -C: 手元に前の作業ブランチが残っていても作り直す
    ```
 
 2. core のクローンで配布スクリプトを実行する。雛形の種類（be）は `core.lock` から読むので、`--type` は付けない:
@@ -252,14 +251,15 @@ core を更新したとき、または雛形の CI が呼ぶ actions の部品�
 
 9. 構成規約（`CLAUDE.md`）のコードの書き方の決まりが 4 の PR で変わったら、変わった決まりに合わない既にあるコードを持つ実装の Issue を再び開く（`gh issue reopen <番号> --comment "<直すこと>"`）
 
-- 1: `git ls-remote` が 1 行を出したら（リモートに前の追従の作業ブランチがある）、3 行目の代わりに `git fetch origin chore/sync-core`、`git switch --no-track -C chore/sync-core FETCH_HEAD`、`git merge --no-edit origin/main` を順に実行して、リモートの作業ブランチに main を取り込み、2 へ進む
-  - その後の 4 で、変わったファイルが無ければ、コミットせずに進む
-  - `gh pr list --head chore/sync-core --state open --json number` が番号を出したら、PR を作らずに push し、その PR の題と本文を新しい core の版に直す（`gh pr edit <番号> --title "chore: core を <core のコミットの先頭 7 桁> に追従" --body-file <本文のファイル>`）
+- 1: 4 で作業ブランチの push が拒否されたら（リモートに前の追従の作業ブランチが残っている）、進めずに所有者に報告する
 - 3: 骨組みのファイル（「ディレクトリとファイル」で変更のしかたが「骨組み」のファイル）は、製品に無くても写さない。例外は 2 つ
   - 実装ループがまだ骨組みを変えていない製品（`stage-5` のラベルの Issue が 1 件も無い）では、骨組みのファイルを雛形の版で置き換える
   - 雛形が持つファイルが、製品に無い骨組みのファイルを import するとき（例: `scripts/mock-server.ts` が `src/config.ts` を import する）は、その骨組みのファイルだけを写す。その試験のファイルは写さない
 - 3: 段階 9 の計装の依存（`newrelic`）は雛形の `package.json` と `package-lock.json` にあり、製品はこの 2 つを写して受け取る。製品で依存を足さない（`CLAUDE.md` の「計装」）
-- 3: 写した `.github/rulesets/` の定義（`main.json`、`stage.json`）が変わったら、ruleset を適用し直す（ruleset の ID は `gh api 'repos/<組織>/<製品>-be/rulesets?includes_parents=false' --jq '.[] | [.id, .name] | @tsv'` の、名前が定義のファイルの名前（`main`、`stage`）と同じ行の ID。適用は `gh api -X PUT repos/<組織>/<製品>-be/rulesets/<ID> --input .github/rulesets/<名前>.json`）。適用し直すのは所有者で、追従の PR のマージの後に行う（先に適用すると、その job を持たない workflow の PR が、報告されない必須チェックを待って止まる）
+- 3: 写した `.github/rulesets/` の定義（`main.json`、`stage.json`）が変わったら、所有者が、追従の PR のマージの後に、ruleset を適用し直す
+  - ruleset の ID: `gh api 'repos/<組織>/<製品>-be/rulesets?includes_parents=false' --jq '.[] | [.id, .name] | @tsv'` の、名前が定義のファイルの名前（`main`、`stage`）と同じ行の ID
+  - 適用: `gh api -X PUT repos/<組織>/<製品>-be/rulesets/<ID> --input .github/rulesets/<名前>.json`
+  - 追従の PR のマージの前に適用すると、その job を持たない workflow の PR が、報告されない必須チェックを待って止まる
 - 4 のマージの後: 手元のクローンを main の最新にする（`git switch main` → `git pull --ff-only origin main`。作業ブランチを表示したままなら `git fetch origin main:main`）。`gh pr diff <4 の PR の番号> --name-only` に `package-lock.json` があれば、`npm ci` で依存を入れ直してから、6 の検査と小項目の起動を行う。実装ループと手元の試験は手元の `node_modules` で動き、入れ直さないと追従で足された依存を読めないため（core の L397）
 - 5: 作業ブランチで雛形が持つファイル（`scripts/`、`test/contract.ts` など）が変わっていると、`git merge` が競合する。雛形の版（main の側）で解決する（`git checkout --theirs -- <パス>` → `git add <パス>` → `git commit --no-edit`）
 - `core-lock` は `core.lock` の版の sync-core で照合する。`.github/workflows/` は、core を雛形と同じ版以降に配り直してから写す
