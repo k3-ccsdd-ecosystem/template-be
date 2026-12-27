@@ -53,7 +53,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
    git commit -m "chore: 雛形 template-be の main（$(git rev-parse --short FETCH_HEAD)）に合わせる"
    ```
 
-4. ruleset、マージ後のブランチの自動削除、secret scanning と push protection を適用する。テンプレートからの作成でコピーされるのはファイルで、ruleset とリポジトリの設定（`delete_branch_on_merge`、`security_and_analysis`）は引き継がれない。作ったリポジトリのルートで実行する:
+4. ruleset、マージ後のブランチの自動削除、secret scanning と push protection、外部の貢献者の workflow の承認を適用する。テンプレートからの作成でコピーされるのはファイルで、ruleset とリポジトリの設定（`delete_branch_on_merge`、`security_and_analysis`、フォークからの PR の workflow の承認）は引き継がれない。作ったリポジトリのルートで実行する:
 
    ```bash
    gh api -X POST repos/<組織>/<製品>-be/rulesets --input .github/rulesets/main.json
@@ -61,6 +61,8 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
    gh api repos/<組織>/<製品>-be/rulesets --jq '.[].name'   # main と stage が出る
    gh api -X PATCH repos/<組織>/<製品>-be -F delete_branch_on_merge=true --jq .delete_branch_on_merge   # true が出る
    gh api -X PATCH repos/<組織>/<製品>-be -f 'security_and_analysis[secret_scanning][status]=enabled' -f 'security_and_analysis[secret_scanning_push_protection][status]=enabled' --jq '.security_and_analysis.secret_scanning.status, .security_and_analysis.secret_scanning_push_protection.status'   # enabled が 2 行出る
+   gh api -X PUT repos/<組織>/<製品>-be/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors
+   gh api repos/<組織>/<製品>-be/actions/permissions/fork-pr-contributor-approval --jq .approval_policy   # all_external_contributors が出る
    ```
 
 5. 雛形から複製された LICENSE と docs/decisions-local.md を消し（`git rm LICENSE docs/decisions-local.md`）、README.md を製品の README に書き換える
