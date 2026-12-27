@@ -1,6 +1,6 @@
 name: ci
 
-# PR の種類（.ccsdd/docs/gates.md の「PR ごとの検査」）: 実装の PR は issue-<番号>、判定の PR は stage-<n> から、その他の PR はそれ以外のブランチから出る。
+# PR の種類（.ccsdd/docs/reference/process/gates.md の「PR ごとの検査」）: 実装の PR は issue-<番号>、判定の PR は stage-<n> から、その他の PR はそれ以外のブランチから出る。
 # 実装の PR の本文の検査は pr-body.yml にある（本文の編集でも動かすため）
 # 雛形の種類によらない検査は actions の部品を呼ぶ（https://github.com/k3-ccsdd-ecosystem/actions）。部品の入力と版の上げ方は actions の README
 on:
