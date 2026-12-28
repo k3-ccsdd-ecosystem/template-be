@@ -93,7 +93,7 @@
     "template": "common/gate.md",
     "sections": ["対象", "機械チェック結果", "人の判定", "引き渡し物"],
     "fields": [
-      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go"] },
+      { "key": "判定", "oneOf": ["Go", "条件付き Go", "保留", "No-Go", "省略"] },
       { "key": "判定者", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$" },
       { "key": "日付", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
       { "key": "条件" },
@@ -113,6 +113,7 @@
     ],
     "decisionKey": "判定",
     "decisionsRequiringPass": ["Go", "条件付き Go"],
+    "decisionsOmitted": ["省略"],
     "handoff": ["docs/07-nfr/requirements.md", "docs/07-nfr/inputs.md"]
   }
 }

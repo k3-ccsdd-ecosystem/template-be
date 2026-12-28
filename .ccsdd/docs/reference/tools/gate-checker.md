@@ -36,6 +36,7 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --stage 1 --root .
 | `--json` | 結果 JSON を標準出力に出す |
 | `--export-inputs <dir>` | 段階の入力記録の固定先を `<dir>` に取り出す。検査はしない |
 | `--pr-body <file>`、`--issue <file>` | 実装の PR の本文の検査（[gates.md](../process/gates.md) の「PR ごとの検査」の「実装の PR の本文の検査」）を行う。成果物は検査しない |
+| `--request-issues <file>` | `--pr-body` で、Issue のコメントの取り込みの行が指す依頼の Issue を渡す（gates.md の「実装の PR の本文の検査」の「依頼の取り込みの読み方」） |
 | `--defs-root <path>` | `--pr-body` で、ID の解決に `<path>` の成果物の定義（入力記録の固定先を含む）も使う。`--root` と `<path>` のどちらかで定義されていれば解決とする。`<path>` は作業ブランチ `stage-<n>` の取り出し先（gates.md の「実装の PR の本文の検査」の本文の読み方） |
 | `--defs-ref <ref>` | `--pr-body` で、ID の解決に、`--root` のリポジトリの git の ref `<ref>` の木の成果物の定義（入力記録の固定先を含む）も使う。`--root` と `<ref>` のどちらかで定義されていれば解決とする。`<ref>` は `git fetch` の後のリモートの作業ブランチ（例: `origin/stage-<n>`）。実装ループの skill が PR を出す前の検査に使う（L399） |
 | `--pr-check` | PR ごとの成果物と判定記録の検査と、判定の後の成果物の変更の検査を行う（下の「PR ごとの検査」）。`--stage` は要らない |
@@ -47,12 +48,13 @@ node .ccsdd/gate-checker/dist/gate-check.mjs --stage 1 --root .
 | `-v`、`--version` | バージョンを表示する |
 
 - `--pr-body`、`--export-inputs`、`--record`、`--subitem` は同時に指定できない
-- `--defs-root` と `--defs-ref` は `--pr-body` とだけ使い、同時に指定できない。`<path>` がディレクトリでないときと、`<ref>` のコミットを読めないとき（`--root` が git の作業ツリーでないときを含む）は終了コード 2
+- `--defs-root`、`--defs-ref`、`--request-issues` は `--pr-body` とだけ使う。`--defs-root` と `--defs-ref` は同時に指定できない。`<path>` がディレクトリでないときと、`<ref>` のコミットを読めないとき（`--root` が git の作業ツリーでないときを含む）は終了コード 2
 - `--defs-ref` は、`<ref>` の木を一時ディレクトリに取り出して定義を読み、検査の後に消す。作業ツリーとブランチは変えない
-- `--pr-check` は `--base` が必須で、`--stage`、`--record`、`--subitem`、`--no-write`、`--export-inputs`、`--pr-body`、`--issue`、`--defs-root`、`--defs-ref` と同時に指定できない。`--base`、`--branch`、`--main`、`--github` は `--pr-check` とだけ使う
+- `--pr-check` は `--base` が必須で、`--stage`、`--record`、`--subitem`、`--no-write`、`--export-inputs`、`--pr-body`、`--issue`、`--request-issues`、`--defs-root`、`--defs-ref` と同時に指定できない。`--base`、`--branch`、`--main`、`--github` は `--pr-check` とだけ使う
 - `--subitem` では結果 JSON を書かない。各小項目の skill が自分の成果物を確かめるのに使う
 - `--record-state` は `--stage` と `--root` とだけ使う。`origin/main` と `HEAD` の `gates/gate-<n>.md` を比べ、`none`（どちらにも無い）、`merged`（`origin/main` にあり、`HEAD` と同じ）、`changed`（`HEAD` にあり、`origin/main` に無いか違う）、`removed`（`origin/main` にあり、`HEAD` に無い）のどれかを出す。取得はしない
-- `--issue` の `<file>` は、`gh issue view <番号> --json number,title,body` の出力
+- `--issue` の `<file>` は、`gh issue view <番号> --json number,title,body` の出力。`comments` も足した出力（`--json number,title,body,comments`）なら、依頼の取り込みの行も検査する
+- `--request-issues` の `<file>` は、依頼の Issue ごとの `gh issue view <番号> --json number,title,state,url` の出力の配列。取り込みの行の無いときは `[]`。`--issue` のコメントに取り込みの行があって `--request-issues` が無いときは、行の指す依頼の Issue を解決できずに不合格になる。配列でない、項目が足りないときは終了コード 2
 
 ### 終了コード
 
@@ -116,11 +118,14 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 
 - `pr-body` の結果は、標準出力にだけ出し、ファイルに書かない
 - `passed` は、`artifacts` では不合格の検査が 1 つも無ければ `true`。`record` では、判定記録が合格で、判定が Go・条件付き Go なら成果物も合格のとき `true`
+- 判定が「省略」（規則の `record.decisionsOmitted`）の `record` では、`checks` は判定記録の検査だけで、`artifactsPassed` は `true`、`passed` は判定記録の検査の合否、`ids` は空
 - `checks` の各要素は、`id`、`title`、`subitem`（成果物と判定記録の検査だけ）、`target`、`status`（`pass` / `fail` / `skip`）、`reason`、`findings`（`code`、`severity`、`message`、`file`、`line`）を持つ
 
 ## 3. 規則の書き方
 
 完了条件の規則（`gate-checker/rules/stage-<n>.json`）のキーを示す。型の正は `gate-checker/src/types.ts`。
+
+- 種類 app のリポジトリにだけ配る段階 6・7・12 の規則（app 用の規則）は、`gate-checker/rules-app/stage-<n>.json` に、全種類の規則と同じ名前で置く。段階 6・7 のキーは全種類の規則と同じで、検査を外すだけ。段階 12 は、計画とリリース記録の表が違うため、キーの一部を差し替える。外す検査は [gates.md](../process/gates.md) の「段階 3〜7 に共通の検査」の「種類 app の規則」に、段階 12 で差し替える検査は同じ文書の「段階 12 の完了条件」の「種類 app の完了条件」にある。差し替えるキーの名前は、core の試験 `gate-checker/test/rules-app.test.ts` の `REPLACED` にある。製品リポジトリでは、全種類の規則と同じ `.ccsdd/gate-checker/rules/` に配られる
 
 ### 段階 1・2 から使うキー
 
@@ -145,8 +150,10 @@ gate-checker が書く結果 JSON（`gates/gate-<n>.result.json`）のフィー�
 - `gherkin[]` の項目: `files`、Feature と Scenario で定義する ID の種類、ファイル名との一致、最小の Scenario 数、必要なステップの種類
 - `consistency[]` の項目: `file` の節 `section` の表の各行で、`keyColumn` の ID の定義範囲に、`valueColumn` の `valueKind` の ID が書かれていること。`subitem` は、`--subitem` で絞るときの小項目
 - `coverage[]` の項目: `each`（対象の種類）に対し、`referencedIn` と `inSection`（どこかで参照されている）か、`contextReferences`（定義の範囲に別の種類の参照がある）。`severity` で警告にできる
-- `record` の項目: `artifacts[]` と同じ項目と、`decisionKey`、機械チェックの合格を前提とする判定の値、`handoff`（「引き渡し物」に要るパス。段階の文書の「判定と引き渡し物」の表と同じ並び。試験が表との一致を確かめる）
+- `record` の項目: `artifacts[]` と同じ項目と、`decisionKey`、機械チェックの合格を前提とする判定の値、`decisionsOmitted`（段階を行わない判定の値の配列。例: `["省略"]`）、`handoff`（「引き渡し物」に要るパス。段階の文書の「判定と引き渡し物」の表と同じ並び。app 用の規則では、段階の文書の「アプリのリポジトリでの読み替え」に引き渡し物の表があれば、その表と同じ並び。試験が、全種類の規則と app 用の規則のどちらも、表との一致を確かめる）
+- `record` の判定記録の判定が `decisionsOmitted` の値のとき（[gates.md](../process/gates.md) の「判定記録」の「省略の判定記録」）、`--record` と `--pr-check` は、判定記録の記入欄の残り、ツール呼び出しの記法のタグだけの行、題、`fields`、`decisionKey` の箇条の数（下の項目）だけを検査し、`sections`、`tables`、引き渡し物の網羅と「対象」のコミット（下の項目）、段階の成果物・入力記録・ID の検査、`previous` を行わない。判定記録の検査の ID とタイトルは、ほかの値のときと同じ
 - `record` の検査は、規則の項目のほかに次を確かめる（[gates.md](../process/gates.md) の「判定記録」）
+  - `decisionKey` の箇条（`- 判定: <値>` の行）が判定記録の中に 2 つ以上あれば `record.decision.multiple`（エラー）。コードブロックの中と HTML コメントの中は数えない。判定の値は最初の箇条で読む。判定の値によらず確かめる
   - 「引き渡し物」の「パス」の列に `handoff` のパスがすべてある（`record.handoff.missing`。末尾の `/` と `` ` `` の有無は問わない）
   - 「対象」の「コミット」の列のコミットが HEAD の履歴にあり（`record.target.commit`）、そのコミットと作業ツリー（未追跡のファイルを含む）の間で `docs/<段階番号 2 桁>-<英名>/` に差が無い（`record.target.changed`）。`--root` が git の作業ツリーのトップでないとき（git の管理外、別のリポジトリの中のディレクトリ）と、コミットが 1 つも無いリポジトリでは確かめない
 

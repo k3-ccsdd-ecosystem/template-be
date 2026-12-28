@@ -4,7 +4,7 @@
 # 使い方: run-stage.sh <段階番号> <小項目 ID | skill 名> [プロンプト...]
 #   例: run-stage.sh 1 1-3
 #       run-stage.sh 1 1-2 "着想メモ: <メモの本文、またはファイルのパス>"
-#       run-stage.sh 1 ccsdd-gate "1-8 判定: Go 判定者: 判定者名 理由: 完了条件を満たす"
+#       run-stage.sh 1 1-8 "判定: Go 判定者: <GitHub アカウント> 日付: <YYYY-MM-DD> 条件: なし 理由: <理由>"
 #
 # 小項目 ID を渡すと、.claude/skills/*/SKILL.md の metadata.ccsdd-subitems からその小項目の skill を探し、
 # 「/<skill> <小項目 ID> <プロンプト>」で起動する。skill 名を渡すと「/<skill> <プロンプト>」で起動する。
