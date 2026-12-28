@@ -29,6 +29,7 @@ CCSDD エコシステム（Claude Code を前提にしたスペック駆動開�
 
 - gh が認証されていなければ `gh auth login` で認証する
 - Claude Code の確かめた版は、段階の起動（`run-stage.sh` と対話の入口）の動きを確かめた版。違う版でも使えるが、skill の読み込みや settings の読まれ方が違う動きに会ったら、版の差を疑う（core の L199）
+- 利用者の `~/.claude/rules/` に、工程（段階の進め方、成果物の書き方、Issue・PR・コミットの決まり）と食い違う rule を置かない。配る settings は、利用者の `~/.claude/CLAUDE.md` と auto memory を段階の起動で読ませないが、利用者の `~/.claude/rules/` は除かない（core の L501）
 
 1. GitHub のテンプレートからリポジトリを作り、clone してそのルートに移る。組織が Free プランなら、ruleset を使うために公開リポジトリにする（D12）。Web の画面から作ったときや clone していないときは `gh repo clone <組織>/<製品>-be` で clone する:
 
