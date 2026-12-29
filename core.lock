@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "type": "be",
   "source": "git@github.com:k3-ccsdd-ecosystem/core.git",
-  "ref": "adb4b0f4fbc994cc8f967370c91f9ecfa2a0dc50",
-  "commit": "adb4b0f4fbc994cc8f967370c91f9ecfa2a0dc50",
-  "syncedAt": "2026-12-28T20:32:34.494Z",
+  "ref": "8b15a46dc50a1aade9a1b9036e5f83015e3a8e7c",
+  "commit": "8b15a46dc50a1aade9a1b9036e5f83015e3a8e7c",
+  "syncedAt": "2026-12-29T16:41:21.144Z",
   "files": [
     {
       "path": ".ccsdd/docs/how-to/common.md",
