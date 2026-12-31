@@ -21,7 +21,7 @@ jobs:
           path: product
           persist-credentials: false
       - name: 配布物（.ccsdd/ と .claude/）が core.lock と一致する（sync-core --check）
-        uses: k3-ccsdd-ecosystem/actions/core-lock@c54cddcb8cafbf475c0ea69757c801f9e7382c7e
+        uses: k3-ccsdd-ecosystem/actions/core-lock@089bea47408b6503bb1f8a1511d585cfcfd6fa9b
         with:
           type: be
 
@@ -35,7 +35,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: 成果物と判定記録を検査する（gate-check --pr-check）
-        uses: k3-ccsdd-ecosystem/actions/gate-check@c54cddcb8cafbf475c0ea69757c801f9e7382c7e
+        uses: k3-ccsdd-ecosystem/actions/gate-check@089bea47408b6503bb1f8a1511d585cfcfd6fa9b
 
   stage-issues:
     name: stage-issues
@@ -46,7 +46,7 @@ jobs:
       issues: read
     steps:
       - name: ラベル stage-<n> の開いている Issue が 0 件
-        uses: k3-ccsdd-ecosystem/actions/stage-issues@c54cddcb8cafbf475c0ea69757c801f9e7382c7e
+        uses: k3-ccsdd-ecosystem/actions/stage-issues@089bea47408b6503bb1f8a1511d585cfcfd6fa9b
         with:
           github-token: ${{ github.token }}
 
