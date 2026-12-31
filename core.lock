@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "type": "be",
   "source": "git@github.com:k3-ccsdd-ecosystem/core.git",
-  "ref": "82a13f4c19b44186fe0cf82c96275eea7b54a2ea",
-  "commit": "82a13f4c19b44186fe0cf82c96275eea7b54a2ea",
-  "syncedAt": "2026-12-31T07:15:03.317Z",
+  "ref": "521b5ea820b8596ee4554fc8f15f6d2012d027c1",
+  "commit": "521b5ea820b8596ee4554fc8f15f6d2012d027c1",
+  "syncedAt": "2026-12-31T19:54:42.936Z",
   "files": [
     {
       "path": ".ccsdd/docs/how-to/common.md",
@@ -49,12 +49,12 @@
     {
       "path": ".ccsdd/docs/how-to/stages/stage-08.md",
       "source": "docs/how-to/stages/stage-08.md",
-      "sha256": "1dabec5a8e6e5378fa52ed6ca5b0cd38875e9ea5017d87db581e3b3b798379a5"
+      "sha256": "4eb3e3d96ee595c310cd45c0fb372a147e9fe9aaa3151e02d0d00f37c4a46948"
     },
     {
       "path": ".ccsdd/docs/how-to/stages/stage-09.md",
       "source": "docs/how-to/stages/stage-09.md",
-      "sha256": "d8ddc7f6ec773fd67382382db5ba9f11140999275cb038b8ee97e0787040149d"
+      "sha256": "38cfcdfdf12479b68a3c380d2c269efddfce39ee13e53577b590b7b5ae214d91"
     },
     {
       "path": ".ccsdd/docs/how-to/stages/stage-10.md",
@@ -129,12 +129,12 @@
     {
       "path": ".ccsdd/docs/reference/process/stages/stage-08.md",
       "source": "docs/reference/process/stages/stage-08.md",
-      "sha256": "fd09cf129d206aa5362735f6ca64c7cf8ec1f3f8f5eb5534d27bfe53a8b85772"
+      "sha256": "22d19ba4b2134803f9b001907fd0a86cbf8726305a5874a950c44b5fcc6e5a3e"
     },
     {
       "path": ".ccsdd/docs/reference/process/stages/stage-09.md",
       "source": "docs/reference/process/stages/stage-09.md",
-      "sha256": "152c93485bf48b928b80703d39316ce003d8e4689430a15f27e624749020a4fd"
+      "sha256": "975cafad660e9999b85b2ef5c18a11b4dc29badc6d38a97a2468601c4ea7008d"
     },
     {
       "path": ".ccsdd/docs/reference/process/stages/stage-10.md",
@@ -144,7 +144,7 @@
     {
       "path": ".ccsdd/docs/reference/process/stages/stage-11.md",
       "source": "docs/reference/process/stages/stage-11.md",
-      "sha256": "863538dbb7cc51f9fca76cfe65d4e0b3d74b32dc7520a7e0eec02208028ffc9f"
+      "sha256": "01a0d740478f7431d1e063c31139d786c6f41d0aabc9452853cae88cf7174f3a"
     },
     {
       "path": ".ccsdd/docs/reference/process/stages/stage-12.md",
@@ -320,7 +320,7 @@
     {
       "path": ".claude/agents/reviewer.md",
       "source": "claude/agents/reviewer.md",
-      "sha256": "7155fa78872e6bed43dce980755a3b899671245fcdeb88ff0ebbabb911fc56a0"
+      "sha256": "3da5b02a68a9c5617448d82ce2ec14f360d50cffbb54120728ca6cf979dafbce"
     },
     {
       "path": ".claude/rules/commands.md",
@@ -380,7 +380,7 @@
     {
       "path": ".claude/skills/ccsdd-implement/SKILL.md",
       "source": "claude/skills/ccsdd-implement/SKILL.md",
-      "sha256": "90df195f490123d0dc6de7f7dc076f67071e893ff4360394fca980e1cb23ef6e"
+      "sha256": "4d5ed39cbd9be29d48ec3bbb115859506702017c6dae8dc3df80074bc384c160"
     },
     {
       "path": ".claude/skills/ccsdd-inputs/SKILL.md",

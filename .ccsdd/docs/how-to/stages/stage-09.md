@@ -68,7 +68,7 @@
 
 BE のホストのユーザーデータを変える apply は、ホストを入れ替える（template-infra の構成規約の `user_data_replace_on_change = true`）。入れ替えたホストは配布物を持たないため、所有者がデプロイし直す。決まりは [段階 9 の文書](../../reference/process/stages/stage-09.md) の「計装の分担」にある。
 
-1. apply の job の plan で、BE のインスタンスが入れ替え（`must be replaced`）になっていることを確かめて承認する
+1. apply の実行の job `plan` の Summary の置き換えの行に、BE のインスタンスがあり、データ用のボリューム（`aws_ebs_volume`）が無いことを確かめて承認する
 2. apply の job が成功したら、8-8 の稼働記録の「デプロイ」の実行を開き、Re-run all jobs で再実行する
 3. 配る job（`deploy-fe`、`deploy-be`）の承認待ちを、ビルドの job の結果を確かめてから承認する
 4. 疎通の job（`smoke`）が成功したことを確かめる
