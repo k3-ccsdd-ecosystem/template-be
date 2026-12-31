@@ -23,6 +23,6 @@ jobs:
         with:
           persist-credentials: false
       - name: 実装の PR の本文を、Issue とその段階で検査する（gate-check --pr-body）
-        uses: k3-ccsdd-ecosystem/actions/pr-body@c54cddcb8cafbf475c0ea69757c801f9e7382c7e
+        uses: k3-ccsdd-ecosystem/actions/pr-body@089bea47408b6503bb1f8a1511d585cfcfd6fa9b
         with:
           github-token: ${{ github.token }}
