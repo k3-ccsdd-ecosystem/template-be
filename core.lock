@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "type": "be",
   "source": "git@github.com:k3-ccsdd-ecosystem/core.git",
-  "ref": "8b15a46dc50a1aade9a1b9036e5f83015e3a8e7c",
-  "commit": "8b15a46dc50a1aade9a1b9036e5f83015e3a8e7c",
-  "syncedAt": "2026-12-29T16:41:21.144Z",
+  "ref": "82a13f4c19b44186fe0cf82c96275eea7b54a2ea",
+  "commit": "82a13f4c19b44186fe0cf82c96275eea7b54a2ea",
+  "syncedAt": "2026-12-31T07:15:03.317Z",
   "files": [
     {
       "path": ".ccsdd/docs/how-to/common.md",
@@ -59,7 +59,7 @@
     {
       "path": ".ccsdd/docs/how-to/stages/stage-10.md",
       "source": "docs/how-to/stages/stage-10.md",
-      "sha256": "ee0b04dbaa7848a8fe3d8fe2d5485f40ba704f2bef2503bfb27844fed8a935df"
+      "sha256": "a51169ebd04362b2bf7a697bd5507b3b85d2f7597ebb100ad58a9dcec86c08d8"
     },
     {
       "path": ".ccsdd/docs/how-to/stages/stage-11.md",
@@ -139,7 +139,7 @@
     {
       "path": ".ccsdd/docs/reference/process/stages/stage-10.md",
       "source": "docs/reference/process/stages/stage-10.md",
-      "sha256": "df98251368c9b75b26cfef5f53c87dda32bb7965ed7d9ff82bf0a16e2932cd0f"
+      "sha256": "d0b2a291e855d134f1baf38157f0df8ff4938b4d1467863ce12a6b72004e7b12"
     },
     {
       "path": ".ccsdd/docs/reference/process/stages/stage-11.md",
