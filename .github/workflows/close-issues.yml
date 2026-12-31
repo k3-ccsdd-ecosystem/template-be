@@ -18,6 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 本文の closing keywords の Issue を閉じる
-        uses: k3-ccsdd-ecosystem/actions/close-issues@089bea47408b6503bb1f8a1511d585cfcfd6fa9b
+        uses: k3-ccsdd-ecosystem/actions/close-issues@224e06218c27a082d2031f52df2beb13a6a12dc9
         with:
           github-token: ${{ github.token }}
