@@ -80,7 +80,8 @@
 
 ### apply とデプロイの承認
 
-- apply: IaC の実装の PR を main にマージすると、apply の job が environment の承認待ちになる。所有者が、実行の画面（Review deployments）で、その実行の plan の出力を確かめてから承認する
+- apply: IaC の実装の PR を main にマージすると、apply の job が environment の承認待ちになる。所有者が、その実行の job `plan` の Summary（件数、操作、アドレス、置き換えの理由の属性の名前）を確かめてから、実行の画面（Review deployments）で承認する
+  - 属性の値の差分は、マージした PR のコードの差分で確かめる。実行のログには、Terraform の出力と値が出ない
   - 承認待ちになるのは 1 つの実行だけ。承認待ちの間に次の PR をマージすると、その実行は待機（Pending）になり、前の実行が終わってから plan を出して承認待ちになる。承認待ちの実行から順に、それぞれの plan を確かめて承認する
   - 待機は 1 つだけ。さらに次の PR をマージすると、待機中の実行は取り消され、最後の実行に置き換わる。最後の実行は取り消された実行の変更を含むため、再実行しない
   - plan にリソースと出力の変更が無い環境では、apply の job は動かず、承認待ちにならない（例: `.gitkeep` だけを変えたマージ）。承認するものは無い
@@ -105,8 +106,9 @@
 - 段階 8 の skill が、リモートの main の取り込みの競合を報告した: 手元の `stage-8` で競合を解いてマージコミットを作り、`git push origin stage-8` してから同じ行を起動し直す
 - apply の job が承認待ちにならない: plan に変更が無ければ、apply の job は動かない（3 の「apply とデプロイの承認」）。変更があるなら、environment のデプロイできるブランチと、実行のブランチが main かを確かめる。前の apply の実行が承認待ちなら、待機している
 - PR の plan か、apply の workflow の plan か apply が、state のロック（`Error acquiring the state lock`）で失敗した: 別の実行が 5 分より長くロックを持っていた。所有者が、ロックを持つ実行（同じリポジトリの PR の CI か apply の workflow）が終わった後に、失敗した実行を再実行する（Re-run failed jobs）。apply の workflow の実行は、承認待ちにならずに失敗しているため、再実行しないとマージした変更が適用されない
-- apply の job が失敗した: 人が、原因のモジュールの Issue を再び開き（`gh issue reopen <番号> --comment "apply の失敗: <実行の URL> <エラーの要点>"`）、同じ番号で 9 を起動する。PR の plan を確かめてマージし、11 で新しい apply の実行を承認する。失敗の前に作られたリソースは state に残り、新しい plan はそれとの差分を出す。原因のモジュールが分からなければ、エラーの出たリソースのアドレス（`module.<モジュール>.…`）で決める
-- ユーザーデータを変えていない apply の plan で、BE のインスタンスが `ami` の変化で入れ替え（`forces replacement`）になる: BE のホストのモジュールに構成規約の `lifecycle { ignore_changes = [ami] }` が無い。承認せずに却下（Reject）し、人が BE のホストのモジュールの Issue を再び開き（`gh issue reopen <番号> --comment "AMI の変化での入れ替え: <実行の URL>"`）、同じ番号で 9 を起動する。PR の plan で入れ替えが無いことを確かめてマージし、11 で新しい apply の実行を承認する
+- apply の job が失敗した: 人が、原因のモジュールの Issue を再び開き（`gh issue reopen <番号> --comment "apply の失敗: <実行の URL> <エラーの要点>"`）、同じ番号で 9 を起動する。PR の plan を確かめてマージし、11 で新しい apply の実行を承認する。失敗の前に作られたリソースは state に残り、新しい plan はそれとの差分を出す。エラーの要点は、job `apply` のログの `エラー:` で始まる行（診断の要約、アドレス、場所）から取る。原因のモジュールが分からなければ、その行のアドレス（`module.<モジュール>.…`）で決める
+- ユーザーデータを変えていない apply の job `plan` の Summary で、BE のインスタンスが置き換えの行にあり、理由の属性が `ami`: BE のホストのモジュールに構成規約の `lifecycle { ignore_changes = [ami] }` が無い。承認せずに却下（Reject）し、人が BE のホストのモジュールの Issue を再び開き（`gh issue reopen <番号> --comment "AMI の変化での入れ替え: <実行の URL>"`）、同じ番号で 9 を起動する。PR の plan の要約の置き換えの行に BE のインスタンスが無いことを確かめてマージし、11 で新しい apply の実行を承認する
+- PR の plan の要約か、apply の job `plan` の Summary の置き換えの行に、BE のデータ用のボリューム（`aws_ebs_volume`）がある: BE のホストのモジュールが、ボリュームの `availability_zone` を構成規約のとおりに BE のサブネットの AZ から取っていない。PR ならマージせず、apply の承認待ちなら承認せずに却下（Reject）する。人が BE のホストのモジュールの Issue を再び開き（`gh issue reopen <番号> --comment "データ用のボリュームの置き換え: <PR か実行の URL>"`）、同じ番号で 9 を起動する。PR の plan の要約の置き換えの行にボリュームが無いことを確かめてマージし、11 で新しい apply の実行を承認する
 - 8-8 がデプロイか疎通の不合格を報告した: 報告の事実を読み、原因のモジュールの Issue（skill が再び開いたもの）を 8-6 で直す。原因が be か fe のコードなら、3 の「依頼の取り込み」と同じ道で依頼する
 - 判定が保留か No-Go になった: 次の操作は [段階に共通の操作](../common.md) の「人の判定の受け渡し」の 6 にある
 - 判定の後に成果物を変える: [段階に共通の操作](../common.md) の「再判定」

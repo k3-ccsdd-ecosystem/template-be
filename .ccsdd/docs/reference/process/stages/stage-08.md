@@ -132,6 +132,7 @@
 - apply と destroy は Claude が実行しない。apply は、main へのマージの後に、environment の承認者（所有者）が承認した workflow の job だけが行う
 - Claude は、保留中のデプロイを承認しない。secret・変数・environment を作らず、変えない
 - AWS 側の最初の準備（`bootstrap/`）の apply は、所有者が手元で行う
+- CI の plan と apply は、Terraform の出力を実行のログに出さない（製品のリポジトリは公開で、出力はリソースの ID と属性の値を含む）。ログには、件数、apply の進み具合のアドレスと操作、診断の重さと要約（伏せたもの）と位置だけが出る。承認する人は、job `plan` の Summary（件数、操作、アドレス、置き換えの理由の属性の名前）を読み、属性の値の差分は PR のコードの差分で確かめる（actions の部品 `terraform-plan`・`terraform-apply`）
 - apply の workflow の job apply は、plan にリソースか出力の変更（追加・変更・削除）がある環境でだけ動く。変更が無ければ承認待ちにならずに終わる（例: 起動の条件のディレクトリの `.gitkeep` だけを変えたマージ）。出力の変更も対象にするのは、デプロイの workflow が state の出力を読むため
 - PR の plan と apply の workflow の plan と apply は、同じ state のロックを取り、ロックが取れなければ 5 分まで待つ（actions の部品の `-lock-timeout=5m`）。PR の plan もロックを取る。5 分待っても取れなければ失敗し、apply の workflow の実行は承認待ちにならない。所有者が、ロックを持つ実行が終わった後に、失敗した実行を再実行する
 - apply の workflow は同時に 1 つの実行だけが動く（`concurrency` の group `apply`。`cancel-in-progress: false`）。承認待ちになるのは 1 つの実行だけで、後のマージの実行は待機し、前の実行が終わってから plan を出して承認待ちになる。待機は 1 つだけで、さらに後の実行が来ると、待機中の実行は取り消されて後の実行に置き換わる。取り消された実行のコミットは、後の実行のコミットに含まれる
@@ -168,6 +169,7 @@
 - 8-8 のデプロイの後に、BE のホストを入れ替える apply（ユーザーデータの変更。template-infra の構成規約の `user_data_replace_on_change = true`）をしたら、入れ替えたホストは配布物を持たないため、所有者が、8-8 の稼働記録のデプロイの実行を再実行（Re-run all jobs）して承認する。固定先と手順が同じため、8-8 の記録と段階 8 の判定は変えない
 - 再実行は、元の実行のコミットの workflow と IaC の宣言を使い、最初の実行から 30 日まで行える。(a) 8-8 のデプロイの実行から 30 日を過ぎた、(b) 8-8 のデプロイの後に、デプロイの workflow が読む IaC の出力を足した・変えた、のどちらかに当たるときは、再実行でなく、8-7 から新しいデプロイの実行でやり直し、8-8 を記録し直して段階 8 を再判定する
 - BE のホストの `aws_instance` は `lifecycle { ignore_changes = [ami] }` を持ち、作った後の AMI の変化では入れ替えない（template-infra の構成規約）。AMI を最新の AMI を指す公開のパラメータから取ると、AWS が新しい AMI を公開した後の関係の無い apply でホストが入れ替わり、デプロイの実行の再実行まで BE が止まるため。ホストを作るとき（ユーザーデータの変更で入れ替えるときを含む）は、その時点の設定の AMI で作る
+- BE のデータ用のボリューム（`aws_ebs_volume`）の `availability_zone` は、BE のサブネットの AZ から取り、`aws_instance` の属性から取らない（template-infra の構成規約）。ホストを入れ替える plan では、新しいホストの属性が apply まで決まらず、ボリュームも置き換え（データの消失）になるため
 
 ## 3. 判定と引き渡し物
 
